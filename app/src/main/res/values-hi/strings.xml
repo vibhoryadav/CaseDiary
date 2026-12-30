@@ -30,6 +30,7 @@
         <item quantity="other">%d मुकदमे</item>
     </plurals>
     <string name="a11y_open_case_details">मुकदमे का विवरण खोलें</string>
+    <string name="a11y_court_and_client">न्यायालय: %1$s, मुवक्किल: %2$s</string>
     <string name="a11y_last_hearing_date">अंतिम सुनवाई की तारीख: %1$s</string>
     <string name="a11y_next_hearing_date">अगली सुनवाई की तारीख: %1$s</string>
     <string name="cnr_label_value">सीएनआर: %1$s</string>
@@ -60,6 +61,7 @@
     <string name="field_next_hearing_date_required">अगली सुनवाई की तारीख *</string>
     <string name="field_last_hearing_date_required">अंतिम सुनवाई की तारीख *</string>
     <string name="a11y_choose_next_hearing_date">अगली सुनवाई की तारीख चुनें</string>
+    <string name="a11y_choose_last_hearing_date">अंतिम सुनवाई की तारीख चुनें</string>
     <string name="field_notes_label">टिप्पणियाँ (वैकल्पिक)</string>
     <string name="field_notes_placeholder">उदा. बैनामे की प्रमाणित प्रति लाएं</string>
     <string name="action_save_case">मुकदमा सहेजें</string>

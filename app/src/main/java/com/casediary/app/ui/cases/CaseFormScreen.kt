@@ -45,15 +45,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
+import com.casediary.app.ui.common.AdaptiveActionPair
 import com.casediary.app.ui.common.displayDate
+import com.casediary.app.ui.common.moveFocusOnTab
 import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.ui.theme.CaseDiarySpacing
+import com.casediary.app.ui.theme.caseDiaryInteractiveCardBorder
 import com.casediary.app.util.DateFormatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +89,7 @@ fun CaseFormScreen(
                         text = stringResource(
                             if (uiState.isEditMode) R.string.title_edit_case else R.string.title_add_case,
                         ),
+                        modifier = Modifier.semantics { heading() },
                     )
                 },
                 navigationIcon = {
@@ -126,34 +133,32 @@ fun CaseFormScreen(
                             textAlign = TextAlign.Center,
                         )
                         Spacer(modifier = Modifier.height(CaseDiarySpacing.lg))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
-                        ) {
-                            OutlinedButton(
-                                onClick = onNavigateBack,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = CaseDiarySpacing.minTouchTarget),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_go_back),
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                            Button(
-                                onClick = viewModel::retryLoad,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                                    .testTag("retry_load_button"),
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.action_retry),
-                                    textAlign = TextAlign.Center,
-                                )
-                            }
-                        }
+                        AdaptiveActionPair(
+                            secondaryButton = { btnModifier ->
+                                OutlinedButton(
+                                    onClick = onNavigateBack,
+                                    modifier = btnModifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.action_go_back),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            },
+                            primaryButton = { btnModifier ->
+                                Button(
+                                    onClick = viewModel::retryLoad,
+                                    modifier = btnModifier
+                                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                                        .testTag("retry_load_button"),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.action_retry),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            },
+                        )
                     }
                 }
 
@@ -298,10 +303,21 @@ fun CaseFormScreen(
                                 .testTag("field_phone"),
                         )
 
+                        val chooseDateLabel = stringResource(
+                            if (uiState.isClosed) {
+                                R.string.a11y_choose_last_hearing_date
+                            } else {
+                                R.string.a11y_choose_next_hearing_date
+                            },
+                        )
                         OutlinedCard(
                             onClick = { showDatePicker = true },
+                            border = caseDiaryInteractiveCardBorder(),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .semantics {
+                                    onClick(label = chooseDateLabel, action = null)
+                                }
                                 .testTag("field_next_date"),
                         ) {
                             Row(
@@ -336,7 +352,7 @@ fun CaseFormScreen(
                                 }
                                 Icon(
                                     imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = stringResource(R.string.a11y_choose_next_hearing_date),
+                                    contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
@@ -354,6 +370,7 @@ fun CaseFormScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .moveFocusOnTab()
                                 .testTag("field_notes"),
                         )
 

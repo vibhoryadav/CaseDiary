@@ -12,6 +12,8 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +29,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
@@ -75,7 +79,9 @@ import com.casediary.app.R
 import com.casediary.app.data.db.CaseDao
 import com.casediary.app.domain.model.HearingRecord
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.ui.common.AdaptiveActionPair
 import com.casediary.app.ui.common.displayDate
+import com.casediary.app.ui.common.moveFocusOnTab
 import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.ui.theme.CaseDiarySpacing
 import com.casediary.app.util.InputLimits
@@ -152,7 +158,12 @@ fun CaseDetailScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(R.string.title_case_details)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.title_case_details),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
@@ -271,6 +282,7 @@ fun CaseDetailScreen(
                         caseItem.title,
                         caseItem.caseNumber,
                     ),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {
@@ -308,7 +320,10 @@ fun CaseDetailScreen(
             onDismissRequest = { showCloseDialog = false },
             title = { Text(text = stringResource(R.string.dialog_close_case_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
+                ) {
                     Text(
                         text = stringResource(R.string.dialog_close_case_message, caseItem.title),
                     )
@@ -323,6 +338,7 @@ fun CaseDetailScreen(
                         maxLines = 4,
                         modifier = Modifier
                             .fillMaxWidth()
+                            .moveFocusOnTab()
                             .testTag("field_closing_note"),
                     )
                 }
@@ -356,7 +372,10 @@ fun CaseDetailScreen(
             onDismissRequest = { showReopenDialog = false },
             title = { Text(text = stringResource(R.string.dialog_reopen_case_title)) },
             text = {
-                Text(text = stringResource(R.string.dialog_reopen_case_message))
+                Text(
+                    text = stringResource(R.string.dialog_reopen_case_message),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                )
             },
             confirmButton = {
                 TextButton(
@@ -388,7 +407,10 @@ fun CaseDetailScreen(
             onDismissRequest = { missingWhatsAppDraft = null },
             title = { Text(text = stringResource(R.string.dialog_whatsapp_missing_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md)) {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
+                ) {
                     Text(
                         text = stringResource(R.string.dialog_whatsapp_missing_message),
                     )
@@ -446,6 +468,7 @@ fun CaseDetailScreen(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CaseDetailContent(
     caseItem: LegalCase,
@@ -544,16 +567,16 @@ private fun CaseDetailContent(
                         .animateContentSize(CaseDiaryMotion.shortTween()),
                     verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                 ) {
-                    Row(
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
-                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+                        itemVerticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = caseItem.title,
                             style = MaterialTheme.typography.headlineSmall,
                             color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f),
                         )
                         if (caseItem.isClosed) {
                             Surface(
@@ -711,42 +734,40 @@ private fun CaseDetailContent(
                     }
                 }
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
-                ) {
-                    OutlinedButton(
-                        onClick = onEditClick,
-                        enabled = !isBusy,
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                            .testTag("edit_case_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_edit),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-
-                    Button(
-                        onClick = onDeleteClick,
-                        enabled = !isBusy,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                            .testTag("delete_case_button"),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.action_delete),
-                            textAlign = TextAlign.Center,
-                        )
-                    }
-                }
+                AdaptiveActionPair(
+                    secondaryButton = { btnModifier ->
+                        OutlinedButton(
+                            onClick = onEditClick,
+                            enabled = !isBusy,
+                            modifier = btnModifier
+                                .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                                .testTag("edit_case_button"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_edit),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    },
+                    primaryButton = { btnModifier ->
+                        Button(
+                            onClick = onDeleteClick,
+                            enabled = !isBusy,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                            ),
+                            modifier = btnModifier
+                                .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                                .testTag("delete_case_button"),
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_delete),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
+                    },
+                )
             }
         }
 
@@ -784,6 +805,7 @@ private fun CaseDetailContent(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HearingHistoryCard(hearing: HearingRecord) {
     val summaryText = if (hearing.nextDate == null && hearing.summary == CaseDao.DEFAULT_CLOSED_SUMMARY) {
@@ -797,19 +819,21 @@ private fun HearingHistoryCard(hearing: HearingRecord) {
             .testTag("hearing_history_item_${hearing.id}"),
     ) {
         Column(
-            modifier = Modifier.padding(CaseDiarySpacing.lg),
+            modifier = Modifier
+                .padding(CaseDiarySpacing.lg)
+                .semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = displayDate(hearing.hearingDate),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     text = hearing.nextDate?.let {
@@ -817,8 +841,6 @@ private fun HearingHistoryCard(hearing: HearingRecord) {
                     } ?: stringResource(R.string.status_closed),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f),
                 )
             }
             Text(
@@ -835,7 +857,10 @@ private fun DetailRow(
     label: String,
     value: String,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs)) {
+    Column(
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+    ) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,

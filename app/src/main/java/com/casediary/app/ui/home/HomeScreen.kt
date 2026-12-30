@@ -8,6 +8,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -52,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -60,7 +64,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -71,6 +74,7 @@ import com.casediary.app.domain.model.CaseScheduleGroup
 import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.common.displayDate
 import com.casediary.app.ui.theme.CaseDiarySpacing
+import com.casediary.app.ui.theme.caseDiaryInteractiveCardBorder
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -84,6 +88,7 @@ fun HomeScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val focusManager = LocalFocusManager.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner, context, viewModel) {
@@ -216,6 +221,9 @@ fun HomeScreen(
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(
+                        onSearch = { focusManager.clearFocus() },
+                    ),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
@@ -412,7 +420,6 @@ private fun LazyListScope.caseSection(
                 .padding(top = CaseDiarySpacing.xs)
                 .semantics(mergeDescendants = true) {
                     heading()
-                    contentDescription = "$title, $countDescription"
                 }
                 .testTag(headerTag),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -428,6 +435,9 @@ private fun LazyListScope.caseSection(
                 text = cases.size.toString(),
                 style = MaterialTheme.typography.labelMedium,
                 color = titleColor,
+                modifier = Modifier.semantics {
+                    contentDescription = countDescription
+                },
             )
         }
     }
@@ -474,6 +484,7 @@ private fun EmptyHomeState(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun HomeCaseCard(
     legalCase: LegalCase,
@@ -483,6 +494,11 @@ private fun HomeCaseCard(
     modifier: Modifier = Modifier,
 ) {
     val formattedDate = displayDate(legalCase.nextDate)
+    val courtClientDesc = stringResource(
+        R.string.a11y_court_and_client,
+        legalCase.court,
+        legalCase.clientName,
+    )
 
     OutlinedCard(
         modifier = modifier
@@ -497,23 +513,22 @@ private fun HomeCaseCard(
         colors = CardDefaults.outlinedCardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
+        border = caseDiaryInteractiveCardBorder(),
     ) {
         Column(
             modifier = Modifier.padding(CaseDiarySpacing.lg),
             verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
         ) {
-            Row(
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
-                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+                itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     text = legalCase.caseNumber,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
                 )
                 Surface(
                     color = badgeContainerColor,
@@ -544,16 +559,15 @@ private fun HomeCaseCard(
                 text = legalCase.title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
 
             Text(
                 text = "${legalCase.court} • ${legalCase.clientName}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics {
+                    contentDescription = courtClientDesc
+                },
             )
 
             if (!legalCase.cnr.isNullOrBlank()) {
@@ -561,8 +575,6 @@ private fun HomeCaseCard(
                     text = stringResource(R.string.cnr_label_value, legalCase.cnr),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

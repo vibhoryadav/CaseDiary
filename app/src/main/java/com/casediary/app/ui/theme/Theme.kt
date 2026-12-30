@@ -1,11 +1,13 @@
 package com.casediary.app.ui.theme
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.unit.dp
 
 val CaseDiaryLightColorScheme: ColorScheme = lightColorScheme(
     primary = NavyPrimary,
@@ -92,3 +94,7 @@ fun CaseDiaryTheme(
         content = content,
     )
 }
+
+@Composable
+fun caseDiaryInteractiveCardBorder(): BorderStroke =
+    BorderStroke(width = 1.dp, color = MaterialTheme.colorScheme.outline)

@@ -65,7 +65,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -119,7 +118,12 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(text = stringResource(R.string.title_settings)) },
+                title = {
+                    Text(
+                        text = stringResource(R.string.title_settings),
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
                 navigationIcon = {
                     IconButton(
                         onClick = onNavigateBack,
@@ -227,9 +231,6 @@ fun SettingsScreen(
                                 onValueChange = toggleReminder,
                             )
                             .padding(vertical = CaseDiarySpacing.xs)
-                            .semantics {
-                                contentDescription = switchLabel
-                            }
                             .testTag("daily_reminder_switch"),
                         horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
@@ -394,6 +395,7 @@ fun SettingsScreen(
             text = {
                 Text(
                     text = stringResource(R.string.dialog_delete_all_message),
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
                 )
             },
             confirmButton = {

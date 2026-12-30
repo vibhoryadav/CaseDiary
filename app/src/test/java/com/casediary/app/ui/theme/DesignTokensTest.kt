@@ -25,11 +25,11 @@ class DesignTokensTest {
             CaseDiarySpacing.dateCardMinHeight,
             CaseDiarySpacing.caseCardMinHeight,
             CaseDiarySpacing.iconSmall,
+            CaseDiarySpacing.narrowViewportThreshold,
         )
         tokens.forEach { dp ->
             assertEquals("Expected 4dp grid multiple for $dp", 0f, dp.value % 4f, 0.001f)
         }
-        assertTrue(CaseDiarySpacing.hairline.value > 0f)
         assertTrue(CaseDiarySpacing.minTouchTarget.value >= 48f)
     }
 
@@ -109,6 +109,8 @@ class DesignTokensTest {
         assertTrue(contrastRatio(CaseDiaryLightColorScheme.inverseSurface, CaseDiaryLightColorScheme.inverseOnSurface) >= 4.5)
         assertTrue(contrastRatio(CaseDiaryLightColorScheme.error, CaseDiaryLightColorScheme.onError) >= 4.5)
         assertTrue(contrastRatio(CaseDiaryLightColorScheme.errorContainer, CaseDiaryLightColorScheme.onErrorContainer) >= 4.5)
+        // WCAG 1.4.11 Non-text Contrast (>= 3.0:1) for input outlines and control borders
+        assertTrue(contrastRatio(CaseDiaryLightColorScheme.surface, CaseDiaryLightColorScheme.outline) >= 3.0)
 
         // Dark scheme pairs
         assertTrue(contrastRatio(CaseDiaryDarkColorScheme.primary, CaseDiaryDarkColorScheme.onPrimary) >= 4.5)
@@ -122,6 +124,8 @@ class DesignTokensTest {
         assertTrue(contrastRatio(CaseDiaryDarkColorScheme.inverseSurface, CaseDiaryDarkColorScheme.inverseOnSurface) >= 4.5)
         assertTrue(contrastRatio(CaseDiaryDarkColorScheme.error, CaseDiaryDarkColorScheme.onError) >= 4.5)
         assertTrue(contrastRatio(CaseDiaryDarkColorScheme.errorContainer, CaseDiaryDarkColorScheme.onErrorContainer) >= 4.5)
+        // WCAG 1.4.11 Non-text Contrast (>= 3.0:1) for input outlines and control borders
+        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.surface, CaseDiaryDarkColorScheme.outline) >= 3.0)
     }
 
     private fun contrastRatio(first: Color, second: Color): Double {

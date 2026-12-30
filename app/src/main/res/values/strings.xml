@@ -32,6 +32,7 @@
         <item quantity="other">%d cases</item>
     </plurals>
     <string name="a11y_open_case_details">Open case details</string>
+    <string name="a11y_court_and_client">Court: %1$s, Client: %2$s</string>
     <string name="a11y_last_hearing_date">Last hearing date: %1$s</string>
     <string name="a11y_next_hearing_date">Next hearing date: %1$s</string>
     <string name="cnr_label_value">CNR: %1$s</string>
@@ -62,6 +63,7 @@
     <string name="field_next_hearing_date_required">Next hearing date *</string>
     <string name="field_last_hearing_date_required">Last hearing date *</string>
     <string name="a11y_choose_next_hearing_date">Choose next hearing date</string>
+    <string name="a11y_choose_last_hearing_date">Choose last hearing date</string>
     <string name="field_notes_label">Notes (optional)</string>
     <string name="field_notes_placeholder">e.g. Bring certified copy of sale deed</string>
     <string name="action_save_case">Save case</string>

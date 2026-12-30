@@ -367,3 +367,52 @@ None found.
 
 ### 7. Final Review Status
 - **APPROVED (Pass 2)** — Zero open findings; ready to commit and push Phase 7.
+
+
+
+---
+
+## Phase 8: Accessibility Review
+
+### 1. Review Summary
+- **Scope:** Independent two-pass Senior Software Engineer and Security Auditor review of Phase 8 Accessibility (`git diff 71fabd9`, focus traversal, responsive layouts, interactive card contrast, semantic headings/descriptions, light/dark 200% font scale and TalkBack instrumentation tests, R8 release verification, and lint outputs) in `/Users/vibhoryadav/CaseDiary`.
+- **Pass 1:** Conducted read-only by subagent (`68411f9b-0ad2-4588-883e-3d5c5a96fc8c`), identifying 0 Critical, 1 High (`HIGH-1`), 4 Medium (`MEDIUM-1`..`MEDIUM-4`), and 3 Low (`LOW-1`..`LOW-3`) findings.
+- **Pass 2:** Re-verified read-only against the updated working tree by the same reviewer after full test/lint/emulator re-verification. All 8 Pass 1 findings were confirmed **FIXED**, with 0 Critical, 0 High, 0 Medium, and 2 non-blocking Low test-hygiene observations.
+
+### 2. Files Inspected
+- **UI & Common Components:** `ui/common/FocusModifiers.kt`, `ui/common/ResponsiveActionRow.kt`, `ui/home/HomeScreen.kt`, `ui/cases/CaseDetailScreen.kt`, `ui/cases/CaseFormScreen.kt`, `ui/cases/RecordHearingScreen.kt`, `ui/settings/SettingsScreen.kt`
+- **Theme & Resources:** `ui/theme/Color.kt`, `ui/theme/Spacing.kt`, `ui/theme/Theme.kt`, `res/values/strings.xml`, `res/values-hi/strings.xml`
+- **Tests:** `DesignTokensTest.kt` (unit), `Phase8AccessibilityTest.kt` (3 instrumentation tests), `Phase8HindiScaleTest.kt` (1 system 2.0x Hindi instrumentation test)
+- **Artifacts:** `app/build/reports/lint-results-debug.txt`, `app/build/test-results/testDebugUnitTest/TEST-*.xml`, `app/build/outputs/androidTest-results/connected/debug/*.xml`, `app/build/outputs/apk/release/app-release.apk`
+
+### 3. Tests and Tools Actually Executed
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`
+   - **Unit tests:** `57/57` passed across 14 suites (`0` failed, `0` skipped), including `DesignTokensTest` (`>= 4.5:1` text contrast and `>= 3.0:1` WCAG 1.4.11 non-text `outline` vs `surface` / `background` contrast in both Light and Dark themes).
+   - **Instrumentation tests (`casediary_api35(AVD) - 15`):** `24/24` passed (`0` failed, `0` skipped), covering headings, unmerged `section_tomorrow` count speech, spoken court/client labels, clickable label completeness, `2.0x` Dark EN & System `2.0x` Hindi unmerged `TextLayoutResult` overflow/ellipsis/bounds checks, `Alt+Tab` chord ignore, `Tab`/`Shift+Tab`/`Enter` focus traversal across `CaseFormScreen` and `RecordHearingScreen`, and `AlertDialog` `field_closing_note` Tab navigation.
+   - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors (`46` pre-existing dependency/`mipmap-anydpi-v26` warnings, `0` Kotlin/Compose code warnings).
+2. **Live Emulator TalkBack & 2.0x Verification (`verify_phase8.py` + screenshot inspection):** Installed R8 `app-release.apk` on `emulator-5554`, enabled `com.google.android.marvin.talkback` (`0` crashes), set OS `font_scale = 2.0`, tested Light EN and Dark Hindi navigation + hardware `Tab` traversal, visually verified `2.0x` screenshots (`Home`, `CaseDetail`, `Settings`), and restored `font_scale = 1.0` & TalkBack off.
+
+### 4. Findings Grouped by Severity
+- **CRITICAL:** None found.
+- **HIGH (Resolved in Pass 2):**
+  1. **[HIGH-1 - RESOLVED]** `FocusModifiers.kt`, `CaseFormScreen.kt`, `RecordHearingScreen.kt`, `CaseDetailScreen.kt`: Converted `moveFocusOnTab()` from capturing outer `FocusManager`/`InputModeManager` parameters into a zero-argument `ModifierNodeElement` (`MoveFocusOnTabNode` implementing `CompositionLocalConsumerModifierNode` + `KeyInputModifierNode`) resolving `LocalInputModeManager` and `LocalFocusManager` from the modifier node's own window so `Tab`/`Shift+Tab` traverses cleanly inside separate `AlertDialog` windows (`field_closing_note`) as well as multi-line form fields.
+- **MEDIUM (All Resolved in Pass 2):**
+  1. **[MEDIUM-1 - RESOLVED]** `HomeScreen.kt`: Removed `contentDescription` from the merging `caseSection` `Row` and attached `countDescription` directly to the count `Text` leaf so `AndroidComposeViewAccessibilityDelegateCompat` preserves spoken counts (`"1 case"` / `"1 मुकदमा"`).
+  2. **[MEDIUM-2 - RESOLVED]** `Theme.kt`, `HomeScreen.kt`, `CaseFormScreen.kt`, `RecordHearingScreen.kt`, `DesignTokensTest.kt`: Added `caseDiaryInteractiveCardBorder()` (`BorderStroke(1.dp, MaterialTheme.colorScheme.outline)`) to interactive `OutlinedCard`s (`4.33:1` Light / `5.77:1` Dark on `surface`).
+  3. **[MEDIUM-3 - RESOLVED]** `ResponsiveActionRow.kt`, `Spacing.kt`, `CaseDetailScreen.kt`, `CaseFormScreen.kt`, `RecordHearingScreen.kt`: Added `AdaptiveActionPair` (vertical stack when `fontScale >= 1.5f || maxWidth < 360.dp`) and `FlowRow` on `CaseDetail` title + `closed_status_badge`.
+  4. **[MEDIUM-4 - RESOLVED]** `Phase8AccessibilityTest.kt`, `Phase8HindiScaleTest.kt`: Strengthened `2.0x` assertions to inspect unmerged `Text` nodes, `TextLayoutResult` ellipsis/max-lines/height/line-width fit, closed-case `a11y_choose_last_hearing_date`, `section_tomorrow` count speech, `Alt+Tab` chord ignore, `AlertDialog` Tab navigation, and full scrolled coverage across `CaseFormScreen`, `RecordHearingScreen`, and `CaseDetailScreen`.
+- **LOW (Pass 1 Resolved; Pass 2 Non-Blocking Test Observations):**
+  1. **[LOW-1..3 (Pass 1) - RESOLVED]** Added `a11y_choose_last_hearing_date` in EN/HI for closed-case Edit date selection, guarded `moveFocusOnTab()` against Alt/Ctrl/Meta chords, removed unused `CaseDiarySpacing.hairline`, and stripped redundant `contentDescription` on `daily_reminder_switch` `Row`.
+  2. **[LOW-A (Pass 2 Test Comment)]** `app/src/androidTest/java/com/casediary/app/ui/Phase8AccessibilityTest.kt:238`: Comment mentions `Settings & Delete All dialog at 2.0x font scale`, though the Settings block scrolls to `delete_all_data_button` without opening the Delete All dialog (`DatePickerDialog` and Close Case `AlertDialog` *are* opened and verified at `2.0x` in the same test).
+  3. **[LOW-B (Pass 2 Test Helper)]** `app/src/androidTest/java/com/casediary/app/ui/Phase8HindiScaleTest.kt:169`: `assertUnmergedHindiTextFits()` queries `onRoot(useUnmergedTree = true)` instead of `onAllNodes(isRoot(), useUnmergedTree = true)`; safe for the current non-dialog flow, though multi-root iteration would cover open dialogs if added later.
+
+### 5. Recommended Fixes
+- All production code findings were resolved and verified in Pass 2. The two Pass 2 LOW test-hygiene items (`Phase8AccessibilityTest.kt:238` comment/coverage and `Phase8HindiScaleTest.kt:169` multi-root helper) may be aligned alongside Phase 9/10 test additions if desired.
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- TalkBack speech announcement nuances outside Compose semantics (e.g., OEM TalkBack customizations) were tested only on AOSP/Google TalkBack on API 35.
+- `app-release.apk` uses debug signing until Phase 10 release packaging, and `casediary.db` relies on OS app-sandbox file isolation.
+
+### 7. Final Review Status
+- **APPROVED (Pass 2)** — Zero Critical, High, or Medium open findings; verified and ready to commit and push Phase 8.
