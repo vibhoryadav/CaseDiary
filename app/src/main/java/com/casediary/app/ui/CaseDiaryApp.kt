@@ -1,7 +1,9 @@
 package com.casediary.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
@@ -15,6 +17,8 @@ import com.casediary.app.ui.cases.CaseDetailScreen
 import com.casediary.app.ui.cases.CaseDetailViewModel
 import com.casediary.app.ui.cases.CaseFormScreen
 import com.casediary.app.ui.cases.CaseFormViewModel
+import com.casediary.app.ui.cases.RecordHearingScreen
+import com.casediary.app.ui.cases.RecordHearingViewModel
 import com.casediary.app.ui.home.HomeScreen
 import com.casediary.app.ui.home.HomeViewModel
 
@@ -23,10 +27,14 @@ private object CaseDiaryRoutes {
     const val CASE_DETAIL = "cases/{caseId}"
     const val CASE_FORM_ADD = "case_form/new"
     const val CASE_FORM_EDIT = "case_form/edit/{caseId}"
+    const val RECORD_HEARING = "cases/{caseId}/hearing"
 
     fun detail(caseId: Long): String = "cases/$caseId"
     fun edit(caseId: Long): String = "case_form/edit/$caseId"
+    fun recordHearing(caseId: Long): String = "cases/$caseId/hearing"
 }
+
+private const val KEY_DETAIL_FEEDBACK = "detail_feedback_message"
 
 private fun NavBackStackEntry.canPerformNavigation(navController: NavHostController): Boolean {
     return navController.currentBackStackEntry == this &&
@@ -79,8 +87,13 @@ fun CaseDiaryApp(
                 factory = CaseDetailViewModel.factory(
                     caseId = caseId,
                     caseRepository = appContainer.caseRepository,
+                    clock = appContainer.clock,
                 ),
             )
+            val externalFeedback by backStackEntry.savedStateHandle
+                .getStateFlow<String?>(KEY_DETAIL_FEEDBACK, null)
+                .collectAsStateWithLifecycle()
+
             CaseDetailScreen(
                 viewModel = viewModel,
                 onNavigateBack = {
@@ -88,11 +101,54 @@ fun CaseDiaryApp(
                         navController.popBackStack()
                     }
                 },
+                onRecordHearingClick = { id ->
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.navigate(CaseDiaryRoutes.recordHearing(id)) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
                 onEditCaseClick = { id ->
                     if (backStackEntry.canPerformNavigation(navController)) {
                         navController.navigate(CaseDiaryRoutes.edit(id)) {
                             launchSingleTop = true
                         }
+                    }
+                },
+                externalFeedbackMessage = externalFeedback,
+                onExternalFeedbackShown = {
+                    backStackEntry.savedStateHandle[KEY_DETAIL_FEEDBACK] = null
+                },
+            )
+        }
+
+        composable(
+            route = CaseDiaryRoutes.RECORD_HEARING,
+            arguments = listOf(
+                navArgument("caseId") { type = NavType.LongType },
+            ),
+        ) { backStackEntry ->
+            val caseId = backStackEntry.arguments?.getLong("caseId") ?: -1L
+            val viewModel: RecordHearingViewModel = viewModel(
+                factory = RecordHearingViewModel.factory(
+                    caseId = caseId,
+                    caseRepository = appContainer.caseRepository,
+                    clock = appContainer.clock,
+                ),
+            )
+            RecordHearingScreen(
+                viewModel = viewModel,
+                onNavigateBack = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.popBackStack()
+                    }
+                },
+                onHearingSaved = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.set(KEY_DETAIL_FEEDBACK, "Hearing update saved.")
+                        navController.popBackStack()
                     }
                 },
             )

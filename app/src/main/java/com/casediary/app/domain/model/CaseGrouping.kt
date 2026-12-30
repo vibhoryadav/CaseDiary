@@ -7,6 +7,7 @@ enum class CaseScheduleGroup {
     TODAY,
     TOMORROW,
     UPCOMING,
+    CLOSED,
 }
 
 data class GroupedCases(
@@ -14,15 +15,25 @@ data class GroupedCases(
     val today: List<LegalCase> = emptyList(),
     val tomorrow: List<LegalCase> = emptyList(),
     val upcoming: List<LegalCase> = emptyList(),
+    val closed: List<LegalCase> = emptyList(),
 ) {
     val isEmpty: Boolean
-        get() = overdue.isEmpty() && today.isEmpty() && tomorrow.isEmpty() && upcoming.isEmpty()
+        get() = overdue.isEmpty() &&
+            today.isEmpty() &&
+            tomorrow.isEmpty() &&
+            upcoming.isEmpty() &&
+            closed.isEmpty()
 }
 
 object CaseGrouping {
     private val whitespaceRegex = Regex("\\s+")
 
-    fun classify(nextDate: LocalDate, today: LocalDate): CaseScheduleGroup {
+    fun classify(
+        nextDate: LocalDate,
+        today: LocalDate,
+        isClosed: Boolean = false,
+    ): CaseScheduleGroup {
+        if (isClosed) return CaseScheduleGroup.CLOSED
         val tomorrow = today.plusDays(1)
         return when {
             nextDate.isBefore(today) -> CaseScheduleGroup.OVERDUE
@@ -52,21 +63,29 @@ object CaseGrouping {
             }
         }
 
-        val sorted = filtered.sortedWith(
-            compareBy<LegalCase> { it.nextDate }.thenBy { it.id },
-        )
+        val sortedActive = filtered
+            .filterNot { it.isClosed }
+            .sortedWith(compareBy<LegalCase> { it.nextDate }.thenBy { it.id })
+
+        val sortedClosed = filtered
+            .filter { it.isClosed }
+            .sortedWith(
+                compareByDescending<LegalCase> { it.closedAtEpochMillis ?: it.updatedAtEpochMillis }
+                    .thenByDescending { it.id },
+            )
 
         val overdue = mutableListOf<LegalCase>()
         val todayCases = mutableListOf<LegalCase>()
         val tomorrowCases = mutableListOf<LegalCase>()
         val upcoming = mutableListOf<LegalCase>()
 
-        sorted.forEach { legalCase ->
-            when (classify(legalCase.nextDate, today)) {
+        sortedActive.forEach { legalCase ->
+            when (classify(legalCase.nextDate, today, isClosed = false)) {
                 CaseScheduleGroup.OVERDUE -> overdue.add(legalCase)
                 CaseScheduleGroup.TODAY -> todayCases.add(legalCase)
                 CaseScheduleGroup.TOMORROW -> tomorrowCases.add(legalCase)
                 CaseScheduleGroup.UPCOMING -> upcoming.add(legalCase)
+                CaseScheduleGroup.CLOSED -> Unit
             }
         }
 
@@ -75,6 +94,7 @@ object CaseGrouping {
             today = todayCases,
             tomorrow = tomorrowCases,
             upcoming = upcoming,
+            closed = sortedClosed,
         )
     }
 }

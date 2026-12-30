@@ -2,6 +2,7 @@ package com.casediary.app.data.repository
 
 import com.casediary.app.data.db.CaseDao
 import com.casediary.app.data.db.CaseEntity
+import com.casediary.app.data.db.HearingEntity
 import com.casediary.app.domain.model.LegalCase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,9 @@ import java.time.ZoneOffset
 
 class FakeCaseDao : CaseDao {
     private val rows = MutableStateFlow<List<CaseEntity>>(emptyList())
+    private val hearings = MutableStateFlow<List<HearingEntity>>(emptyList())
     private var nextId = 1L
+    private var nextHearingId = 1L
     var failOnRead: Boolean = false
     var failOnSave: Boolean = false
     var failOnDelete: Boolean = false
@@ -43,6 +46,13 @@ class FakeCaseDao : CaseDao {
         return rows.value.firstOrNull { it.id == caseId }
     }
 
+    override fun observeHearingsForCase(caseId: Long): Flow<List<HearingEntity>> =
+        hearings.map { list ->
+            if (failOnRead) throw IllegalStateException("Simulated hearing read error")
+            list.filter { it.caseId == caseId }
+                .sortedWith(compareByDescending<HearingEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
+        }
+
     override suspend fun insertCase(entity: CaseEntity): Long {
         if (failOnSave) throw IllegalStateException("Simulated insert error")
         insertCalls++
@@ -62,10 +72,19 @@ class FakeCaseDao : CaseDao {
         return 1
     }
 
+    override suspend fun insertHearing(entity: HearingEntity): Long {
+        if (failOnSave) throw IllegalStateException("Simulated hearing insert error")
+        val assignedId = if (entity.id == 0L) nextHearingId++ else entity.id
+        val saved = entity.copy(id = assignedId)
+        hearings.value = hearings.value + saved
+        return assignedId
+    }
+
     override suspend fun deleteCaseById(caseId: Long): Int {
         if (failOnDelete) throw IllegalStateException("Simulated delete error")
         val before = rows.value.size
         rows.value = rows.value.filterNot { it.id == caseId }
+        hearings.value = hearings.value.filterNot { it.caseId == caseId }
         return if (rows.value.size < before) 1 else 0
     }
 }
@@ -143,6 +162,80 @@ class OfflineCaseRepositoryTest {
                 nextDate = LocalDate.of(2027, 1, 15),
             ),
         )
+    }
+
+    @Test(expected = IllegalArgumentException::class)
+    fun recordHearingRejectsBlankSummary() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), Clock.fixed(Instant.ofEpochMilli(1_000L), ZoneOffset.UTC))
+        val id = repository.saveCase(
+            LegalCase(
+                title = "Test Case",
+                caseNumber = "CS/1/2026",
+                court = "Saket",
+                clientName = "Client",
+                nextDate = LocalDate.of(2026, 12, 30),
+            ),
+        )
+        repository.recordHearingUpdate(id, "   ", LocalDate.of(2027, 1, 5))
+    }
+
+    @Test
+    fun recordHearingMovesOldDatesToHistoryAndCloseEarlyReopenKeepsEventOrder() = runTest {
+        val clock = MutableTestClock(1_000L)
+        val repository = OfflineCaseRepository(FakeCaseDao(), clock)
+
+        val caseId = repository.saveCase(
+            LegalCase(
+                title = "Sharma vs. Verma",
+                caseNumber = "CS/218/2026",
+                court = "District Court, Saket",
+                clientName = "Rajesh Sharma",
+                nextDate = LocalDate.of(2027, 2, 15),
+            ),
+        )
+
+        // Close early while scheduled date is far in the future, with blank note -> fallback label
+        clock.advanceBy(1_000L)
+        assertTrue(repository.closeCase(caseId, "   "))
+        assertFalse(repository.closeCase(caseId, "Already closed"))
+        val closedCase = repository.getCaseById(caseId)!!
+        assertTrue(closedCase.isClosed)
+        assertEquals(2_000L, closedCase.closedAtEpochMillis)
+
+        // Recording hearing on a closed case fails safely
+        assertFalse(repository.recordHearingUpdate(caseId, "Should fail", LocalDate.of(2027, 2, 1)))
+
+        // Editing closed case preserves closed status
+        repository.saveCase(closedCase.copy(notes = "Decree copy received", isClosed = false))
+        assertTrue(repository.getCaseById(caseId)!!.isClosed)
+
+        // Reopen with earlier date (preponed / tomorrow) and record a newer hearing
+        clock.advanceBy(1_000L)
+        assertTrue(repository.reopenCase(caseId, LocalDate.of(2026, 12, 31)))
+        assertFalse(repository.reopenCase(caseId, LocalDate.of(2027, 1, 1)))
+
+        clock.advanceBy(1_000L)
+        assertTrue(
+            repository.recordHearingUpdate(
+                caseId = caseId,
+                summary = "Fresh application heard",
+                nextDate = LocalDate.of(2027, 1, 10),
+            ),
+        )
+
+        val history = repository.observeHearingsForCase(caseId).first()
+        assertEquals(2, history.size)
+        // Most recently recorded event must appear first even though hearingDate 2026-12-31 < 2027-02-15
+        assertEquals("Fresh application heard", history[0].summary)
+        assertEquals(LocalDate.of(2026, 12, 31), history[0].hearingDate)
+        assertEquals(LocalDate.of(2027, 1, 10), history[0].nextDate)
+        assertEquals("Case marked closed", history[1].summary)
+        assertEquals(LocalDate.of(2027, 2, 15), history[1].hearingDate)
+        assertNull(history[1].nextDate)
+
+        // Deleting case clears its history too
+        assertTrue(repository.deleteCase(caseId))
+        assertTrue(repository.observeHearingsForCase(caseId).first().isEmpty())
     }
 
     @Test

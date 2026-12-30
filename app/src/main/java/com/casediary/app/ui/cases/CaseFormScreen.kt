@@ -284,7 +284,7 @@ fun CaseFormScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "Next hearing date *",
+                                        text = if (uiState.isClosed) "Last hearing date *" else "Next hearing date *",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

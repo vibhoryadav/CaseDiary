@@ -32,6 +32,10 @@ data class CaseEntity(
     val nextDateEpochDay: Long,
     @ColumnInfo(name = "notes")
     val notes: String = "",
+    @ColumnInfo(name = "is_closed", defaultValue = "0")
+    val isClosed: Boolean = false,
+    @ColumnInfo(name = "closed_at_epoch_millis")
+    val closedAtEpochMillis: Long? = null,
     @ColumnInfo(name = "created_at_epoch_millis")
     val createdAtEpochMillis: Long,
     @ColumnInfo(name = "updated_at_epoch_millis")
@@ -47,6 +51,8 @@ data class CaseEntity(
         phone = phone,
         nextDate = LocalDate.ofEpochDay(nextDateEpochDay),
         notes = notes,
+        isClosed = isClosed,
+        closedAtEpochMillis = closedAtEpochMillis,
         createdAtEpochMillis = createdAtEpochMillis,
         updatedAtEpochMillis = updatedAtEpochMillis,
     )
@@ -66,6 +72,8 @@ data class CaseEntity(
             phone = legalCase.phone,
             nextDateEpochDay = legalCase.nextDate.toEpochDay(),
             notes = legalCase.notes,
+            isClosed = legalCase.isClosed,
+            closedAtEpochMillis = legalCase.closedAtEpochMillis,
             createdAtEpochMillis = createdAtEpochMillis,
             updatedAtEpochMillis = updatedAtEpochMillis,
         )

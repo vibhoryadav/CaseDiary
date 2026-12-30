@@ -312,6 +312,16 @@ fun HomeScreen(
                                 badgeContentColor = colors.onSurfaceVariant,
                                 onCaseClick = onCaseClick,
                             )
+                            caseSection(
+                                title = "Closed",
+                                group = CaseScheduleGroup.CLOSED,
+                                cases = groups.closed,
+                                headerTag = "section_closed",
+                                titleColor = colors.onSurfaceVariant,
+                                badgeContainerColor = colors.surfaceVariant,
+                                badgeContentColor = colors.onSurfaceVariant,
+                                onCaseClick = onCaseClick,
+                            )
                         }
                     }
                 }
@@ -455,7 +465,11 @@ private fun HomeCaseCard(
                         modifier = Modifier
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                             .semantics {
-                                contentDescription = "Next hearing date: $formattedDate"
+                                contentDescription = if (legalCase.isClosed) {
+                                    "Last hearing date: $formattedDate"
+                                } else {
+                                    "Next hearing date: $formattedDate"
+                                }
                             },
                     )
                 }

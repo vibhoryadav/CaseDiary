@@ -19,22 +19,104 @@ interface CaseDao {
     @Query("SELECT * FROM cases WHERE id = :caseId")
     suspend fun getCaseById(caseId: Long): CaseEntity?
 
+    @Query("SELECT * FROM hearings WHERE case_id = :caseId ORDER BY recorded_at_epoch_millis DESC, id DESC")
+    fun observeHearingsForCase(caseId: Long): Flow<List<HearingEntity>>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCase(entity: CaseEntity): Long
 
     @Update
     suspend fun updateCase(entity: CaseEntity): Int
 
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertHearing(entity: HearingEntity): Long
+
     @Transaction
-    suspend fun updatePreservingCreatedAt(
+    suspend fun updatePreservingState(
         entity: CaseEntity,
         updatedAtEpochMillis: Long,
     ): Boolean {
         val existing = getCaseById(entity.id) ?: return false
         return updateCase(
             entity.copy(
+                isClosed = existing.isClosed,
+                closedAtEpochMillis = existing.closedAtEpochMillis,
                 createdAtEpochMillis = existing.createdAtEpochMillis,
                 updatedAtEpochMillis = updatedAtEpochMillis,
+            ),
+        ) > 0
+    }
+
+    @Transaction
+    suspend fun recordHearingAndUpdateCase(
+        caseId: Long,
+        summary: String,
+        nextDateEpochDay: Long,
+        recordedAtEpochMillis: Long,
+    ): Boolean {
+        val existing = getCaseById(caseId) ?: return false
+        if (existing.isClosed) return false
+
+        insertHearing(
+            HearingEntity(
+                caseId = caseId,
+                hearingDateEpochDay = existing.nextDateEpochDay,
+                summary = summary,
+                nextDateEpochDay = nextDateEpochDay,
+                recordedAtEpochMillis = recordedAtEpochMillis,
+            ),
+        )
+        return updateCase(
+            existing.copy(
+                nextDateEpochDay = nextDateEpochDay,
+                updatedAtEpochMillis = recordedAtEpochMillis,
+            ),
+        ) > 0
+    }
+
+    @Transaction
+    suspend fun closeCaseWithOptionalNote(
+        caseId: Long,
+        closingNote: String?,
+        closedAtEpochMillis: Long,
+    ): Boolean {
+        val existing = getCaseById(caseId) ?: return false
+        if (existing.isClosed) return false
+
+        val noteText = closingNote?.trim().orEmpty().ifEmpty { "Case marked closed" }
+        insertHearing(
+            HearingEntity(
+                caseId = caseId,
+                hearingDateEpochDay = existing.nextDateEpochDay,
+                summary = noteText,
+                nextDateEpochDay = null,
+                recordedAtEpochMillis = closedAtEpochMillis,
+            ),
+        )
+        return updateCase(
+            existing.copy(
+                isClosed = true,
+                closedAtEpochMillis = closedAtEpochMillis,
+                updatedAtEpochMillis = closedAtEpochMillis,
+            ),
+        ) > 0
+    }
+
+    @Transaction
+    suspend fun reopenCase(
+        caseId: Long,
+        nextDateEpochDay: Long,
+        reopenedAtEpochMillis: Long,
+    ): Boolean {
+        val existing = getCaseById(caseId) ?: return false
+        if (!existing.isClosed) return false
+
+        return updateCase(
+            existing.copy(
+                isClosed = false,
+                closedAtEpochMillis = null,
+                nextDateEpochDay = nextDateEpochDay,
+                updatedAtEpochMillis = reopenedAtEpochMillis,
             ),
         ) > 0
     }

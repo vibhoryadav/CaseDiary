@@ -19,6 +19,7 @@ import java.time.LocalDate
 
 data class CaseFormUiState(
     val isEditMode: Boolean = false,
+    val isClosed: Boolean = false,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
     val savedCaseId: Long? = null,
@@ -107,6 +108,7 @@ class CaseFormViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isClosed = existing.isClosed,
                             loadError = null,
                             title = existing.title,
                             caseNumber = existing.caseNumber,
@@ -225,8 +227,8 @@ class CaseFormViewModel(
             notes = current.notes.trim(),
         )
 
+        _uiState.update { it.copy(isSaving = true, saveError = null) }
         viewModelScope.launch {
-            _uiState.update { it.copy(isSaving = true, saveError = null) }
             try {
                 val savedId = caseRepository.saveCase(caseToSave)
                 _uiState.update { it.copy(isSaving = false, savedCaseId = savedId) }

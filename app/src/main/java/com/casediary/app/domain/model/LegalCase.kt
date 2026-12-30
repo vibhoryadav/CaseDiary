@@ -12,6 +12,8 @@ data class LegalCase(
     val phone: String? = null,
     val nextDate: LocalDate,
     val notes: String = "",
+    val isClosed: Boolean = false,
+    val closedAtEpochMillis: Long? = null,
     val createdAtEpochMillis: Long = 0L,
     val updatedAtEpochMillis: Long = 0L,
 )

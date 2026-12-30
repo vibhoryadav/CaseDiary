@@ -115,3 +115,56 @@ None found.
 ## 6. Final Review Status (Pass 2)
 
 **APPROVED FOR PHASE 2 COMMIT & PUSH**
+
+---
+
+# CaseDiary Phase 3 Code Review Report
+
+## 1. Review Summary
+
+An independent, read-only Senior Software Engineer and Security Auditor review (subagent `912086df-2f02-4b58-9d4d-03a61c500e61`) evaluated Phase 3 in `/Users/vibhoryadav/CaseDiary` against commit `d16b237` across two passes (Pass 1 review + Pass 2 verification).
+
+**Architecture & Strengths Verified:**
+- Room schema `v2` (`CaseEntity` + `HearingEntity` with `FOREIGN KEY(case_id) REFERENCES cases(id) ON DELETE CASCADE` and `MIGRATION_1_2`) matches exported `2.json` and `CaseDiaryDatabase_Impl.kt` (`PRAGMA foreign_keys = ON`).
+- Atomic `@Transaction` DAO methods (`recordHearingAndUpdateCase`, `closeCaseWithOptionalNote`, `reopenCase`, `updatePreservingState`) keep hearing history consistent and preserve closed status on edit.
+- KSP build ordering (`kspReleaseKotlin.mustRunAfter("kspDebugKotlin")`) eliminates parallel schema-export races.
+- Zero `INTERNET` permissions, zero client logs, zero secrets, parameterized Room queries throughout.
+
+## 2. Files Inspected
+
+- Build & schema: `app/build.gradle.kts`, `app/schemas/.../2.json`, `CaseDiaryDatabase.kt`, `CaseEntity.kt`, `HearingEntity.kt`, `CaseDao.kt`, `CaseRepository.kt`, KSP-generated `CaseDao_Impl.kt` & `CaseDiaryDatabase_Impl.kt`
+- Domain & UI: `LegalCase.kt`, `HearingRecord.kt`, `CaseGrouping.kt`, `HomeScreen.kt`, `CaseDetailViewModel.kt`, `CaseDetailScreen.kt`, `RecordHearingViewModel.kt`, `RecordHearingScreen.kt`, `CaseFormViewModel.kt`, `CaseFormScreen.kt`, `CaseDiaryApp.kt`
+- Tests & reports: `OfflineCaseRepositoryTest.kt`, `RecordHearingViewModelTest.kt`, `CaseDetailViewModelTest.kt`, `CaseGroupingTest.kt`, `CaseDaoTest.kt`, `Migration1To2Test.kt`, `Phase3HearingUpdatesUiTest.kt`, `lint-results-debug.txt`, test XMLs, `app-release.apk`.
+
+## 3. Tests and Tools Actually Executed (Post-Fix Verification)
+
+- `./gradlew testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`:
+  - `testDebugUnitTest`: **27/27 passed** (`OfflineCaseRepositoryTest`: 5, `CaseGroupingTest`: 2, `CaseDetailViewModelTest`: 5, `CaseFormViewModelTest`: 6, `RecordHearingViewModelTest`: 4, `HomeViewModelTest`: 3, `DateFormattersTest`: 2; 0 skipped, 0 failed).
+  - `connectedDebugAndroidTest` (`casediary_api35(AVD) - 15`): **8/8 passed** (`CaseDaoTest`: 2, `Migration1To2Test`: 1, `Phase1CasesUiTest`: 2, `Phase2HomeUiTest`: 2, `Phase3HearingUpdatesUiTest`: 1; 0 skipped, 0 failed).
+  - `lintDebug`: **0 errors**, 40 warnings (`ModifierParameter` warning resolved; remaining 39 dependency-update advisories + 1 `ObsoleteSdkInt`).
+  - `assembleRelease`: R8-minified release APK built (`1,477,740 bytes`).
+- Live ADB verification on `casediary_api35` with `app-release.apk`: recorded hearing on `28 Dec 2026` case -> `28 Dec 2026` moved to `Hearing history`, `Next hearing date` updated to `06 Jan 2027`, one-shot snackbar displayed without replaying after `am force-stop` and relaunch, and history persisted across restart.
+
+## 4. Findings Grouped by Severity & Resolution Status
+
+### CRITICAL / HIGH
+None found.
+
+### MEDIUM
+1. **[MEDIUM-1] Hearing history timeline inversion on early-close/reopen (`CaseDao.kt`)** — **RESOLVED** by ordering `observeHearingsForCase` by `ORDER BY recorded_at_epoch_millis DESC, id DESC` (covered in `CaseDaoTest` and `OfflineCaseRepositoryTest`).
+2. **[MEDIUM-2] Snackbar feedback replay across rotation/navigation (`CaseDetailViewModel.kt`, `CaseDetailScreen.kt`)** — **RESOLVED** via `Channel` `feedbackEvents` and immediate consumption of `externalFeedbackMessage` before launching `showSnackbar` on `snackbarScope`.
+3. **[MEDIUM-3] Real-SQLite DAO, cascade, migration & edge test gaps** — **RESOLVED** (added `CaseDaoTest` transaction + FK cascade tests, `Migration1To2Test` reopen + cascade validation, expanded `Phase3HearingUpdatesUiTest` and unit tests).
+
+### LOW
+1. **[LOW-1] Closed card accessibility label (`HomeScreen.kt`)** — **RESOLVED** (`"Last hearing date: ..."` when `legalCase.isClosed`).
+2. **[LOW-2] `ModifierParameter` lint warning (`CaseDetailScreen.kt`)** — **RESOLVED** (`modifier` placed before optional parameters).
+3. **[LOW-3] Dispatcher-dependent `isBusy` / `isSaving` guard timing (`CaseDetailViewModel.kt`, `RecordHearingViewModel.kt`, `CaseFormViewModel.kt`)** — **RESOLVED** (flags set synchronously before `viewModelScope.launch`).
+4. **[LOW-4] Closed edit label, title/badge spacing, `LazyColumn`, closing note retention (`CaseFormScreen.kt`, `CaseDetailScreen.kt`)** — **RESOLVED** (non-blocking minor note: `CaseFormUiState.isClosed` falls back to `"Next hearing date *"` only if process is killed mid-edit of a closed case, while `updatePreservingState` still preserves `isClosed` in Room).
+
+## 5. Remaining Risks
+
+- Same local unencrypted SQLite sandbox and debug-key release signing scope as Phases 1–2 (until Phase 10 release signing). No code review can guarantee the complete absence of defects.
+
+## 6. Final Review Status (Pass 2)
+
+**APPROVED FOR PHASE 3 COMMIT & PUSH**

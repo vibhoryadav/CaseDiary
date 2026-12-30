@@ -43,6 +43,96 @@ class CaseDetailViewModelTest {
     }
 
     @Test
+    fun closeAndReopenCaseUpdateStateEmitOneShotFeedbackAndPreserveHistory() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
+        val caseId = repository.saveCase(
+            LegalCase(
+                title = "Sharma vs. Verma",
+                caseNumber = "CS/218/2026",
+                court = "Saket",
+                clientName = "Rajesh Sharma",
+                nextDate = LocalDate.of(2026, 12, 30),
+            ),
+        )
+        repository.recordHearingUpdate(
+            caseId = caseId,
+            summary = "Plaintiff evidence closed",
+            nextDate = LocalDate.of(2027, 1, 10),
+        )
+
+        val viewModel = CaseDetailViewModel(caseId, repository, fixedClock)
+        val receivedFeedback = mutableListOf<String>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.feedbackEvents.collect { receivedFeedback.add(it) }
+        }
+        viewModel.uiState.first { it.caseItem != null && it.hearings.isNotEmpty() }
+
+        viewModel.closeCase("Compromise decree")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.caseItem!!.isClosed)
+        assertEquals(2, viewModel.uiState.value.hearings.size)
+        assertEquals(listOf("Case marked closed."), receivedFeedback)
+
+        // Closing again when already closed surfaces error
+        viewModel.closeCase("Duplicate")
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.errorMessage)
+        viewModel.clearError()
+
+        viewModel.reopenCase()
+        advanceUntilIdle()
+        assertFalse(viewModel.uiState.value.caseItem!!.isClosed)
+        assertEquals(LocalDate.of(2026, 12, 31), viewModel.uiState.value.caseItem!!.nextDate)
+        assertEquals(listOf("Case marked closed.", "Case reopened for tomorrow."), receivedFeedback)
+
+        // Reopening when already open surfaces error
+        viewModel.reopenCase()
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.errorMessage)
+    }
+
+    @Test
+    fun closeAndReopenHandleRepositoryExceptionsSafely() = runTest {
+        val dao = FakeCaseDao()
+        val repository = OfflineCaseRepository(dao, fixedClock)
+        val caseId = repository.saveCase(
+            LegalCase(
+                title = "Mehta vs. State",
+                caseNumber = "WP/1/2026",
+                court = "High Court",
+                clientName = "Anita Mehta",
+                nextDate = LocalDate.of(2026, 12, 30),
+            ),
+        )
+
+        val viewModel = CaseDetailViewModel(caseId, repository, fixedClock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        viewModel.uiState.first { it.caseItem != null }
+
+        dao.failOnSave = true
+        viewModel.closeCase("Order passed")
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.isBusy)
+
+        dao.failOnSave = false
+        viewModel.closeCase("Order passed")
+        advanceUntilIdle()
+        assertTrue(viewModel.uiState.value.caseItem!!.isClosed)
+
+        dao.failOnSave = true
+        viewModel.reopenCase()
+        advanceUntilIdle()
+        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertFalse(viewModel.uiState.value.isBusy)
+    }
+
+    @Test
     fun deleteExistingCaseSetsIsDeletedAndIgnoresSecondCall() = runTest {
         val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
         val caseId = repository.saveCase(
@@ -55,7 +145,7 @@ class CaseDetailViewModelTest {
             ),
         )
 
-        val viewModel = CaseDetailViewModel(caseId, repository)
+        val viewModel = CaseDetailViewModel(caseId, repository, fixedClock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -75,7 +165,7 @@ class CaseDetailViewModelTest {
     @Test
     fun deleteMissingCaseSurfacesErrorAndClearErrorResetsIt() = runTest {
         val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
-        val viewModel = CaseDetailViewModel(999L, repository)
+        val viewModel = CaseDetailViewModel(999L, repository, fixedClock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -106,7 +196,7 @@ class CaseDetailViewModelTest {
             ),
         )
 
-        val viewModel = CaseDetailViewModel(caseId, repository)
+        val viewModel = CaseDetailViewModel(caseId, repository, fixedClock)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -118,7 +208,7 @@ class CaseDetailViewModelTest {
         assertNotNull(viewModel.uiState.value.errorMessage)
 
         dao.failOnRead = true
-        val failingVm = CaseDetailViewModel(caseId, repository)
+        val failingVm = CaseDetailViewModel(caseId, repository, fixedClock)
         val errorState = failingVm.uiState.first { !it.isLoading }
         assertNotNull(errorState.errorMessage)
     }

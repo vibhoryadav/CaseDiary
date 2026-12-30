@@ -15,6 +15,8 @@ class CaseGroupingTest {
         caseNumber: String,
         clientName: String,
         nextDate: LocalDate,
+        isClosed: Boolean = false,
+        closedAtEpochMillis: Long? = null,
     ) = LegalCase(
         id = id,
         title = title,
@@ -22,14 +24,17 @@ class CaseGroupingTest {
         court = "District Court, Saket",
         clientName = clientName,
         nextDate = nextDate,
+        isClosed = isClosed,
+        closedAtEpochMillis = closedAtEpochMillis,
     )
 
     @Test
-    fun classifiesOverdueTodayTomorrowAndUpcomingAcrossYearAndLeapBoundaries() {
+    fun classifiesOverdueTodayTomorrowUpcomingAndClosedAcrossBoundaries() {
         assertEquals(CaseScheduleGroup.OVERDUE, CaseGrouping.classify(LocalDate.of(2026, 12, 30), today))
         assertEquals(CaseScheduleGroup.TODAY, CaseGrouping.classify(LocalDate.of(2026, 12, 31), today))
         assertEquals(CaseScheduleGroup.TOMORROW, CaseGrouping.classify(LocalDate.of(2027, 1, 1), today))
         assertEquals(CaseScheduleGroup.UPCOMING, CaseGrouping.classify(LocalDate.of(2027, 1, 2), today))
+        assertEquals(CaseScheduleGroup.CLOSED, CaseGrouping.classify(LocalDate.of(2026, 12, 30), today, isClosed = true))
 
         val leapEve = LocalDate.of(2028, 2, 28)
         assertEquals(CaseScheduleGroup.TOMORROW, CaseGrouping.classify(LocalDate.of(2028, 2, 29), leapEve))
@@ -37,7 +42,7 @@ class CaseGroupingTest {
     }
 
     @Test
-    fun filterAndGroupHandlesEmptyWhitespaceSpecialCharsAndPreservesOrder() {
+    fun filterAndGroupRoutesClosedCasesOutOfActiveGroupsAndPreservesSearch() {
         assertTrue(CaseGrouping.filterAndGroup(emptyList(), today, "").isEmpty)
 
         val cases = listOf(
@@ -46,6 +51,7 @@ class CaseGroupingTest {
             sampleCase(1, "State vs. Ajay", "CR/104/2026", "Ajay Kumar", LocalDate.of(2026, 12, 29)),
             sampleCase(3, "Mehta vs. Jal Board", "WP(C)/412/2026", "Anita Mehta", LocalDate.of(2027, 1, 1)),
             sampleCase(5, "Extra Today Case", "CS/219/2026", "Deepak Nair", LocalDate.of(2026, 12, 31)),
+            sampleCase(6, "Old Closed Matter", "CR/12/2025", "Vikram Singh", LocalDate.of(2026, 12, 10), isClosed = true, closedAtEpochMillis = 9_000L),
         )
 
         val allGrouped = CaseGrouping.filterAndGroup(cases, today, "   \n  ")
@@ -53,15 +59,17 @@ class CaseGroupingTest {
         assertEquals(listOf(2L, 5L), allGrouped.today.map { it.id })
         assertEquals(listOf(3L), allGrouped.tomorrow.map { it.id })
         assertEquals(listOf(4L), allGrouped.upcoming.map { it.id })
+        assertEquals(listOf(6L), allGrouped.closed.map { it.id })
 
         val collapsedWhitespace = CaseGrouping.filterAndGroup(cases, today, "  jal   board ")
         assertEquals(listOf(3L), collapsedWhitespace.tomorrow.map { it.id })
 
+        val closedSearch = CaseGrouping.filterAndGroup(cases, today, "Vikram")
+        assertEquals(listOf(6L), closedSearch.closed.map { it.id })
+        assertTrue(closedSearch.overdue.isEmpty())
+
         val specialChars = CaseGrouping.filterAndGroup(cases, today, "WP(C)/412")
         assertEquals(listOf(3L), specialChars.tomorrow.map { it.id })
-
-        val byClient = CaseGrouping.filterAndGroup(cases, today, "rajesh")
-        assertEquals(listOf(2L), byClient.today.map { it.id })
 
         val noMatch = CaseGrouping.filterAndGroup(cases, today, "Saket")
         assertTrue(noMatch.isEmpty)

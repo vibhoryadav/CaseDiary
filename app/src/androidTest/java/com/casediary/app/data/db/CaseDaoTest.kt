@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -31,7 +33,9 @@ class CaseDaoTest {
     fun insertSortUpdateDeleteAndPersistThreeCasesAcrossDbReopen() = runBlocking {
         dbFile.delete()
 
-        val db1 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name).build()
+        val db1 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .build()
         val dao1 = db1.caseDao()
 
         dao1.insertCase(
@@ -74,7 +78,9 @@ class CaseDaoTest {
         )
         db1.close()
 
-        val db2 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name).build()
+        val db2 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .build()
         val dao2 = db2.caseDao()
         val sorted = dao2.observeCasesSortedByDate().first()
 
@@ -92,5 +98,64 @@ class CaseDaoTest {
         assertNull(dao2.getCaseById(thirdId))
         assertEquals(2, dao2.observeCasesSortedByDate().first().size)
         db2.close()
+    }
+
+    @Test
+    fun hearingTransactionsCloseReopenAndForeignKeyCascadeWorkInRealSqlite() = runBlocking {
+        dbFile.delete()
+
+        val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .build()
+        val dao = db.caseDao()
+
+        val caseId = dao.insertCase(
+            CaseEntity(
+                title = "Sharma vs. Verma",
+                caseNumber = "CS/218/2026",
+                court = "Saket",
+                clientName = "Rajesh Sharma",
+                nextDateEpochDay = LocalDate.of(2027, 2, 15).toEpochDay(),
+                createdAtEpochMillis = 100L,
+                updatedAtEpochMillis = 100L,
+            ),
+        )
+
+        assertTrue(
+            dao.recordHearingAndUpdateCase(
+                caseId = caseId,
+                summary = "Issues framed",
+                nextDateEpochDay = LocalDate.of(2027, 3, 1).toEpochDay(),
+                recordedAtEpochMillis = 200L,
+            ),
+        )
+        assertTrue(dao.closeCaseWithOptionalNote(caseId, "Settled early", 300L))
+        assertTrue(dao.getCaseById(caseId)!!.isClosed)
+
+        // Update preserving state must keep closed flag
+        val closedEntity = dao.getCaseById(caseId)!!
+        assertTrue(dao.updatePreservingState(closedEntity.copy(isClosed = false, notes = "Updated note"), 350L))
+        assertTrue(dao.getCaseById(caseId)!!.isClosed)
+        assertEquals("Updated note", dao.getCaseById(caseId)!!.notes)
+
+        // Reopen with earlier date and record another hearing; order must follow recorded_at_epoch_millis DESC
+        assertTrue(dao.reopenCase(caseId, LocalDate.of(2026, 12, 31).toEpochDay(), 400L))
+        assertFalse(dao.getCaseById(caseId)!!.isClosed)
+        assertTrue(
+            dao.recordHearingAndUpdateCase(
+                caseId = caseId,
+                summary = "Execution hearing",
+                nextDateEpochDay = LocalDate.of(2027, 1, 10).toEpochDay(),
+                recordedAtEpochMillis = 500L,
+            ),
+        )
+
+        val hearings = dao.observeHearingsForCase(caseId).first()
+        assertEquals(listOf("Execution hearing", "Settled early", "Issues framed"), hearings.map { it.summary })
+
+        // Deleting parent case must cascade-delete all hearings in SQLite
+        dao.deleteCaseById(caseId)
+        assertTrue(dao.observeHearingsForCase(caseId).first().isEmpty())
+        db.close()
     }
 }
