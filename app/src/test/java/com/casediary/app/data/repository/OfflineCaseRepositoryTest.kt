@@ -46,6 +46,13 @@ class FakeCaseDao : CaseDao {
         return rows.value.firstOrNull { it.id == caseId }
     }
 
+    override suspend fun getActiveCasesForDate(epochDay: Long): List<CaseEntity> {
+        if (failOnRead) throw IllegalStateException("Simulated read error")
+        return rows.value
+            .filter { !it.isClosed && it.nextDateEpochDay == epochDay }
+            .sortedWith(compareBy<CaseEntity> { it.nextDateEpochDay }.thenBy { it.id })
+    }
+
     override fun observeHearingsForCase(caseId: Long): Flow<List<HearingEntity>> =
         hearings.map { list ->
             if (failOnRead) throw IllegalStateException("Simulated hearing read error")
@@ -296,5 +303,52 @@ class OfflineCaseRepositoryTest {
         repository.deleteAllData()
         assertTrue(repository.observeCasesSortedByDate().first().isEmpty())
         assertTrue(repository.observeHearingsForCase(id).first().isEmpty())
+    }
+
+    @Test
+    fun getActiveCasesForDateFiltersClosedAndOtherDates() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), Clock.fixed(Instant.ofEpochMilli(1_000L), ZoneOffset.UTC))
+        val targetDate = LocalDate.of(2026, 12, 31)
+
+        val activeId1 = repository.saveCase(
+            LegalCase(
+                title = "Alpha vs. Beta",
+                caseNumber = "CS/1/2026",
+                court = "Saket",
+                clientName = "A. Verma",
+                nextDate = targetDate,
+            ),
+        )
+        val closedId = repository.saveCase(
+            LegalCase(
+                title = "Closed Matter",
+                caseNumber = "CS/2/2026",
+                court = "Saket",
+                clientName = "B. Singh",
+                nextDate = targetDate,
+            ),
+        )
+        repository.closeCase(closedId, "Disposed")
+        repository.saveCase(
+            LegalCase(
+                title = "Other Date Matter",
+                caseNumber = "CS/3/2026",
+                court = "Rohini",
+                clientName = "C. Rao",
+                nextDate = targetDate.plusDays(1),
+            ),
+        )
+        val activeId2 = repository.saveCase(
+            LegalCase(
+                title = "Gamma vs. Delta",
+                caseNumber = "CS/4/2026",
+                court = "Tis Hazari",
+                clientName = "D. Mehta",
+                nextDate = targetDate,
+            ),
+        )
+
+        val results = repository.getActiveCasesForDate(targetDate)
+        assertEquals(listOf(activeId1, activeId2), results.map { it.id })
     }
 }

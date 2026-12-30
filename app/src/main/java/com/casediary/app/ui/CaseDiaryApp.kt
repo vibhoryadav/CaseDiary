@@ -13,6 +13,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.casediary.app.di.AppContainer
+import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.cases.CaseDetailScreen
 import com.casediary.app.ui.cases.CaseDetailViewModel
 import com.casediary.app.ui.cases.CaseFormScreen
@@ -23,6 +24,7 @@ import com.casediary.app.ui.home.HomeScreen
 import com.casediary.app.ui.home.HomeViewModel
 import com.casediary.app.ui.settings.SettingsScreen
 import com.casediary.app.ui.settings.SettingsViewModel
+import com.casediary.app.util.WhatsAppLaunchResult
 
 private object CaseDiaryRoutes {
     const val HOME = "cases"
@@ -48,6 +50,8 @@ private fun NavBackStackEntry.canPerformNavigation(navController: NavHostControl
 fun CaseDiaryApp(
     appContainer: AppContainer,
     navController: NavHostController = rememberNavController(),
+    onMessageClient: ((LegalCase) -> WhatsAppLaunchResult)? = null,
+    onRequestNotificationPermission: (((Boolean) -> Unit) -> Unit)? = null,
 ) {
     NavHost(
         navController = navController,
@@ -129,6 +133,7 @@ fun CaseDiaryApp(
                 onExternalFeedbackShown = {
                     backStackEntry.savedStateHandle[KEY_DETAIL_FEEDBACK] = null
                 },
+                onMessageClient = onMessageClient,
             )
         }
 
@@ -220,7 +225,12 @@ fun CaseDiaryApp(
 
         composable(route = CaseDiaryRoutes.SETTINGS) { backStackEntry ->
             val viewModel: SettingsViewModel = viewModel(
-                factory = SettingsViewModel.factory(appContainer.caseRepository),
+                factory = SettingsViewModel.factory(
+                    caseRepository = appContainer.caseRepository,
+                    reminderPreferences = appContainer.reminderPreferences,
+                    reminderScheduler = appContainer.reminderScheduler,
+                    areNotificationsAllowed = appContainer::areNotificationsAllowed,
+                ),
             )
             SettingsScreen(
                 viewModel = viewModel,
@@ -229,6 +239,7 @@ fun CaseDiaryApp(
                         navController.popBackStack()
                     }
                 },
+                onRequestPermissionOverride = onRequestNotificationPermission,
             )
         }
     }

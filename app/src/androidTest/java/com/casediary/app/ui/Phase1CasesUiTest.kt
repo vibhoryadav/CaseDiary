@@ -63,6 +63,12 @@ class Phase1CasesUiTest {
             }
         }
 
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("add_case_fab").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
         composeRule.onNodeWithTag("add_case_fab").performClick()
 
         // Verify validation errors appear when required fields are empty

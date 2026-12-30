@@ -218,3 +218,52 @@ None found.
 
 ### 7. Final Review Status
 - **APPROVED (Pass 3)** — Zero open findings; ready to commit and push Phase 4.
+
+
+---
+
+## Phase 5: Daily Reminders and WhatsApp Review
+
+### 1. Review Summary
+- **Scope:** Independent three-pass Senior Software Engineer and Security Auditor review of Phase 5 changes (`git diff 4ba4b40`, new reminder and WhatsApp modules, tests, merged release manifest, WorkManager `2.10.1` bytecode interaction, lint outputs, and R8 `app-release.apk`) in `/Users/vibhoryadav/CaseDiary`.
+- **Pass 1:** Conducted read-only by subagent (`81e13b52-18e9-4dc5-82b2-81990726175a`), identifying 0 Critical, 0 High, 2 Medium (`MEDIUM-1`, `MEDIUM-2`), and 3 Low (`LOW-1`..`LOW-3`) findings.
+- **Pass 2:** Verified fixes for `MEDIUM-1`, `LOW-1`, and `LOW-2` plus expanded test coverage (`49` unit / `12` instrumentation tests), and identified `[PASS2-MEDIUM-1]` (WorkManager self-cancellation & retry defeat from calling `ExistingWorkPolicy.REPLACE` inside `finally` of `executeTomorrowHearingsReminder`).
+- **Pass 3:** Verified `[PASS2-MEDIUM-1]` fix (`ExistingWorkPolicy.APPEND_OR_REPLACE`, next-day scheduling moved out of `finally`, repository failure test + real unique-work chaining test) and final build/test/APK artifacts with 0 open findings.
+
+### 2. Files Inspected
+- **Build & Manifest:** `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `AndroidManifest.xml`, `res/drawable/ic_notification_event.xml`, `res/xml/backup_rules.xml`, `res/xml/data_extraction_rules.xml`, `res/values/strings.xml`
+- **Reminders & Utilities:** `reminders/ReminderPreferences.kt`, `reminders/ReminderScheduler.kt`, `reminders/ReminderNotifier.kt`, `reminders/TomorrowHearingsWorker.kt`, `util/WhatsAppHelper.kt`, `util/PhoneFormatter.kt`, `util/InputSanitizer.kt`, `util/DateFormatters.kt`
+- **Data, DI & UI:** `data/db/CaseDao.kt`, `data/db/CaseDiaryDatabase.kt`, `data/repository/CaseRepository.kt`, `di/AppContainer.kt`, `domain/model/LegalCase.kt`, `ui/CaseDiaryApp.kt`, `ui/settings/SettingsViewModel.kt`, `ui/settings/SettingsScreen.kt`, `ui/cases/CaseDetailScreen.kt`
+- **Tests:** `ReminderComponentsTest.kt` (4), `WhatsAppHelperTest.kt` (2), `SettingsViewModelTest.kt` (5), `OfflineCaseRepositoryTest.kt` (7), `Phase5RemindersAndWhatsAppTest.kt` (2), `Phase1CasesUiTest.kt` (2), `Phase2HomeUiTest.kt` (2), `Phase3HearingUpdatesUiTest.kt` (1), `Phase4SafetyAndPrivacyTest.kt` (2), `CaseDaoTest.kt` (2), `Migration1To2Test.kt` (1)
+- **Artifacts:** `app/build/outputs/apk/release/app-release.apk` (`apkanalyzer`), merged release `AndroidManifest.xml`, `lint-results-debug.txt`, unit & instrumentation XML outputs
+
+### 3. Tests and Tools Actually Executed
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`
+   - **Unit tests:** `50/50` passed across 12 suites (`0` failed, `0` skipped).
+   - **Instrumentation tests (`casediary_api35(AVD) - 15`):** `12/12` passed (`0` failed, `0` skipped), including real WorkManager unique-work chaining (`SUCCEEDED` -> dependent `ENQUEUED`), `VISIBILITY_PRIVATE` + redacted lockscreen notification verification, WhatsApp missing copy-draft fallback, and Settings switch permission-refusal / blocked-OS UI flows.
+   - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors.
+   - **Release R8 APK (`app-release.apk`):** Built cleanly; zero `INTERNET` permission, `<queries>` limited strictly to `com.whatsapp` and `com.whatsapp.w4b`, zero `android.util.Log` DEX references.
+2. **Live emulator UI & permission dialog check (`verify_phase5.py`):** Verified zero permission prompt on launch/Home, real Android 15 system notification permission dialog refuse (`Don't allow` -> switch OFF + notice + `"Open notification settings"`) and allow (`Allow` -> switch ON + job verified in `dumpsys jobscheduler`), `"Message client"` missing-WhatsApp dialog excluding internal `notes` + clipboard copy fallback, and zero crashes or client PII in `logcat` (`PHASE 5 REMINDERS & WHATSAPP LIVE VERIFIED!`).
+
+### 4. Findings Grouped by Severity (Pass 1 -> Pass 3 Resolution)
+- **CRITICAL:** None found.
+- **HIGH:** None found.
+- **MEDIUM (All Resolved in Pass 2 & Pass 3):**
+  1. **[MEDIUM-1 - RESOLVED]** `ReminderNotifier.kt` & `ReminderScheduler.kt`: Detected OS channel-level `IMPORTANCE_NONE` blocking in `canPostNotifications` and ensured eager creation of `tomorrow_hearings` channel on schedule/ensure.
+  2. **[MEDIUM-2 - RESOLVED]** Tests: Added Settings switch click UI assertions (`notification_permission_notice` & `open_notification_settings_button` for refusal & blocked OS), real WorkManager worker execution test, `Notification` lockscreen privacy inspection, and `add_case_fab` startup `waitUntil` guards in `Phase1CasesUiTest` & `Phase4SafetyAndPrivacyTest`.
+  3. **[PASS2-MEDIUM-1 - RESOLVED in Pass 3]** `TomorrowHearingsWorker.kt` & `ReminderScheduler.kt`: Removed `scheduleNextDailyReminder()` from `finally` so `Result.retry()` / `CancellationException` are preserved, and switched `scheduleNextDailyReminder()` to `ExistingWorkPolicy.APPEND_OR_REPLACE` so running unique work never self-cancels and chains tomorrow's `OneTimeWorkRequest` cleanly (verified via unit test + real WorkManager instrumentation test).
+- **LOW (All Resolved in Pass 2):**
+  1. **[LOW-1 - RESOLVED]** `AndroidManifest.xml` & `WhatsAppHelper.kt`: Removed untargeted `whatsapp://` implicit Intent fallback and `<intent>` query entry, restricting launches to `com.whatsapp` and `com.whatsapp.w4b`.
+  2. **[LOW-2 - RESOLVED]** `SettingsScreen.kt`: Fixed switch subtitle to `"Paused: notifications are turned off in system settings."` when enabled preference meets blocked OS notifications.
+  3. **[LOW-3 - RESOLVED]** `ReminderScheduler.kt` & `TomorrowHearingsWorker.kt`: Replaced fixed 24-hour periodic work with timezone/DST-safe daily re-scheduling (`computeNextDayReminderDelayMillis`).
+
+### 5. Recommended Fixes
+- All identified Pass 1 and Pass 2 findings were fixed and verified in Pass 2 and Pass 3.
+
+### 6. Remaining Risks
+- No code review guarantees total absence of defects.
+- Case SQLite database and SharedPreferences use standard app-private storage without SQLCipher file-level encryption (`allowBackup="false"` and device-transfer exclusions remain active).
+- `app-release.apk` uses debug signing config until Phase 10 release signing.
+
+### 7. Final Review Status
+- **APPROVED (Pass 3)** — Zero open findings; ready to commit and push Phase 5.

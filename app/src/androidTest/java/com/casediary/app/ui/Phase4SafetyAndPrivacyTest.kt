@@ -102,6 +102,12 @@ class Phase4SafetyAndPrivacyTest {
         }
 
         // Open Add Case and submit unusual SQL-like + overlong + invalid phone input
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("add_case_fab").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
         composeRule.onNodeWithTag("add_case_fab").performClick()
         val longTitle = "'; DROP TABLE cases; -- " + "A".repeat(300)
         composeRule.onNodeWithTag("field_title").performTextInput(longTitle)

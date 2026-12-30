@@ -13,6 +13,9 @@ interface CaseDao {
     @Query("SELECT * FROM cases ORDER BY next_date ASC, id ASC")
     fun observeCasesSortedByDate(): Flow<List<CaseEntity>>
 
+    @Query("SELECT * FROM cases WHERE is_closed = 0 AND next_date = :epochDay ORDER BY next_date ASC, id ASC")
+    suspend fun getActiveCasesForDate(epochDay: Long): List<CaseEntity>
+
     @Query("SELECT * FROM cases WHERE id = :caseId")
     fun observeCaseById(caseId: Long): Flow<CaseEntity?>
 

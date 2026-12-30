@@ -18,6 +18,7 @@ interface CaseRepository {
     fun observeCaseById(caseId: Long): Flow<LegalCase?>
     fun observeHearingsForCase(caseId: Long): Flow<List<HearingRecord>>
     suspend fun getCaseById(caseId: Long): LegalCase?
+    suspend fun getActiveCasesForDate(date: LocalDate): List<LegalCase>
     suspend fun saveCase(legalCase: LegalCase): Long
     suspend fun recordHearingUpdate(caseId: Long, summary: String, nextDate: LocalDate): Boolean
     suspend fun closeCase(caseId: Long, closingNote: String? = null): Boolean
@@ -49,6 +50,10 @@ class OfflineCaseRepository(
 
     override suspend fun getCaseById(caseId: Long): LegalCase? {
         return caseDao.getCaseById(caseId)?.toDomain()
+    }
+
+    override suspend fun getActiveCasesForDate(date: LocalDate): List<LegalCase> {
+        return caseDao.getActiveCasesForDate(date.toEpochDay()).map { it.toDomain() }
     }
 
     override suspend fun saveCase(legalCase: LegalCase): Long {

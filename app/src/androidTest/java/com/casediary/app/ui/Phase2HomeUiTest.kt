@@ -186,7 +186,12 @@ class Phase2HomeUiTest {
             }
         }
 
-        composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
         composeRule.onAllNodesWithText("Add case").assertCountEquals(1)
 
         composeRule.onNodeWithTag("add_case_fab").performClick()
