@@ -3,6 +3,12 @@ package com.casediary.app.ui.cases
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.annotation.StringRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,12 +21,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,6 +54,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -53,20 +65,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
 import com.casediary.app.data.db.CaseDao
 import com.casediary.app.domain.model.HearingRecord
 import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.common.displayDate
+import com.casediary.app.ui.theme.CaseDiaryMotion
+import com.casediary.app.ui.theme.CaseDiarySpacing
 import com.casediary.app.util.InputLimits
 import com.casediary.app.util.InputSanitizer
 import com.casediary.app.util.WhatsAppHelper
 import com.casediary.app.util.WhatsAppLaunchResult
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -90,6 +106,9 @@ fun CaseDetailScreen(
     var showReopenDialog by rememberSaveable { mutableStateOf(false) }
     var closingNote by rememberSaveable { mutableStateOf("") }
     var missingWhatsAppDraft by rememberSaveable { mutableStateOf<String?>(null) }
+    var inlineSuccessRes by rememberSaveable { mutableStateOf<Int?>(null) }
+    var inlineSuccessToken by rememberSaveable { mutableIntStateOf(0) }
+    val detailListState = rememberLazyListState()
 
     LaunchedEffect(uiState.isDeleted) {
         if (uiState.isDeleted) {
@@ -109,9 +128,22 @@ fun CaseDetailScreen(
     LaunchedEffect(externalFeedbackMessageRes) {
         if (externalFeedbackMessageRes != null) {
             onExternalFeedbackShown()
-            snackbarScope.launch {
-                snackbarHostState.showSnackbar(context.getString(externalFeedbackMessageRes))
+            if (externalFeedbackMessageRes == R.string.feedback_hearing_saved) {
+                inlineSuccessRes = externalFeedbackMessageRes
+                inlineSuccessToken += 1
+            } else {
+                snackbarScope.launch {
+                    snackbarHostState.showSnackbar(context.getString(externalFeedbackMessageRes))
+                }
             }
+        }
+    }
+
+    LaunchedEffect(inlineSuccessRes, inlineSuccessToken) {
+        if (inlineSuccessRes != null) {
+            detailListState.scrollToItem(0)
+            delay(CaseDiaryMotion.FEEDBACK_BANNER_DURATION_MS)
+            inlineSuccessRes = null
         }
     }
 
@@ -122,7 +154,13 @@ fun CaseDetailScreen(
             TopAppBar(
                 title = { Text(text = stringResource(R.string.title_case_details)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.sizeIn(
+                            minWidth = CaseDiarySpacing.minTouchTarget,
+                            minHeight = CaseDiarySpacing.minTouchTarget,
+                        ),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
@@ -146,7 +184,7 @@ fun CaseDetailScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(24.dp),
+                            .padding(CaseDiarySpacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -160,10 +198,10 @@ fun CaseDetailScreen(
                                 MaterialTheme.colorScheme.onSurface
                             },
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(CaseDiarySpacing.md))
                         OutlinedButton(
                             onClick = onNavigateBack,
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
                         ) {
                             Text(text = stringResource(R.string.action_go_back))
                         }
@@ -175,10 +213,16 @@ fun CaseDetailScreen(
                     CaseDetailContent(
                         caseItem = caseItem,
                         hearings = uiState.hearings,
+                        listState = detailListState,
+                        inlineSuccessRes = inlineSuccessRes,
+                        onDismissInlineSuccess = { inlineSuccessRes = null },
                         errorMessage = uiState.errorMessageRes?.let { stringResource(it) },
                         isBusy = uiState.isBusy,
                         onDismissError = viewModel::clearError,
-                        onRecordHearingClick = { onRecordHearingClick(caseItem.id) },
+                        onRecordHearingClick = {
+                            inlineSuccessRes = null
+                            onRecordHearingClick(caseItem.id)
+                        },
                         onMessageClientClick = {
                             val result = onMessageClient?.invoke(caseItem)
                                 ?: WhatsAppHelper.openWhatsAppDraft(context, caseItem)
@@ -196,10 +240,19 @@ fun CaseDetailScreen(
                                 }
                             }
                         },
-                        onMarkClosedClick = { showCloseDialog = true },
+                        onMarkClosedClick = {
+                            inlineSuccessRes = null
+                            showCloseDialog = true
+                        },
                         onReopenClick = { showReopenDialog = true },
-                        onEditClick = { onEditCaseClick(caseItem.id) },
-                        onDeleteClick = { showDeleteDialog = true },
+                        onEditClick = {
+                            inlineSuccessRes = null
+                            onEditCaseClick(caseItem.id)
+                        },
+                        onDeleteClick = {
+                            inlineSuccessRes = null
+                            showDeleteDialog = true
+                        },
                     )
                 }
             }
@@ -226,7 +279,9 @@ fun CaseDetailScreen(
                         showDeleteDialog = false
                         viewModel.deleteCase()
                     },
-                    modifier = Modifier.testTag("confirm_delete_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("confirm_delete_button"),
                 ) {
                     Text(
                         text = stringResource(R.string.action_delete),
@@ -237,7 +292,9 @@ fun CaseDetailScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showDeleteDialog = false },
-                    modifier = Modifier.testTag("cancel_delete_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("cancel_delete_button"),
                 ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
@@ -251,7 +308,7 @@ fun CaseDetailScreen(
             onDismissRequest = { showCloseDialog = false },
             title = { Text(text = stringResource(R.string.dialog_close_case_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md)) {
                     Text(
                         text = stringResource(R.string.dialog_close_case_message, caseItem.title),
                     )
@@ -276,13 +333,18 @@ fun CaseDetailScreen(
                         showCloseDialog = false
                         viewModel.closeCase(closingNote)
                     },
-                    modifier = Modifier.testTag("confirm_close_case_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("confirm_close_case_button"),
                 ) {
                     Text(text = stringResource(R.string.action_close_case))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showCloseDialog = false }) {
+                TextButton(
+                    onClick = { showCloseDialog = false },
+                    modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             },
@@ -302,13 +364,18 @@ fun CaseDetailScreen(
                         showReopenDialog = false
                         viewModel.reopenCase()
                     },
-                    modifier = Modifier.testTag("confirm_reopen_case_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("confirm_reopen_case_button"),
                 ) {
                     Text(text = stringResource(R.string.action_reopen))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showReopenDialog = false }) {
+                TextButton(
+                    onClick = { showReopenDialog = false },
+                    modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             },
@@ -321,7 +388,7 @@ fun CaseDetailScreen(
             onDismissRequest = { missingWhatsAppDraft = null },
             title = { Text(text = stringResource(R.string.dialog_whatsapp_missing_title)) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md)) {
                     Text(
                         text = stringResource(R.string.dialog_whatsapp_missing_message),
                     )
@@ -335,7 +402,7 @@ fun CaseDetailScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
-                                .padding(12.dp)
+                                .padding(CaseDiarySpacing.md)
                                 .testTag("whatsapp_missing_draft_preview"),
                         )
                     }
@@ -358,7 +425,9 @@ fun CaseDetailScreen(
                             )
                         }
                     },
-                    modifier = Modifier.testTag("copy_whatsapp_draft_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("copy_whatsapp_draft_button"),
                 ) {
                     Text(text = stringResource(R.string.action_copy_draft))
                 }
@@ -366,7 +435,9 @@ fun CaseDetailScreen(
             dismissButton = {
                 TextButton(
                     onClick = { missingWhatsAppDraft = null },
-                    modifier = Modifier.testTag("dismiss_whatsapp_missing_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("dismiss_whatsapp_missing_button"),
                 ) {
                     Text(text = stringResource(R.string.action_close))
                 }
@@ -379,6 +450,9 @@ fun CaseDetailScreen(
 private fun CaseDetailContent(
     caseItem: LegalCase,
     hearings: List<HearingRecord>,
+    listState: LazyListState,
+    @StringRes inlineSuccessRes: Int?,
+    onDismissInlineSuccess: () -> Unit,
     errorMessage: String?,
     isBusy: Boolean,
     onDismissError: () -> Unit,
@@ -391,19 +465,88 @@ private fun CaseDetailContent(
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        state = listState,
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("case_detail_list"),
+        contentPadding = PaddingValues(CaseDiarySpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
     ) {
         item(key = "case_summary") {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                AnimatedVisibility(
+                    visible = inlineSuccessRes != null,
+                    enter = fadeIn(CaseDiaryMotion.shortTween()) +
+                        expandVertically(CaseDiaryMotion.shortTween()),
+                    exit = fadeOut(CaseDiaryMotion.exitTween()) +
+                        shrinkVertically(CaseDiaryMotion.exitTween()),
+                ) {
+                    val messageRes = inlineSuccessRes ?: R.string.feedback_hearing_saved
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("hearing_saved_feedback"),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        start = CaseDiarySpacing.md,
+                                        end = CaseDiarySpacing.xs,
+                                        top = CaseDiarySpacing.xs,
+                                        bottom = CaseDiarySpacing.xs,
+                                    ),
+                                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(CaseDiarySpacing.iconSmall),
+                                )
+                                Text(
+                                    text = stringResource(messageRes),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .semantics {
+                                            liveRegion = LiveRegionMode.Polite
+                                        },
+                                )
+                                IconButton(
+                                    onClick = onDismissInlineSuccess,
+                                    modifier = Modifier.sizeIn(
+                                        minWidth = CaseDiarySpacing.minTouchTarget,
+                                        minHeight = CaseDiarySpacing.minTouchTarget,
+                                    ),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = stringResource(R.string.action_dismiss),
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(CaseDiarySpacing.lg))
+                    }
+                }
+
+                OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .padding(CaseDiarySpacing.lg)
+                        .animateContentSize(CaseDiaryMotion.shortTween()),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
@@ -414,15 +557,18 @@ private fun CaseDetailContent(
                         )
                         if (caseItem.isClosed) {
                             Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer,
+                                color = MaterialTheme.colorScheme.surfaceVariant,
                                 shape = MaterialTheme.shapes.small,
                                 modifier = Modifier.testTag("closed_status_badge"),
                             ) {
                                 Text(
                                     text = stringResource(R.string.status_closed),
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(
+                                        horizontal = CaseDiarySpacing.sm,
+                                        vertical = CaseDiarySpacing.xs,
+                                    ),
                                 )
                             }
                         }
@@ -454,6 +600,7 @@ private fun CaseDetailContent(
                 }
             }
         }
+        }
 
         if (errorMessage != null) {
             item(key = "error_banner") {
@@ -465,7 +612,10 @@ private fun CaseDetailContent(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(
+                                horizontal = CaseDiarySpacing.md,
+                                vertical = CaseDiarySpacing.sm,
+                            ),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -475,7 +625,10 @@ private fun CaseDetailContent(
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(onClick = onDismissError) {
+                        TextButton(
+                            onClick = onDismissError,
+                            modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                        ) {
                             Text(text = stringResource(R.string.action_dismiss))
                         }
                     }
@@ -484,14 +637,14 @@ private fun CaseDetailContent(
         }
 
         item(key = "case_actions") {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md)) {
                 if (!caseItem.isClosed) {
                     Button(
                         onClick = onRecordHearingClick,
                         enabled = !isBusy,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("record_hearing_button"),
                     ) {
                         Text(
@@ -505,15 +658,15 @@ private fun CaseDetailContent(
                         enabled = !isBusy && !caseItem.phone.isNullOrBlank(),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("message_client_button"),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.Send,
                             contentDescription = null,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(CaseDiarySpacing.iconSmall),
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(CaseDiarySpacing.sm))
                         Text(
                             text = stringResource(R.string.action_message_client),
                             textAlign = TextAlign.Center,
@@ -534,7 +687,7 @@ private fun CaseDetailContent(
                         enabled = !isBusy,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("mark_closed_button"),
                     ) {
                         Text(
@@ -548,7 +701,7 @@ private fun CaseDetailContent(
                         enabled = !isBusy,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("reopen_case_button"),
                     ) {
                         Text(
@@ -560,14 +713,14 @@ private fun CaseDetailContent(
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                 ) {
                     OutlinedButton(
                         onClick = onEditClick,
                         enabled = !isBusy,
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("edit_case_button"),
                     ) {
                         Text(
@@ -585,7 +738,7 @@ private fun CaseDetailContent(
                         ),
                         modifier = Modifier
                             .weight(1f)
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("delete_case_button"),
                     ) {
                         Text(
@@ -602,7 +755,7 @@ private fun CaseDetailContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("hearing_history_section"),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
             ) {
                 HorizontalDivider()
                 Text(
@@ -644,12 +797,12 @@ private fun HearingHistoryCard(hearing: HearingRecord) {
             .testTag("hearing_history_item_${hearing.id}"),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(CaseDiarySpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -682,7 +835,7 @@ private fun DetailRow(
     label: String,
     value: String,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs)) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelMedium,

@@ -9,6 +9,12 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,9 +24,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -45,12 +53,14 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -59,13 +69,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
 import com.casediary.app.localization.AppLanguage
+import com.casediary.app.ui.theme.CaseDiaryMotion
+import com.casediary.app.ui.theme.CaseDiarySpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +90,13 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteAllDialog by rememberSaveable { mutableStateOf(false) }
+    var cachedErrorRes by rememberSaveable { mutableIntStateOf(0) }
+
+    LaunchedEffect(uiState.errorMessageRes) {
+        if (uiState.errorMessageRes != null) {
+            cachedErrorRes = uiState.errorMessageRes!!
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
@@ -103,7 +121,13 @@ fun SettingsScreen(
             TopAppBar(
                 title = { Text(text = stringResource(R.string.title_settings)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.sizeIn(
+                            minWidth = CaseDiarySpacing.minTouchTarget,
+                            minHeight = CaseDiarySpacing.minTouchTarget,
+                        ),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
@@ -118,15 +142,15 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(CaseDiarySpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
         ) {
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
                     modifier = Modifier
-                        .padding(16.dp)
+                        .padding(CaseDiarySpacing.lg)
                         .selectableGroup(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
                 ) {
                     Text(
                         text = stringResource(R.string.heading_language),
@@ -156,8 +180,10 @@ fun SettingsScreen(
 
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .padding(CaseDiarySpacing.lg)
+                        .animateContentSize(CaseDiaryMotion.shortTween()),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                 ) {
                     Text(
                         text = stringResource(R.string.heading_reminders),
@@ -166,14 +192,51 @@ fun SettingsScreen(
                         modifier = Modifier.semantics { heading() },
                     )
                     val switchLabel = stringResource(R.string.reminder_daily_title)
+                    val toggleReminder: (Boolean) -> Unit = { checked ->
+                        viewModel.onReminderToggleChanged(
+                            checked = checked,
+                            onNeedRuntimePermission = {
+                                if (onRequestPermissionOverride != null) {
+                                    onRequestPermissionOverride { granted ->
+                                        viewModel.onNotificationPermissionResult(granted)
+                                    }
+                                } else {
+                                    val shouldRequestRuntime =
+                                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                                            ContextCompat.checkSelfPermission(
+                                                context,
+                                                Manifest.permission.POST_NOTIFICATIONS,
+                                            ) != PackageManager.PERMISSION_GRANTED
+                                    if (shouldRequestRuntime) {
+                                        permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        viewModel.onNotificationsBlockedInSystemSettings()
+                                    }
+                                }
+                            },
+                        )
+                    }
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                            .clip(MaterialTheme.shapes.small)
+                            .toggleable(
+                                value = uiState.isDailyReminderEnabled,
+                                role = Role.Switch,
+                                onValueChange = toggleReminder,
+                            )
+                            .padding(vertical = CaseDiarySpacing.xs)
+                            .semantics {
+                                contentDescription = switchLabel
+                            }
+                            .testTag("daily_reminder_switch"),
+                        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(
                             modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
                         ) {
                             Text(
                                 text = switchLabel,
@@ -200,35 +263,7 @@ fun SettingsScreen(
                         }
                         Switch(
                             checked = uiState.isDailyReminderEnabled,
-                            onCheckedChange = { checked ->
-                                viewModel.onReminderToggleChanged(
-                                    checked = checked,
-                                    onNeedRuntimePermission = {
-                                        if (onRequestPermissionOverride != null) {
-                                            onRequestPermissionOverride { granted ->
-                                                viewModel.onNotificationPermissionResult(granted)
-                                            }
-                                        } else {
-                                            val shouldRequestRuntime =
-                                                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                                                    ContextCompat.checkSelfPermission(
-                                                        context,
-                                                        Manifest.permission.POST_NOTIFICATIONS,
-                                                    ) != PackageManager.PERMISSION_GRANTED
-                                            if (shouldRequestRuntime) {
-                                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                            } else {
-                                                viewModel.onNotificationsBlockedInSystemSettings()
-                                            }
-                                        }
-                                    },
-                                )
-                            },
-                            modifier = Modifier
-                                .semantics {
-                                    contentDescription = switchLabel
-                                }
-                                .testTag("daily_reminder_switch"),
+                            onCheckedChange = null,
                         )
                     }
 
@@ -241,8 +276,8 @@ fun SettingsScreen(
                                 .testTag("notification_permission_notice"),
                         ) {
                             Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.padding(CaseDiarySpacing.md),
+                                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
                             ) {
                                 Text(
                                     text = stringResource(
@@ -258,7 +293,7 @@ fun SettingsScreen(
                                 OutlinedButton(
                                     onClick = { openAppNotificationSettings(context) },
                                     modifier = Modifier
-                                        .heightIn(min = 48.dp)
+                                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
                                         .testTag("open_notification_settings_button"),
                                 ) {
                                     Text(
@@ -274,8 +309,8 @@ fun SettingsScreen(
 
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.padding(CaseDiarySpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
                 ) {
                     Text(
                         text = stringResource(R.string.heading_data_privacy),
@@ -288,7 +323,7 @@ fun SettingsScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
                     Button(
                         onClick = { showDeleteAllDialog = true },
                         enabled = !uiState.isDeletingAll,
@@ -298,7 +333,7 @@ fun SettingsScreen(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("delete_all_data_button"),
                     ) {
                         Text(
@@ -309,27 +344,42 @@ fun SettingsScreen(
                 }
             }
 
-            if (uiState.errorMessageRes != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.errorContainer,
-                    shape = MaterialTheme.shapes.small,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+            AnimatedVisibility(
+                visible = uiState.errorMessageRes != null,
+                enter = fadeIn(CaseDiaryMotion.shortTween()) +
+                    expandVertically(CaseDiaryMotion.shortTween()),
+                exit = fadeOut(CaseDiaryMotion.exitTween()) +
+                    shrinkVertically(CaseDiaryMotion.exitTween()),
+            ) {
+                val activeErrorRes = uiState.errorMessageRes ?: cachedErrorRes
+                if (activeErrorRes != 0) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = MaterialTheme.shapes.small,
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text(
-                            text = stringResource(uiState.errorMessageRes!!),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                            modifier = Modifier.weight(1f),
-                        )
-                        TextButton(onClick = viewModel::clearError) {
-                            Text(text = stringResource(R.string.action_dismiss))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    horizontal = CaseDiarySpacing.md,
+                                    vertical = CaseDiarySpacing.sm,
+                                ),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(activeErrorRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f),
+                            )
+                            TextButton(
+                                onClick = viewModel::clearError,
+                                modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                            ) {
+                                Text(text = stringResource(R.string.action_dismiss))
+                            }
                         }
                     }
                 }
@@ -352,7 +402,9 @@ fun SettingsScreen(
                         showDeleteAllDialog = false
                         viewModel.deleteAllData()
                     },
-                    modifier = Modifier.testTag("confirm_delete_all_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("confirm_delete_all_button"),
                 ) {
                     Text(
                         text = stringResource(R.string.action_delete_all_confirm),
@@ -363,7 +415,9 @@ fun SettingsScreen(
             dismissButton = {
                 TextButton(
                     onClick = { showDeleteAllDialog = false },
-                    modifier = Modifier.testTag("cancel_delete_all_button"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("cancel_delete_all_button"),
                 ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
@@ -382,16 +436,19 @@ private fun LanguageOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = CaseDiarySpacing.minTouchTarget)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
                 onClick = onSelect,
             )
-            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .padding(
+                horizontal = CaseDiarySpacing.xs,
+                vertical = CaseDiarySpacing.xs,
+            )
             .testTag(testTag),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
     ) {
         RadioButton(
             selected = selected,

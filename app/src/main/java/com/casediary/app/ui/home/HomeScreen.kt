@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -48,6 +49,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -59,7 +61,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -69,6 +70,7 @@ import com.casediary.app.R
 import com.casediary.app.domain.model.CaseScheduleGroup
 import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.common.displayDate
+import com.casediary.app.ui.theme.CaseDiarySpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,7 +136,12 @@ fun HomeScreen(
                 actions = {
                     IconButton(
                         onClick = onSettingsClick,
-                        modifier = Modifier.testTag("settings_button"),
+                        modifier = Modifier
+                            .sizeIn(
+                                minWidth = CaseDiarySpacing.minTouchTarget,
+                                minHeight = CaseDiarySpacing.minTouchTarget,
+                            )
+                            .testTag("settings_button"),
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
@@ -152,17 +159,19 @@ fun HomeScreen(
             if (!uiState.isLoading && uiState.errorMessageRes == null) {
                 FloatingActionButton(
                     onClick = onAddCaseClick,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.testTag("add_case_fab"),
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = CaseDiarySpacing.lg),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = null,
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
+                        Spacer(modifier = Modifier.width(CaseDiarySpacing.sm))
                         Text(text = stringResource(R.string.action_add_case))
                     }
                 }
@@ -191,7 +200,12 @@ fun HomeScreen(
                         if (searchQuery.isNotEmpty()) {
                             IconButton(
                                 onClick = viewModel::clearSearchQuery,
-                                modifier = Modifier.testTag("clear_search_button"),
+                                modifier = Modifier
+                                    .sizeIn(
+                                        minWidth = CaseDiarySpacing.minTouchTarget,
+                                        minHeight = CaseDiarySpacing.minTouchTarget,
+                                    )
+                                    .testTag("clear_search_button"),
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Clear,
@@ -204,7 +218,10 @@ fun HomeScreen(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(
+                            horizontal = CaseDiarySpacing.lg,
+                            vertical = CaseDiarySpacing.sm,
+                        )
                         .testTag("search_field"),
                 )
             }
@@ -221,7 +238,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .align(Alignment.Center)
-                                .padding(24.dp),
+                                .padding(CaseDiarySpacing.xl),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
@@ -230,11 +247,11 @@ fun HomeScreen(
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
                             )
-                            Spacer(modifier = Modifier.height(12.dp))
+                            Spacer(modifier = Modifier.height(CaseDiarySpacing.md))
                             Button(
                                 onClick = viewModel::retry,
                                 modifier = Modifier
-                                    .heightIn(min = 48.dp)
+                                    .heightIn(min = CaseDiarySpacing.minTouchTarget)
                                     .testTag("home_retry_button"),
                             ) {
                                 Text(text = stringResource(R.string.action_retry))
@@ -254,7 +271,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .align(Alignment.Center)
-                                .padding(24.dp),
+                                .padding(CaseDiarySpacing.xl),
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             EmptyHomeState(
@@ -262,10 +279,10 @@ fun HomeScreen(
                                 subtitle = stringResource(R.string.empty_search_subtitle),
                             )
                             if (searchQuery.isNotEmpty()) {
-                                Spacer(modifier = Modifier.height(12.dp))
+                                Spacer(modifier = Modifier.height(CaseDiarySpacing.md))
                                 OutlinedButton(
                                     onClick = viewModel::clearSearchQuery,
-                                    modifier = Modifier.heightIn(min = 48.dp),
+                                    modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
                                 ) {
                                     Text(text = stringResource(R.string.action_clear_search))
                                 }
@@ -302,12 +319,12 @@ fun HomeScreen(
                                 .fillMaxSize()
                                 .testTag("home_case_list"),
                             contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
-                                top = 8.dp,
-                                bottom = 96.dp,
+                                start = CaseDiarySpacing.lg,
+                                end = CaseDiarySpacing.lg,
+                                top = CaseDiarySpacing.sm,
+                                bottom = CaseDiarySpacing.listBottomPadding,
                             ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                         ) {
                             caseSection(
                                 title = overdueTitle,
@@ -338,8 +355,8 @@ fun HomeScreen(
                                 cases = groups.tomorrow,
                                 headerTag = "section_tomorrow",
                                 titleColor = colors.onSurface,
-                                badgeContainerColor = colors.secondaryContainer,
-                                badgeContentColor = colors.onSecondaryContainer,
+                                badgeContainerColor = colors.surfaceVariant,
+                                badgeContentColor = colors.onSurfaceVariant,
                                 onCaseClick = onCaseClick,
                             )
                             caseSection(
@@ -392,7 +409,7 @@ private fun LazyListScope.caseSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp)
+                .padding(top = CaseDiarySpacing.xs)
                 .semantics(mergeDescendants = true) {
                     heading()
                     contentDescription = "$title, $countDescription"
@@ -438,7 +455,7 @@ private fun EmptyHomeState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(24.dp),
+            .padding(CaseDiarySpacing.xl),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Text(
@@ -447,7 +464,7 @@ private fun EmptyHomeState(
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
         )
-        Spacer(modifier = Modifier.height(8.dp))
+        Spacer(modifier = Modifier.height(CaseDiarySpacing.sm))
         Text(
             text = subtitle,
             style = MaterialTheme.typography.bodyMedium,
@@ -470,6 +487,8 @@ private fun HomeCaseCard(
     OutlinedCard(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = CaseDiarySpacing.caseCardMinHeight)
+            .clip(CardDefaults.outlinedShape)
             .clickable(
                 onClickLabel = stringResource(R.string.a11y_open_case_details),
                 onClick = onClick,
@@ -480,12 +499,12 @@ private fun HomeCaseCard(
         ),
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(CaseDiarySpacing.lg),
+            verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
@@ -510,7 +529,10 @@ private fun HomeCaseCard(
                         style = MaterialTheme.typography.labelMedium,
                         color = badgeContentColor,
                         modifier = Modifier
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .padding(
+                                horizontal = CaseDiarySpacing.sm,
+                                vertical = CaseDiarySpacing.xs,
+                            )
                             .semantics {
                                 contentDescription = dateContentDesc
                             },

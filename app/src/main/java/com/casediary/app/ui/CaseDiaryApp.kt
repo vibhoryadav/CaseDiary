@@ -1,5 +1,9 @@
 package com.casediary.app.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.Lifecycle
@@ -25,6 +29,7 @@ import com.casediary.app.ui.home.HomeScreen
 import com.casediary.app.ui.home.HomeViewModel
 import com.casediary.app.ui.settings.SettingsScreen
 import com.casediary.app.ui.settings.SettingsViewModel
+import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.util.WhatsAppLaunchResult
 
 private object CaseDiaryRoutes {
@@ -57,6 +62,22 @@ fun CaseDiaryApp(
     NavHost(
         navController = navController,
         startDestination = CaseDiaryRoutes.HOME,
+        enterTransition = {
+            fadeIn(CaseDiaryMotion.shortTween()) +
+                slideInHorizontally(CaseDiaryMotion.slideTween()) { fullWidth -> fullWidth / 10 }
+        },
+        exitTransition = {
+            fadeOut(CaseDiaryMotion.exitTween()) +
+                slideOutHorizontally(CaseDiaryMotion.slideTween()) { fullWidth -> -fullWidth / 20 }
+        },
+        popEnterTransition = {
+            fadeIn(CaseDiaryMotion.shortTween()) +
+                slideInHorizontally(CaseDiaryMotion.slideTween()) { fullWidth -> -fullWidth / 20 }
+        },
+        popExitTransition = {
+            fadeOut(CaseDiaryMotion.exitTween()) +
+                slideOutHorizontally(CaseDiaryMotion.slideTween()) { fullWidth -> fullWidth / 10 }
+        },
     ) {
         composable(route = CaseDiaryRoutes.HOME) { backStackEntry ->
             val viewModel: HomeViewModel = viewModel(

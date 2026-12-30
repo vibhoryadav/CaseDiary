@@ -2,12 +2,14 @@ package com.casediary.app.ui
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
@@ -104,17 +106,20 @@ class Phase1CasesUiTest {
         composeRule.onNodeWithText("28 Dec 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Sharma vs. Verma").performClick()
 
-        composeRule.onNodeWithTag("edit_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("edit_case_button"))
+        composeRule.onNodeWithTag("edit_case_button").performClick()
         composeRule.onNodeWithTag("field_court").performTextReplacement("High Court of Delhi")
         composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
 
         composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
-        composeRule.onNodeWithTag("delete_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("delete_case_button"))
+        composeRule.onNodeWithTag("delete_case_button").performClick()
 
         composeRule.onNodeWithTag("cancel_delete_button").performClick()
         composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
 
-        composeRule.onNodeWithTag("delete_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("delete_case_button"))
+        composeRule.onNodeWithTag("delete_case_button").performClick()
         composeRule.onNodeWithTag("confirm_delete_button").performClick()
 
         composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()

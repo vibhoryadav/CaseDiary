@@ -1,6 +1,6 @@
 package com.casediary.app.ui.cases
 
-import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -46,10 +47,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
 import com.casediary.app.ui.common.displayDate
+import com.casediary.app.ui.theme.CaseDiaryMotion
+import com.casediary.app.ui.theme.CaseDiarySpacing
 import com.casediary.app.util.DateFormatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,7 +77,13 @@ fun RecordHearingScreen(
             TopAppBar(
                 title = { Text(text = stringResource(R.string.title_record_hearing)) },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(
+                        onClick = onNavigateBack,
+                        modifier = Modifier.sizeIn(
+                            minWidth = CaseDiarySpacing.minTouchTarget,
+                            minHeight = CaseDiarySpacing.minTouchTarget,
+                        ),
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.action_back),
@@ -99,7 +107,7 @@ fun RecordHearingScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(24.dp),
+                            .padding(CaseDiarySpacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -108,16 +116,16 @@ fun RecordHearingScreen(
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(16.dp))
+                        Spacer(modifier = Modifier.height(CaseDiarySpacing.lg))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
                         ) {
                             OutlinedButton(
                                 onClick = onNavigateBack,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp),
+                                    .heightIn(min = CaseDiarySpacing.minTouchTarget),
                             ) {
                                 Text(
                                     text = stringResource(R.string.action_go_back),
@@ -128,7 +136,7 @@ fun RecordHearingScreen(
                                 onClick = viewModel::retryLoad,
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp),
+                                    .heightIn(min = CaseDiarySpacing.minTouchTarget),
                             ) {
                                 Text(
                                     text = stringResource(R.string.action_retry),
@@ -143,7 +151,7 @@ fun RecordHearingScreen(
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .padding(24.dp),
+                            .padding(CaseDiarySpacing.xl),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
@@ -157,10 +165,10 @@ fun RecordHearingScreen(
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center,
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(CaseDiarySpacing.md))
                         OutlinedButton(
                             onClick = onNavigateBack,
-                            modifier = Modifier.heightIn(min = 48.dp),
+                            modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
                         ) {
                             Text(text = stringResource(R.string.action_go_back))
                         }
@@ -173,13 +181,14 @@ fun RecordHearingScreen(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .imePadding()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                            .padding(CaseDiarySpacing.lg)
+                            .animateContentSize(CaseDiaryMotion.shortTween()),
+                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
                     ) {
                         OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                             Column(
-                                modifier = Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
+                                modifier = Modifier.padding(CaseDiarySpacing.lg),
+                                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
                             ) {
                                 Text(
                                     text = uiState.caseNumber,
@@ -191,7 +200,7 @@ fun RecordHearingScreen(
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
-                                Spacer(modifier = Modifier.height(4.dp))
+                                Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
                                 Text(
                                     text = stringResource(
                                         R.string.hearing_moving_to_history,
@@ -223,16 +232,19 @@ fun RecordHearingScreen(
                         )
 
                         OutlinedCard(
+                            onClick = { showDatePicker = true },
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { showDatePicker = true }
                                 .testTag("field_hearing_next_date"),
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 56.dp)
-                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    .heightIn(min = CaseDiarySpacing.dateCardMinHeight)
+                                    .padding(
+                                        horizontal = CaseDiarySpacing.lg,
+                                        vertical = CaseDiarySpacing.md,
+                                    ),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -242,7 +254,7 @@ fun RecordHearingScreen(
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
                                     Text(
                                         text = displayDate(uiState.nextDate),
                                         style = MaterialTheme.typography.bodyLarge,
@@ -265,14 +277,14 @@ fun RecordHearingScreen(
                             )
                         }
 
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
 
                         Button(
                             onClick = viewModel::saveHearing,
                             enabled = !uiState.isSaving && !uiState.isSaved,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = 48.dp)
+                                .heightIn(min = CaseDiarySpacing.minTouchTarget)
                                 .testTag("save_hearing_button"),
                         ) {
                             Text(text = stringResource(R.string.action_save_hearing))
@@ -298,13 +310,18 @@ fun RecordHearingScreen(
                         showDatePicker = false
                     },
                     enabled = datePickerState.selectedDateMillis != null,
-                    modifier = Modifier.testTag("hearing_date_picker_confirm"),
+                    modifier = Modifier
+                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                        .testTag("hearing_date_picker_confirm"),
                 ) {
                     Text(text = stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
+                TextButton(
+                    onClick = { showDatePicker = false },
+                    modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                ) {
                     Text(text = stringResource(R.string.action_cancel))
                 }
             },

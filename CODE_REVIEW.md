@@ -317,3 +317,53 @@ None found.
 
 ### 7. Final Review Status
 - **APPROVED (Pass 2)** — Zero open findings; ready to commit and push Phase 6.
+
+
+
+---
+
+## Phase 7: Design and Motion Review
+
+### 1. Review Summary
+- **Scope:** Independent two-pass Senior Software Engineer and Security Auditor review of Phase 7 (`git diff c832bbc`, new theme tokens/motion helpers, bundled `Hind` SIL OFL 1.1 TTFs and `assets/licenses/Hind-OFL.txt`, UI screens, tests, lint outputs, and R8 `app-release.apk`) in `/Users/vibhoryadav/CaseDiary`.
+- **Pass 1:** Conducted read-only by subagent (`9addf8a2-9da9-4257-929a-aa957ec56667`), identifying 0 Critical, 0 High, 4 Medium (`MEDIUM-1`..`MEDIUM-4`), and 4 Low (`LOW-1`..`LOW-4`) findings.
+- **Pass 2:** Verified all fixes across production code and tests (`57/57` unit tests, `20/20` connected Android instrumentation tests, `0` lint errors, `0` code lint warnings, R8 `app-release.apk`, and live emulator verification across light/dark modes & EN/HI) with **0 open findings**.
+
+### 2. Files Inspected
+- **Theme, Fonts & Resources:** `ui/theme/Color.kt`, `ui/theme/Theme.kt`, `ui/theme/Type.kt`, `ui/theme/Spacing.kt`, `ui/theme/Motion.kt`, `res/font/hind_{regular,medium,semibold}.ttf`, `assets/licenses/Hind-OFL.txt`
+- **Screens & Navigation:** `ui/CaseDiaryApp.kt`, `ui/home/HomeScreen.kt`, `ui/cases/CaseDetailScreen.kt`, `ui/cases/CaseFormScreen.kt`, `ui/cases/RecordHearingScreen.kt`, `ui/settings/SettingsScreen.kt`
+- **Tests:** `DesignTokensTest.kt` (4), `Phase7DesignAndMotionTest.kt` (2), `Phase1CasesUiTest.kt` (2), `Phase3HearingUpdatesUiTest.kt` (1), `Phase5RemindersAndWhatsAppTest.kt` (2), `Phase6HindiTest.kt` (1)
+- **Artifacts:** `app/build/outputs/apk/release/app-release.apk` (`apkanalyzer` & `unzip -l`), `lint-results-debug.txt`, unit test XMLs, connected androidTest `test-result.textproto`
+
+### 3. Tests and Tools Actually Executed
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`
+   - **Unit tests:** `57/57` passed across 14 suites (`0` failed, `0` skipped), including `DesignTokensTest` checking 4 dp grid multiples, short motion bounds, all 15 `Typography` slots with `>= 1.45x` Devanagari-safe line heights, absence of Material 3 baseline purple/pink defaults across `CaseDiaryLightColorScheme` / `CaseDiaryDarkColorScheme`, and WCAG AA contrast (`>= 4.5:1`) across light and dark pairs.
+   - **Instrumentation tests (`casediary_api35(AVD) - 15`):** `20/20` passed (`0` failed, `0` skipped), verifying `>= 48.dp` touch targets across Home/Form/Detail/RecordHearing/Settings/Dialogs/DatePickers, `LiveRegionMode.Polite` on `hearing_saved_feedback` text, zero back-navigation replay, auto-dismissal, `performScrollToNode` across `case_detail_list`, and Dark theme Hindi rendering with `Hind`.
+   - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors (`0` Kotlin/Compose code warnings; 46 pre-existing AGP/dependency hints and `mipmap-anydpi-v26` notice).
+2. **Live Release APK Visual Verification (`verify_phase7.py` + screenshot inspection):** Verified R8 `app-release.apk` on `emulator-5554` across Light & Dark mode, English & Hindi (`Hind` glyphs crisp without clipping), and inline `hearing_saved_feedback` confirmation banner with clean `logcat`.
+3. **Font/APK/Security Checks:** Verified `hind_*.ttf` SFNT `OS/2`/`cmap` tables cover printable ASCII + Devanagari + `₹` + `•`, `Hind-OFL.txt` and font weights pack cleanly into R8 `app-release.apk`, zero `INTERNET` permission, `allowBackup="false"`, and zero `android.util.Log` DEX references.
+
+### 4. Findings Grouped by Severity (Pass 1 -> Pass 2 Resolution)
+- **CRITICAL:** None found.
+- **HIGH:** None found.
+- **MEDIUM (All Resolved in Pass 2):**
+  1. **[MEDIUM-1 - RESOLVED]** `Color.kt`, `Theme.kt`, `DesignTokensTest.kt`: Explicitly populated Material 3 `surfaceContainerLowest..Highest`, `surfaceTint`, `outlineVariant`, `inverseSurface`, `inverseOnSurface`, `inversePrimary`, and neutral `tertiary*` tokens across `CaseDiaryLightColorScheme` and `CaseDiaryDarkColorScheme`, eliminating Material 3 baseline purple/mauve leaks in dialogs, date pickers, switches, dividers, and card borders.
+  2. **[MEDIUM-2 - RESOLVED]** `Type.kt`, `DesignTokensTest.kt`, `Phase7DesignAndMotionTest.kt`: Added missing `displayLarge`/`displayMedium`/`displaySmall` roles with `CaseDiaryFontFamily` (`Hind`) and raised `lineHeight` ratios across all 15 typography styles (`1.474x–1.636x`) to safely accommodate Hind's Devanagari vertical metrics.
+  3. **[MEDIUM-3 - RESOLVED]** `CaseDetailScreen.kt`: Moved `hearing_saved_feedback` into `CaseDetailContent`'s `case_summary` `LazyColumn` top item with `detailListState.scrollToItem(0)` on trigger (preventing bottom button occlusion or mid-scroll shifts), placed `LiveRegionMode.Polite` directly on the `Text` node, and cleared `inlineSuccessRes` on forward actions (`onRecordHearingClick`, `onMarkClosedClick`, `onEditClick`, `onDeleteClick`) so back navigation never replays stale feedback.
+  4. **[MEDIUM-4 - RESOLVED]** `Phase1CasesUiTest.kt`, `Phase5RemindersAndWhatsAppTest.kt`, `Phase6HindiTest.kt`, `Phase7DesignAndMotionTest.kt`, `DesignTokensTest.kt`: Standardized `case_detail_list` scrolling on `performScrollToNode(...)` and added tests for auto-dismissal, `LiveRegionMode.Polite`, all 15 typography slots, remaining dialog/picker/search/notification-settings touch targets, and full `ColorScheme` contrast/baseline checks.
+- **LOW (All Resolved in Pass 2):**
+  1. **[LOW-1 - RESOLVED]** `SettingsScreen.kt`: Cached `cachedErrorRes` (`mutableIntStateOf`) so `AnimatedVisibility` error exit renders cleanly through the `160ms` collapse.
+  2. **[LOW-2 - RESOLVED]** `HomeScreen.kt`, `CaseFormScreen.kt`, `RecordHearingScreen.kt`, `SettingsScreen.kt`: Clipped clickable `HomeCaseCard` ripple to `CardDefaults.outlinedShape`, switched date-picker cards to `OutlinedCard(onClick = ...)`, and made the full daily-reminder `Row` `.toggleable(role = Role.Switch, ...)`.
+  3. **[LOW-3 - RESOLVED]** `CaseDetailScreen.kt`: Added top/bottom `CaseDiarySpacing.xs` vertical padding to `hearing_saved_feedback` for large-font safety.
+  4. **[LOW-4 - RESOLVED]** `HomeScreen.kt`, `CaseFormScreen.kt`, `RecordHearingScreen.kt`, `SettingsScreen.kt`, `CaseDetailScreen.kt`: Removed unused `dp` imports and replaced `mutableStateOf(0)` with `mutableIntStateOf(0)` (resolving Compose `AutoboxingStateCreation` lint info).
+
+### 5. Recommended Fixes
+- All identified Pass 1 findings were fixed and verified in Pass 2. (Non-blocking cleanup note: `CaseDiarySpacing.hairline` in `Spacing.kt:6` is currently unused and will be stripped in Phase 8 cleanup.)
+
+### 6. Remaining Risks
+- No code review guarantees complete absence of defects.
+- TalkBack spoken output, external keyboard traversal, and largest OS font-size (`200%`) end-to-end tests will be performed in Phase 8 (Accessibility).
+- `casediary.db` remains unencrypted in app-private storage (OS sandbox protected on non-rooted devices), and `app-release.apk` uses debug signing until Phase 10.
+
+### 7. Final Review Status
+- **APPROVED (Pass 2)** — Zero open findings; ready to commit and push Phase 7.

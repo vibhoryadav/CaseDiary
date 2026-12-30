@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -18,6 +19,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -252,7 +254,8 @@ class Phase5RemindersAndWhatsAppTest {
 
         // Case with phone: tap "Message client" -> WhatsApp missing on test emulator -> dialog + copy fallback
         composeRule.onNodeWithText("Kapoor vs. State").performClick()
-        composeRule.onNodeWithTag("message_client_button").performScrollTo().assertIsEnabled().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("message_client_button"))
+        composeRule.onNodeWithTag("message_client_button").assertIsEnabled().performClick()
 
         if (!hasWhatsApp) {
             composeRule.onNodeWithText("WhatsApp not installed").assertIsDisplayed()
@@ -357,8 +360,10 @@ class Phase5RemindersAndWhatsAppTest {
 
         // Verify disabled Message client button + hint for missing phone
         composeRule.onNodeWithText("No Phone Case").performClick()
-        composeRule.onNodeWithTag("message_client_button").performScrollTo().assertIsNotEnabled()
-        composeRule.onNodeWithTag("message_client_no_phone_hint").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("message_client_button"))
+        composeRule.onNodeWithTag("message_client_button").assertIsNotEnabled()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("message_client_no_phone_hint"))
+        composeRule.onNodeWithTag("message_client_no_phone_hint").assertIsDisplayed()
 
         // Navigate back to Home -> test Phone Ready Case invokes injected WhatsApp launcher
         composeRule.onNodeWithContentDescription("Back").performClick()
@@ -366,7 +371,8 @@ class Phase5RemindersAndWhatsAppTest {
             composeRule.onAllNodesWithText("Phone Ready Case").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("Phone Ready Case").performClick()
-        composeRule.onNodeWithTag("message_client_button").performScrollTo().assertIsEnabled().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("message_client_button"))
+        composeRule.onNodeWithTag("message_client_button").assertIsEnabled().performClick()
         assertEquals(listOf("Phone Ready Case"), launchedCases)
 
         // Open Settings -> toggle Switch ON with permission refused -> Switch stays OFF & refusal notice displays

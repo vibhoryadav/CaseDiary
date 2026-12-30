@@ -3,6 +3,7 @@ package com.casediary.app.ui
 import android.content.pm.PackageManager
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -128,7 +130,8 @@ class Phase6HindiTest {
             }.getOrDefault(false)
         }
         if (!hasWhatsApp) {
-            composeRule.onNodeWithTag("message_client_button").performScrollTo().performClick()
+            composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("message_client_button"))
+            composeRule.onNodeWithTag("message_client_button").performClick()
             composeRule.onNodeWithText("व्हाट्सएप इंस्टॉल नहीं है").assertIsDisplayed()
             val previewNode = composeRule.onNodeWithTag("whatsapp_missing_draft_preview")
                 .assertIsDisplayed()
@@ -140,7 +143,8 @@ class Phase6HindiTest {
         }
 
         // Record a hearing in Hindi (validate blank first, then save)
-        composeRule.onNodeWithTag("record_hearing_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("record_hearing_button"))
+        composeRule.onNodeWithTag("record_hearing_button").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             composeRule.onAllNodesWithText("सुनवाई में क्या हुआ *").fetchSemanticsNodes().isNotEmpty()
         }
@@ -155,7 +159,8 @@ class Phase6HindiTest {
         }
 
         // Close case with blank closing note -> shows localized Hindi default summary (not English)
-        composeRule.onNodeWithTag("mark_closed_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("mark_closed_button"))
+        composeRule.onNodeWithTag("mark_closed_button").performClick()
         composeRule.onNodeWithTag("confirm_close_case_button").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             composeRule.onAllNodesWithText("मुकदमा बंद किया गया").fetchSemanticsNodes().isNotEmpty()
