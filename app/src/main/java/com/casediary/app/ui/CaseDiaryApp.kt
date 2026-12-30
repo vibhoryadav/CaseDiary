@@ -15,11 +15,11 @@ import com.casediary.app.ui.cases.CaseDetailScreen
 import com.casediary.app.ui.cases.CaseDetailViewModel
 import com.casediary.app.ui.cases.CaseFormScreen
 import com.casediary.app.ui.cases.CaseFormViewModel
-import com.casediary.app.ui.cases.CaseListScreen
-import com.casediary.app.ui.cases.CaseListViewModel
+import com.casediary.app.ui.home.HomeScreen
+import com.casediary.app.ui.home.HomeViewModel
 
 private object CaseDiaryRoutes {
-    const val CASE_LIST = "cases"
+    const val HOME = "cases"
     const val CASE_DETAIL = "cases/{caseId}"
     const val CASE_FORM_ADD = "case_form/new"
     const val CASE_FORM_EDIT = "case_form/edit/{caseId}"
@@ -40,13 +40,16 @@ fun CaseDiaryApp(
 ) {
     NavHost(
         navController = navController,
-        startDestination = CaseDiaryRoutes.CASE_LIST,
+        startDestination = CaseDiaryRoutes.HOME,
     ) {
-        composable(route = CaseDiaryRoutes.CASE_LIST) { backStackEntry ->
-            val viewModel: CaseListViewModel = viewModel(
-                factory = CaseListViewModel.factory(appContainer.caseRepository),
+        composable(route = CaseDiaryRoutes.HOME) { backStackEntry ->
+            val viewModel: HomeViewModel = viewModel(
+                factory = HomeViewModel.factory(
+                    caseRepository = appContainer.caseRepository,
+                    clock = appContainer.clock,
+                ),
             )
-            CaseListScreen(
+            HomeScreen(
                 viewModel = viewModel,
                 onAddCaseClick = {
                     if (backStackEntry.canPerformNavigation(navController)) {

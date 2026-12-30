@@ -1,0 +1,491 @@
+package com.casediary.app.ui.home
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Button
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.casediary.app.domain.model.CaseScheduleGroup
+import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.util.DateFormatters
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HomeScreen(
+    viewModel: HomeViewModel,
+    onAddCaseClick: () -> Unit,
+    onCaseClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner, context, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshCurrentDate()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+
+        val dateActions = setOf(
+            Intent.ACTION_DATE_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_TIME_TICK,
+        )
+        val filter = IntentFilter().apply {
+            dateActions.forEach { addAction(it) }
+        }
+        val dateReceiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                if (intent?.action in dateActions) {
+                    viewModel.refreshCurrentDate()
+                }
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            dateReceiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            runCatching { context.unregisterReceiver(dateReceiver) }
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Text(
+                        text = "CaseDiary",
+                        modifier = Modifier.semantics { heading() },
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    titleContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+            )
+        },
+        floatingActionButton = {
+            if (!uiState.isLoading && uiState.errorMessage == null) {
+                FloatingActionButton(
+                    onClick = onAddCaseClick,
+                    modifier = Modifier.testTag("add_case_fab"),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = "Add case")
+                    }
+                }
+            }
+        },
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .imePadding(),
+        ) {
+            if (!uiState.isLoading && uiState.errorMessage == null && uiState.totalCaseCount > 0) {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = viewModel::onSearchQueryChange,
+                    label = { Text(text = "Search cases") },
+                    placeholder = { Text(text = "Title, client, or case no.") },
+                    leadingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(
+                                onClick = viewModel::clearSearchQuery,
+                                modifier = Modifier.testTag("clear_search_button"),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Clear,
+                                    contentDescription = "Clear search",
+                                )
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("search_field"),
+                )
+            }
+
+            Box(modifier = Modifier.fillMaxSize()) {
+                when {
+                    uiState.isLoading -> {
+                        CircularProgressIndicator(
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+
+                    uiState.errorMessage != null -> {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            Text(
+                                text = uiState.errorMessage.orEmpty(),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.error,
+                                textAlign = TextAlign.Center,
+                            )
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Button(
+                                onClick = viewModel::retry,
+                                modifier = Modifier
+                                    .heightIn(min = 48.dp)
+                                    .testTag("home_retry_button"),
+                            ) {
+                                Text(text = "Retry")
+                            }
+                        }
+                    }
+
+                    uiState.totalCaseCount == 0 -> {
+                        EmptyHomeState(
+                            title = "No cases saved yet",
+                            subtitle = "Tap Add case below to record your first hearing date offline.",
+                            modifier = Modifier.align(Alignment.Center),
+                        )
+                    }
+
+                    uiState.groupedCases.isEmpty -> {
+                        Column(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            EmptyHomeState(
+                                title = "No matching cases",
+                                subtitle = "Try a different case title, client name, or case number.",
+                            )
+                            if (searchQuery.isNotEmpty()) {
+                                Spacer(modifier = Modifier.height(12.dp))
+                                OutlinedButton(
+                                    onClick = viewModel::clearSearchQuery,
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) {
+                                    Text(text = "Clear search")
+                                }
+                            }
+                        }
+                    }
+
+                    else -> {
+                        val groups = uiState.groupedCases
+                        val colors = MaterialTheme.colorScheme
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .testTag("home_case_list"),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 8.dp,
+                                bottom = 96.dp,
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            caseSection(
+                                title = "Overdue",
+                                group = CaseScheduleGroup.OVERDUE,
+                                cases = groups.overdue,
+                                headerTag = "section_overdue",
+                                titleColor = colors.error,
+                                badgeContainerColor = colors.errorContainer,
+                                badgeContentColor = colors.onErrorContainer,
+                                onCaseClick = onCaseClick,
+                            )
+                            caseSection(
+                                title = "Today",
+                                group = CaseScheduleGroup.TODAY,
+                                cases = groups.today,
+                                headerTag = "section_today",
+                                titleColor = colors.primary,
+                                badgeContainerColor = colors.primaryContainer,
+                                badgeContentColor = colors.onPrimaryContainer,
+                                onCaseClick = onCaseClick,
+                            )
+                            caseSection(
+                                title = "Tomorrow",
+                                group = CaseScheduleGroup.TOMORROW,
+                                cases = groups.tomorrow,
+                                headerTag = "section_tomorrow",
+                                titleColor = colors.onSurface,
+                                badgeContainerColor = colors.secondaryContainer,
+                                badgeContentColor = colors.onSecondaryContainer,
+                                onCaseClick = onCaseClick,
+                            )
+                            caseSection(
+                                title = "Upcoming",
+                                group = CaseScheduleGroup.UPCOMING,
+                                cases = groups.upcoming,
+                                headerTag = "section_upcoming",
+                                titleColor = colors.onSurfaceVariant,
+                                badgeContainerColor = colors.surfaceVariant,
+                                badgeContentColor = colors.onSurfaceVariant,
+                                onCaseClick = onCaseClick,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun LazyListScope.caseSection(
+    title: String,
+    group: CaseScheduleGroup,
+    cases: List<LegalCase>,
+    headerTag: String,
+    titleColor: Color,
+    badgeContainerColor: Color,
+    badgeContentColor: Color,
+    onCaseClick: (Long) -> Unit,
+) {
+    if (cases.isEmpty()) return
+
+    val countDescription = if (cases.size == 1) "1 case" else "${cases.size} cases"
+
+    item(
+        key = "header_${group.name}",
+        contentType = "section_header",
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    contentDescription = "$title, $countDescription"
+                }
+                .testTag(headerTag),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = titleColor,
+            )
+            Text(
+                text = cases.size.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                color = titleColor,
+            )
+        }
+    }
+
+    items(
+        items = cases,
+        key = { it.id },
+        contentType = { "case_card" },
+    ) { legalCase ->
+        HomeCaseCard(
+            legalCase = legalCase,
+            badgeContainerColor = badgeContainerColor,
+            badgeContentColor = badgeContentColor,
+            onClick = { onCaseClick(legalCase.id) },
+        )
+    }
+}
+
+@Composable
+private fun EmptyHomeState(
+    title: String,
+    subtitle: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun HomeCaseCard(
+    legalCase: LegalCase,
+    badgeContainerColor: Color,
+    badgeContentColor: Color,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val formattedDate = DateFormatters.formatDisplayDate(legalCase.nextDate)
+
+    OutlinedCard(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                onClickLabel = "Open case details",
+                onClick = onClick,
+            )
+            .testTag("case_card_${legalCase.id}"),
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = legalCase.caseNumber,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Surface(
+                    color = badgeContainerColor,
+                    shape = MaterialTheme.shapes.small,
+                ) {
+                    Text(
+                        text = formattedDate,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = badgeContentColor,
+                        modifier = Modifier
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                            .semantics {
+                                contentDescription = "Next hearing date: $formattedDate"
+                            },
+                    )
+                }
+            }
+
+            Text(
+                text = legalCase.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            Text(
+                text = "${legalCase.court} • ${legalCase.clientName}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+
+            if (!legalCase.cnr.isNullOrBlank()) {
+                Text(
+                    text = "CNR: ${legalCase.cnr}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}

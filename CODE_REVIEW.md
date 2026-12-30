@@ -59,3 +59,59 @@ None found.
 ## 6. Final Review Status (Pass 2)
 
 **APPROVED FOR PHASE 1 COMMIT & PUSH**
+
+---
+
+# CaseDiary Phase 2 Code Review Report
+
+## 1. Review Summary
+
+An independent, read-only Senior Software Engineer and Security Auditor review (subagent `ab958f7b-c435-4264-858f-07d0e3335009`) inspected Phase 2 in `/Users/vibhoryadav/CaseDiary` against Phase 1 (`11deb45`) across two passes (Pass 1 review + Pass 2 post-fix verification).
+
+**Architecture & Strengths Verified:**
+- `CaseGrouping` cleanly classifies cases into `OVERDUE`, `TODAY`, `TOMORROW`, and `UPCOMING`, normalizes whitespace, filters case-insensitively by `title`, `clientName`, and `caseNumber`, and sorts deterministically by `(nextDate, id)`.
+- `HomeScreen` displays a single primary `"Add case"` button across both empty and populated states, renders ordered sections, and refreshes date classification on `ON_RESUME`, `ACTION_DATE_CHANGED`, `ACTION_TIME_CHANGED`, `ACTION_TIMEZONE_CHANGED`, and `ACTION_TIME_TICK`.
+- Zero `INTERNET` permissions, zero client logging, zero secrets, and `ContextCompat.RECEIVER_NOT_EXPORTED` verified.
+
+## 2. Files Inspected
+
+- Modified: `app/src/main/java/com/casediary/app/ui/CaseDiaryApp.kt`
+- Removed (replaced by Home): `CaseListScreen.kt`, `CaseListViewModel.kt`, `CaseListViewModelTest.kt`
+- Added: `domain/model/CaseGrouping.kt`, `ui/home/HomeViewModel.kt`, `ui/home/HomeScreen.kt`, `CaseGroupingTest.kt`, `HomeViewModelTest.kt`, `Phase2HomeUiTest.kt`
+- Verified artifacts: unit test XMLs, `connectedDebugAndroidTest` XMLs, `lint-results-debug.txt`, `app-release.apk`.
+
+## 3. Tests and Tools Actually Executed (Post-Fix Verification)
+
+- `./gradlew testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`:
+  - `testDebugUnitTest`: **19/19 passed** (`CaseGroupingTest`: 2, `HomeViewModelTest`: 3, `OfflineCaseRepositoryTest`: 3, `CaseDetailViewModelTest`: 3, `CaseFormViewModelTest`: 6, `DateFormattersTest`: 2; 0 failed, 0 skipped).
+  - `connectedDebugAndroidTest` (`casediary_api35(AVD) - 15`): **5/5 passed** (`CaseDaoTest`: 1, `Phase1CasesUiTest`: 2, `Phase2HomeUiTest`: 2; 0 failed, 0 skipped).
+  - `lintDebug`: **0 errors**, 40 warnings (39 dependency-update advisories + 1 `ObsoleteSdkInt`).
+  - `assembleRelease`: R8-minified release APK built cleanly.
+- Live ADB verification on `casediary_api35` with `app-release.apk`: verified `Overdue` (`28 Dec 2026`), `Today` (`30 Dec 2026`), and `Tomorrow` (`31 Dec 2026`) groups and survival across `am force-stop` and relaunch.
+
+## 4. Findings Grouped by Severity & Resolution Status
+
+### CRITICAL / HIGH
+None found.
+
+### MEDIUM
+1. **[MEDIUM-1] Stale hidden search query after deleting last case (`HomeViewModel.kt`)** — **RESOLVED** (automatically resets `_searchQuery` and `SavedStateHandle` when `allCases.isEmpty()`).
+2. **[MEDIUM-2] Foreground midnight rollover reliability (`HomeScreen.kt`)** — **RESOLVED** (added `Intent.ACTION_TIME_TICK` alongside `ACTION_DATE_CHANGED` / `ACTION_TIME_CHANGED` / `ACTION_TIMEZONE_CHANGED` and `ON_RESUME`).
+3. **[MEDIUM-3] Asynchronous search `OutlinedTextField` state (`HomeViewModel.kt`, `HomeScreen.kt`)** — **RESOLVED** (exposed synchronous `searchQuery: StateFlow<String>` directly to `OutlinedTextField`).
+4. **[MEDIUM-4] Unrecoverable home error state (`HomeViewModel.kt`, `HomeScreen.kt`)** — **RESOLVED** (added `retryTrigger` + `retry()` and `"Retry"` button).
+5. **[MEDIUM-5] Accessibility/semantics gaps (`HomeScreen.kt`)** — **RESOLVED** (`label` on search field, merged `heading()` + count description on section headers, `onClickLabel` + date semantic descriptions on cards, `"Clear search"` button on empty search result).
+6. **[MEDIUM-6] Test coverage gaps (`CaseGroupingTest.kt`, `HomeViewModelTest.kt`, `Phase2HomeUiTest.kt`)** — **RESOLVED** (added leap-year/whitespace/special-char tests, `SavedStateHandle` recreation, 120-char cap, `ZoneId` shift, retry, and strict card-under-header UI bounds assertions).
+
+### LOW
+1. **[LOW-1] Defensive `BroadcastReceiver` hardening (`HomeScreen.kt`)** — **RESOLVED** (action whitelist check and `runCatching { unregisterReceiver }`).
+2. **[LOW-2] Search whitespace normalization (`CaseGrouping.kt`)** — **RESOLVED** (`normalizeQuery` collapses consecutive whitespace and sorts deterministically).
+3. **[LOW-3] Missing `.imePadding()` on `HomeScreen`** — **RESOLVED**.
+4. **[LOW-4] `FloatingActionButton` + `Row` vs `ExtendedFloatingActionButton`** — **NON-BLOCKING** (intentionally retained so accessibility/UI Automator exposes `"Add case"` cleanly without `NAF="true"`).
+
+## 5. Remaining Risks
+
+- Same local storage and debug-key release signing scope as Phase 1 (until Phase 10 release signing). No code review can guarantee the complete absence of defects.
+
+## 6. Final Review Status (Pass 2)
+
+**APPROVED FOR PHASE 2 COMMIT & PUSH**
