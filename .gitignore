@@ -1,0 +1,43 @@
+# Gradle / Android Studio
+.gradle/
+.kotlin/
+build/
+app/build/
+*/build/
+.idea/
+*.iml
+local.properties
+.externalNativeBuild/
+.cxx/
+captures/
+*.hprof
+
+# Built binaries & signing secrets
+*.apk
+*.ap_
+*.aab
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+keystore.properties
+signing.properties
+google-services.json
+.env
+.env.*
+
+# Local databases, backups & OS files
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.sqlite
+*.sqlite3
+.DS_Store
+
+# Keep Gradle wrapper & exported Room schemas tracked
+!gradle/wrapper/gradle-wrapper.jar
+!app/schemas/
+!app/schemas/**

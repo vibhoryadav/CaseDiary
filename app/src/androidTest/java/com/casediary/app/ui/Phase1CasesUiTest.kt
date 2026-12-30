@@ -1,0 +1,170 @@
+package com.casediary.app.ui
+
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.casediary.app.data.db.CaseDiaryDatabase
+import com.casediary.app.data.repository.OfflineCaseRepository
+import com.casediary.app.di.AppContainer
+import com.casediary.app.ui.theme.CaseDiaryTheme
+import org.junit.After
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
+
+@RunWith(AndroidJUnit4::class)
+class Phase1CasesUiTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val dbFile: File = context.getDatabasePath("casediary-ui-test.db")
+    private var openDb: CaseDiaryDatabase? = null
+
+    @After
+    fun tearDown() {
+        openDb?.close()
+        dbFile.delete()
+        File("${dbFile.path}-wal").delete()
+        File("${dbFile.path}-shm").delete()
+    }
+
+    @Test
+    fun validationErrorsAndDatePickerAddEditDeleteWithConfirmation() {
+        dbFile.delete()
+        val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name).build()
+        openDb = db
+        val fixedClock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)
+        val container = AppContainer(
+            context = context,
+            clock = fixedClock,
+            customCaseRepository = OfflineCaseRepository(db.caseDao(), fixedClock),
+        )
+
+        composeRule.setContent {
+            CaseDiaryTheme {
+                CaseDiaryApp(appContainer = container)
+            }
+        }
+
+        composeRule.onNodeWithTag("add_case_fab").performClick()
+
+        // Verify validation errors appear when required fields are empty
+        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithText("Case title is required.").assertIsDisplayed()
+        composeRule.onNodeWithText("Case number is required.").assertIsDisplayed()
+        composeRule.onNodeWithText("Court name is required.").assertIsDisplayed()
+        composeRule.onNodeWithText("Client name is required.").assertIsDisplayed()
+
+        // Fill valid case and choose 28 Dec 2026 via DatePicker
+        composeRule.onNodeWithTag("field_title").performTextInput("Sharma vs. Verma")
+        composeRule.onNodeWithTag("field_case_number").performTextInput("CS/218/2026")
+        composeRule.onNodeWithTag("field_cnr").performTextInput("DLST010012342026")
+        composeRule.onNodeWithTag("field_court").performTextInput("District Court, Saket")
+        composeRule.onNodeWithTag("field_client_name").performTextInput("Rajesh Sharma")
+        composeRule.onNodeWithTag("field_phone").performTextInput("9810012345")
+        composeRule.onNodeWithTag("field_next_date").performScrollTo().performClick()
+        composeRule.onNodeWithText("Monday, December 28, 2026").performClick()
+        composeRule.onNodeWithTag("date_picker_confirm").performClick()
+        composeRule.onNodeWithTag("field_notes").performScrollTo().performTextInput("Bring sale deed")
+        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("Sharma vs. Verma").assertIsDisplayed()
+        composeRule.onNodeWithText("28 Dec 2026").assertIsDisplayed()
+        composeRule.onNodeWithText("Sharma vs. Verma").performClick()
+
+        composeRule.onNodeWithTag("edit_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_court").performTextReplacement("High Court of Delhi")
+        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+
+        composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
+        composeRule.onNodeWithTag("delete_case_button").performScrollTo().performClick()
+
+        composeRule.onNodeWithTag("cancel_delete_button").performClick()
+        composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
+
+        composeRule.onNodeWithTag("delete_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("confirm_delete_button").performClick()
+
+        composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()
+    }
+
+    @Test
+    fun threeCasesDisplaySortedByDateInUiAndSurviveDatabaseReopen() {
+        dbFile.delete()
+        val fixedClock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)
+        val db1 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name).build()
+        openDb = db1
+        val repo1 = OfflineCaseRepository(db1.caseDao(), fixedClock)
+
+        kotlinx.coroutines.runBlocking {
+            repo1.saveCase(
+                com.casediary.app.domain.model.LegalCase(
+                    title = "Third Date Case",
+                    caseNumber = "WP/3/2026",
+                    court = "High Court",
+                    clientName = "Client Three",
+                    nextDate = java.time.LocalDate.of(2027, 1, 15),
+                ),
+            )
+            repo1.saveCase(
+                com.casediary.app.domain.model.LegalCase(
+                    title = "First Date Case",
+                    caseNumber = "CR/1/2026",
+                    court = "Saket",
+                    clientName = "Client One",
+                    nextDate = java.time.LocalDate.of(2026, 12, 31),
+                ),
+            )
+            repo1.saveCase(
+                com.casediary.app.domain.model.LegalCase(
+                    title = "Second Date Case",
+                    caseNumber = "CS/2/2026",
+                    court = "Patiala House",
+                    clientName = "Client Two",
+                    nextDate = java.time.LocalDate.of(2027, 1, 4),
+                ),
+            )
+        }
+        db1.close()
+
+        val db2 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name).build()
+        openDb = db2
+        val container2 = AppContainer(
+            context = context,
+            clock = fixedClock,
+            customCaseRepository = OfflineCaseRepository(db2.caseDao(), fixedClock),
+        )
+
+        composeRule.setContent {
+            CaseDiaryTheme {
+                CaseDiaryApp(appContainer = container2)
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithText("First Date Case").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val firstTop = composeRule.onNodeWithText("First Date Case").fetchSemanticsNode().boundsInRoot.top
+        val secondTop = composeRule.onNodeWithText("Second Date Case").fetchSemanticsNode().boundsInRoot.top
+        val thirdTop = composeRule.onNodeWithText("Third Date Case").fetchSemanticsNode().boundsInRoot.top
+        assertTrue(firstTop < secondTop && secondTop < thirdTop)
+    }
+}
