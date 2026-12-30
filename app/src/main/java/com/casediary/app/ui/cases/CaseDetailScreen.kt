@@ -52,6 +52,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.domain.model.HearingRecord
 import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.util.DateFormatters
+import com.casediary.app.util.InputLimits
+import com.casediary.app.util.InputSanitizer
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -216,7 +218,9 @@ fun CaseDetailScreen(
                     )
                     OutlinedTextField(
                         value = closingNote,
-                        onValueChange = { closingNote = it.take(500) },
+                        onValueChange = {
+                            closingNote = InputSanitizer.filterTypingMultiline(it, InputLimits.CLOSING_NOTE_MAX)
+                        },
                         label = { Text(text = "Final note (optional)") },
                         placeholder = { Text(text = "e.g. Disposed / Decree passed") },
                         minLines = 2,

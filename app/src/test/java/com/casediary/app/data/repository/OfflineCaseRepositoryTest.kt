@@ -87,6 +87,20 @@ class FakeCaseDao : CaseDao {
         hearings.value = hearings.value.filterNot { it.caseId == caseId }
         return if (rows.value.size < before) 1 else 0
     }
+
+    override suspend fun deleteAllHearings(): Int {
+        if (failOnDelete) throw IllegalStateException("Simulated delete error")
+        val count = hearings.value.size
+        hearings.value = emptyList()
+        return count
+    }
+
+    override suspend fun deleteAllCases(): Int {
+        if (failOnDelete) throw IllegalStateException("Simulated delete error")
+        val count = rows.value.size
+        rows.value = emptyList()
+        return count
+    }
 }
 
 private class MutableTestClock(private var currentMillis: Long) : Clock() {
@@ -254,5 +268,33 @@ class OfflineCaseRepositoryTest {
         assertTrue(repository.deleteCase(id))
         assertFalse(repository.deleteCase(id))
         assertNull(repository.getCaseById(id))
+    }
+
+    @Test
+    fun repositorySanitizesExtremeInputsNormalizesPhoneAndDeletesAllData() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), Clock.fixed(Instant.ofEpochMilli(1_000L), ZoneOffset.UTC))
+        val id = repository.saveCase(
+            LegalCase(
+                title = "  '; DROP TABLE cases; -- " + "x".repeat(500),
+                caseNumber = "CS/99/2026\u0000",
+                court = "High Court\nBench",
+                clientName = "  Rajesh\tSharma  ",
+                phone = "098100 12345",
+                nextDate = LocalDate.of(2027, 1, 20),
+                notes = "N".repeat(4000),
+            ),
+        )
+
+        val saved = repository.getCaseById(id)!!
+        assertEquals(com.casediary.app.util.InputLimits.TITLE_MAX, saved.title.length)
+        assertEquals("CS/99/2026", saved.caseNumber)
+        assertEquals("High Court Bench", saved.court)
+        assertEquals("+919810012345", saved.phone)
+        assertEquals(com.casediary.app.util.InputLimits.NOTES_MAX, saved.notes.length)
+
+        repository.recordHearingUpdate(id, "Adjourned", LocalDate.of(2027, 2, 1))
+        repository.deleteAllData()
+        assertTrue(repository.observeCasesSortedByDate().first().isEmpty())
+        assertTrue(repository.observeHearingsForCase(id).first().isEmpty())
     }
 }

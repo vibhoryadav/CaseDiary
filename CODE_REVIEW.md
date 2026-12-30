@@ -168,3 +168,53 @@ None found.
 ## 6. Final Review Status (Pass 2)
 
 **APPROVED FOR PHASE 3 COMMIT & PUSH**
+
+
+---
+
+## Phase 4: Input Safety and Privacy Review
+
+### 1. Review Summary
+- **Scope:** Independent three-pass security and code quality review of Phase 4 changes (`git diff 26e96b2`, untracked Phase 4 utilities/settings/tests, Room SQLite config, ProGuard rules, AndroidManifest, and release APK verification) in `/Users/vibhoryadav/CaseDiary`.
+- **Pass 1:** Conducted read-only by Senior Software Engineer / Security Auditor subagent (`bbe6d497-aaa6-4140-b292-1be64f548226`), identifying 0 Critical, 0 High, 3 Medium (`MEDIUM-1`..`MEDIUM-3`), and 3 Low (`LOW-1`..`LOW-3`) findings.
+- **Pass 2:** Verified resolution of `MEDIUM-1`, `MEDIUM-2`, `MEDIUM-3`, `LOW-1`, and `LOW-2`; flagged `LOW-3` (`PRAGMA secure_delete = ON` lazy `SQLiteCursor` not stepped).
+- **Pass 3:** Verified final fixes (`PRAGMA secure_delete = ON` stepped via `.use { it.moveToFirst() }`, `CaseDaoTest` assertion `secureDeleteMode == 1`, and `Phase2HomeUiTest` `waitUntil` after `save_case_button`) and latest build/test/lint/APK artifacts with 0 open findings.
+
+### 2. Files Inspected
+- **Utilities & Domain:** `InputSanitizer.kt`, `PhoneFormatter.kt`, `DateFormatters.kt`, `CaseGrouping.kt`, `LegalCase.kt`, `HearingRecord.kt`
+- **Data & DI:** `CaseDao.kt`, `CaseDiaryDatabase.kt`, `CaseEntity.kt`, `HearingEntity.kt`, KSP-generated `CaseDao_Impl.kt` & `CaseDiaryDatabase_Impl.kt`, `CaseRepository.kt`, `AppContainer.kt`
+- **UI & Navigation:** `CaseDiaryApp.kt`, `MainActivity.kt`, `CaseDiaryApplication.kt`, `CaseFormViewModel.kt`, `CaseFormScreen.kt`, `RecordHearingViewModel.kt`, `RecordHearingScreen.kt`, `CaseDetailViewModel.kt`, `CaseDetailScreen.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `SettingsViewModel.kt`, `SettingsScreen.kt`
+- **Manifest, Backup Rules & Build Config:** `AndroidManifest.xml`, `data_extraction_rules.xml`, `backup_rules.xml`, `strings.xml`, `proguard-rules.pro`, `app/build.gradle.kts`, `build.gradle.kts`, `gradle/libs.versions.toml`
+- **Unit & Instrumentation Tests:** `InputSanitizerTest.kt` (5), `PhoneFormatterTest.kt` (4), `SettingsViewModelTest.kt` (2), `OfflineCaseRepositoryTest.kt` (6), `CaseFormViewModelTest.kt` (7), `CaseGroupingTest.kt` (2), `HomeViewModelTest.kt` (3), `RecordHearingViewModelTest.kt` (4), `CaseDetailViewModelTest.kt` (5), `DateFormattersTest.kt` (2), `CaseDaoTest.kt` (2), `Migration1To2Test.kt` (1), `Phase1CasesUiTest.kt` (2), `Phase2HomeUiTest.kt` (2), `Phase3HearingUpdatesUiTest.kt` (1), `Phase4SafetyAndPrivacyTest.kt` (2)
+- **Compiled Artifacts Inspected:** Merged release `AndroidManifest.xml`, R8-minified `app/build/outputs/apk/release/app-release.apk` (`apkanalyzer manifest print`, `apkanalyzer dex references`), lint partial/release outputs
+
+### 3. Tests and Tools Actually Executed
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`
+   - **Unit tests:** `40/40` passed across 10 suites (`0` failed, `0` skipped).
+   - **Instrumentation tests (`casediary_api35(AVD) - 15`):** `10/10` passed (`CaseDaoTest`: 2, `Migration1To2Test`: 1, `Phase1CasesUiTest`: 2, `Phase2HomeUiTest`: 2, `Phase3HearingUpdatesUiTest`: 1, `Phase4SafetyAndPrivacyTest`: 2; `0` failed, `0` skipped).
+   - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors.
+   - **Release R8 APK (`app-release.apk`):** Built cleanly; zero `INTERNET` permission, `android:allowBackup="false"`, zero `android.util.Log` DEX references.
+2. **Live emulator UI & DB check (`verify_phase4.py`):** Verified empty, long, SQL-like, control-char, invalid/valid phone handling, and `"Delete all data"` confirmation + wipe (`PHASE 4 SETTINGS DELETE ALL VERIFIED!`).
+
+### 4. Findings Grouped by Severity (Pass 1 -> Pass 3 Resolution)
+- **CRITICAL:** None found.
+- **HIGH:** None found.
+- **MEDIUM (All Resolved in Pass 2):**
+  1. **[MEDIUM-1 - RESOLVED]** `InputSanitizer.kt`: UTF-16 `Char` slicing at `maxLength` risked splitting surrogate pairs or leaving lone surrogates. Fixed via code-point-aware `processCodePoints` / `truncateSafely` + `InputSanitizerTest`.
+  2. **[MEDIUM-2 - RESOLVED]** `InputSanitizer.kt`: Blanket `Character.FORMAT` stripped Indic `U+200C`/`U+200D` (ZWNJ/ZWJ), while `\u2028`/`\u2029` bypassed single-line checks. Fixed in `mapCodePoint` + tests.
+  3. **[MEDIUM-3 - RESOLVED]** Test coverage & sync gaps in `Phase4SafetyAndPrivacyTest`, `InputSanitizerTest`, `PhoneFormatterTest`, `SettingsViewModelTest`, `CaseDaoTest`, and stale `lintDebug`. Fixed with explicit `waitUntil`, edge-case unit/DAO tests, and fresh lint run. (Follow-up Pass 3 also added `waitUntil` in `Phase2HomeUiTest.kt:197-205` to prevent heavy-frame pop-transition timing races.)
+- **LOW (All Resolved in Pass 2 & Pass 3):**
+  1. **[LOW-1 - RESOLVED]** `InputSanitizer.kt` / `HomeViewModel.kt`: `.trim().take(maxLength)` boundary idempotency, negative `maxLength` guard, and `HomeViewModel` search query restore filtering fixed.
+  2. **[LOW-2 - RESOLVED]** `PhoneFormatter.kt`: Rejected `910...` 12-digit numbers and accepted copy-pasted Unicode whitespace (`\u00A0`), dashes (`\u2013`/`\u2014`), and bidi marks safely without regex (`O(N)`).
+  3. **[LOW-3 / Pass 2 LOW-1 - RESOLVED in Pass 3]** `CaseDiaryDatabase.kt:45-51` & `CaseDaoTest.kt:176-189`: Fixed `db.query("PRAGMA secure_delete = ON").close()` to `.use { it.moveToFirst() }` so SQLite actually enables `secure_delete`, verified in `CaseDaoTest` (`PRAGMA secure_delete == 1`).
+
+### 5. Recommended Fixes
+- All identified Pass 1 and Pass 2 findings were fixed and verified in Pass 2 and Pass 3.
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- `casediary.db` is stored in Android's app-private directory without SQLCipher file-level encryption (protected by OS sandbox on non-rooted devices; readable on rooted devices).
+- `app-release.apk` uses debug signing until Phase 10 release signing.
+
+### 7. Final Review Status
+- **APPROVED (Pass 3)** — Zero open findings; ready to commit and push Phase 4.

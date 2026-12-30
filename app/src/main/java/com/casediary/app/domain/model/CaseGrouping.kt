@@ -1,5 +1,7 @@
 package com.casediary.app.domain.model
 
+import com.casediary.app.util.InputLimits
+import com.casediary.app.util.InputSanitizer
 import java.time.LocalDate
 
 enum class CaseScheduleGroup {
@@ -44,7 +46,9 @@ object CaseGrouping {
     }
 
     fun normalizeQuery(query: String): String {
-        return query.trim().replace(whitespaceRegex, " ")
+        return InputSanitizer
+            .sanitizeSingleLine(query, InputLimits.SEARCH_QUERY_MAX)
+            .replace(whitespaceRegex, " ")
     }
 
     fun filterAndGroup(

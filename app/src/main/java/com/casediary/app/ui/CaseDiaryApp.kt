@@ -21,6 +21,8 @@ import com.casediary.app.ui.cases.RecordHearingScreen
 import com.casediary.app.ui.cases.RecordHearingViewModel
 import com.casediary.app.ui.home.HomeScreen
 import com.casediary.app.ui.home.HomeViewModel
+import com.casediary.app.ui.settings.SettingsScreen
+import com.casediary.app.ui.settings.SettingsViewModel
 
 private object CaseDiaryRoutes {
     const val HOME = "cases"
@@ -28,6 +30,7 @@ private object CaseDiaryRoutes {
     const val CASE_FORM_ADD = "case_form/new"
     const val CASE_FORM_EDIT = "case_form/edit/{caseId}"
     const val RECORD_HEARING = "cases/{caseId}/hearing"
+    const val SETTINGS = "settings"
 
     fun detail(caseId: Long): String = "cases/$caseId"
     fun edit(caseId: Long): String = "case_form/edit/$caseId"
@@ -69,6 +72,13 @@ fun CaseDiaryApp(
                 onCaseClick = { caseId ->
                     if (backStackEntry.canPerformNavigation(navController)) {
                         navController.navigate(CaseDiaryRoutes.detail(caseId)) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onSettingsClick = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.navigate(CaseDiaryRoutes.SETTINGS) {
                             launchSingleTop = true
                         }
                     }
@@ -201,6 +211,20 @@ fun CaseDiaryApp(
                     }
                 },
                 onCaseSaved = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+
+        composable(route = CaseDiaryRoutes.SETTINGS) { backStackEntry ->
+            val viewModel: SettingsViewModel = viewModel(
+                factory = SettingsViewModel.factory(appContainer.caseRepository),
+            )
+            SettingsScreen(
+                viewModel = viewModel,
+                onNavigateBack = {
                     if (backStackEntry.canPerformNavigation(navController)) {
                         navController.popBackStack()
                     }

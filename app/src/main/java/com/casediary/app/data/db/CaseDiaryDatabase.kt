@@ -42,6 +42,13 @@ abstract class CaseDiaryDatabase : RoomDatabase() {
             }
         }
 
+        internal val securityCallback = object : Callback() {
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                super.onOpen(db)
+                db.query("PRAGMA secure_delete = ON").use { it.moveToFirst() }
+            }
+        }
+
         @Volatile
         private var instance: CaseDiaryDatabase? = null
 
@@ -53,6 +60,7 @@ abstract class CaseDiaryDatabase : RoomDatabase() {
                     DATABASE_NAME,
                 )
                     .addMigrations(MIGRATION_1_2)
+                    .addCallback(securityCallback)
                     .build()
                     .also { instance = it }
             }

@@ -123,4 +123,16 @@ interface CaseDao {
 
     @Query("DELETE FROM cases WHERE id = :caseId")
     suspend fun deleteCaseById(caseId: Long): Int
+
+    @Query("DELETE FROM hearings")
+    suspend fun deleteAllHearings(): Int
+
+    @Query("DELETE FROM cases")
+    suspend fun deleteAllCases(): Int
+
+    @Transaction
+    suspend fun deleteAllData() {
+        deleteAllHearings()
+        deleteAllCases()
+    }
 }

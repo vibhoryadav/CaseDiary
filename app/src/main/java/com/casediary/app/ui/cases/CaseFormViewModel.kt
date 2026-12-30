@@ -8,6 +8,10 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.util.InputLimits
+import com.casediary.app.util.InputSanitizer
+import com.casediary.app.util.PhoneFormatter
+import com.casediary.app.util.PhoneParseResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,6 +41,7 @@ data class CaseFormUiState(
     val caseNumberError: String? = null,
     val courtError: String? = null,
     val clientNameError: String? = null,
+    val phoneError: String? = null,
     val saveError: String? = null,
 )
 
@@ -55,6 +60,7 @@ class CaseFormViewModel(
     private val _uiState = MutableStateFlow(
         CaseFormUiState(
             isEditMode = isEditMode,
+            isClosed = savedStateHandle.get<Boolean>(KEY_IS_CLOSED) == true,
             isLoading = isEditMode && !hasInvalidEditId && !isInitializedInSavedState,
             notFound = hasInvalidEditId,
             title = savedStateHandle.get<String>(KEY_TITLE).orEmpty(),
@@ -96,6 +102,7 @@ class CaseFormViewModel(
                     _uiState.update { it.copy(isLoading = false, notFound = true, loadError = null) }
                 } else {
                     persistDraftToSavedState(
+                        isClosed = existing.isClosed,
                         title = existing.title,
                         caseNumber = existing.caseNumber,
                         cnr = existing.cnr.orEmpty(),
@@ -135,39 +142,39 @@ class CaseFormViewModel(
     }
 
     fun onTitleChange(value: String) {
-        val capped = value.take(MAX_TITLE_LENGTH)
-        savedStateHandle[KEY_TITLE] = capped
-        _uiState.update { it.copy(title = capped, titleError = null, saveError = null) }
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.TITLE_MAX)
+        savedStateHandle[KEY_TITLE] = filtered
+        _uiState.update { it.copy(title = filtered, titleError = null, saveError = null) }
     }
 
     fun onCaseNumberChange(value: String) {
-        val capped = value.take(MAX_CASE_NUMBER_LENGTH)
-        savedStateHandle[KEY_CASE_NUMBER] = capped
-        _uiState.update { it.copy(caseNumber = capped, caseNumberError = null, saveError = null) }
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.CASE_NUMBER_MAX)
+        savedStateHandle[KEY_CASE_NUMBER] = filtered
+        _uiState.update { it.copy(caseNumber = filtered, caseNumberError = null, saveError = null) }
     }
 
     fun onCnrChange(value: String) {
-        val capped = value.take(MAX_CNR_LENGTH)
-        savedStateHandle[KEY_CNR] = capped
-        _uiState.update { it.copy(cnr = capped, saveError = null) }
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.CNR_MAX)
+        savedStateHandle[KEY_CNR] = filtered
+        _uiState.update { it.copy(cnr = filtered, saveError = null) }
     }
 
     fun onCourtChange(value: String) {
-        val capped = value.take(MAX_COURT_LENGTH)
-        savedStateHandle[KEY_COURT] = capped
-        _uiState.update { it.copy(court = capped, courtError = null, saveError = null) }
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.COURT_MAX)
+        savedStateHandle[KEY_COURT] = filtered
+        _uiState.update { it.copy(court = filtered, courtError = null, saveError = null) }
     }
 
     fun onClientNameChange(value: String) {
-        val capped = value.take(MAX_CLIENT_NAME_LENGTH)
-        savedStateHandle[KEY_CLIENT_NAME] = capped
-        _uiState.update { it.copy(clientName = capped, clientNameError = null, saveError = null) }
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.CLIENT_NAME_MAX)
+        savedStateHandle[KEY_CLIENT_NAME] = filtered
+        _uiState.update { it.copy(clientName = filtered, clientNameError = null, saveError = null) }
     }
 
     fun onPhoneChange(value: String) {
-        val capped = value.take(MAX_PHONE_LENGTH)
-        savedStateHandle[KEY_PHONE] = capped
-        _uiState.update { it.copy(phone = capped, saveError = null) }
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.PHONE_RAW_MAX)
+        savedStateHandle[KEY_PHONE] = filtered
+        _uiState.update { it.copy(phone = filtered, phoneError = null, saveError = null) }
     }
 
     fun onNextDateChange(date: LocalDate) {
@@ -176,9 +183,9 @@ class CaseFormViewModel(
     }
 
     fun onNotesChange(value: String) {
-        val capped = value.take(MAX_NOTES_LENGTH)
-        savedStateHandle[KEY_NOTES] = capped
-        _uiState.update { it.copy(notes = capped, saveError = null) }
+        val filtered = InputSanitizer.filterTypingMultiline(value, InputLimits.NOTES_MAX)
+        savedStateHandle[KEY_NOTES] = filtered
+        _uiState.update { it.copy(notes = filtered, saveError = null) }
     }
 
     fun saveCase() {
@@ -192,23 +199,39 @@ class CaseFormViewModel(
             return
         }
 
-        val trimmedTitle = current.title.trim()
-        val trimmedCaseNumber = current.caseNumber.trim()
-        val trimmedCourt = current.court.trim()
-        val trimmedClientName = current.clientName.trim()
+        val cleanTitle = InputSanitizer.sanitizeSingleLine(current.title, InputLimits.TITLE_MAX)
+        val cleanCaseNumber = InputSanitizer.sanitizeSingleLine(current.caseNumber, InputLimits.CASE_NUMBER_MAX)
+        val cleanCourt = InputSanitizer.sanitizeSingleLine(current.court, InputLimits.COURT_MAX)
+        val cleanClientName = InputSanitizer.sanitizeSingleLine(current.clientName, InputLimits.CLIENT_NAME_MAX)
+        val cleanCnr = InputSanitizer.sanitizeSingleLine(current.cnr, InputLimits.CNR_MAX).ifEmpty { null }
+        val cleanNotes = InputSanitizer.sanitizeMultiline(current.notes, InputLimits.NOTES_MAX)
 
-        val titleError = if (trimmedTitle.isEmpty()) "Case title is required." else null
-        val caseNumberError = if (trimmedCaseNumber.isEmpty()) "Case number is required." else null
-        val courtError = if (trimmedCourt.isEmpty()) "Court name is required." else null
-        val clientNameError = if (trimmedClientName.isEmpty()) "Client name is required." else null
+        val phoneResult = PhoneFormatter.normalize(current.phone)
+        val phoneError = if (phoneResult is PhoneParseResult.Invalid) {
+            "Enter a valid phone number (e.g. 9810012345 or +91 98100 12345)."
+        } else {
+            null
+        }
+        val cleanPhone = (phoneResult as? PhoneParseResult.Valid)?.normalized
 
-        if (titleError != null || caseNumberError != null || courtError != null || clientNameError != null) {
+        val titleError = if (cleanTitle.isEmpty()) "Case title is required." else null
+        val caseNumberError = if (cleanCaseNumber.isEmpty()) "Case number is required." else null
+        val courtError = if (cleanCourt.isEmpty()) "Court name is required." else null
+        val clientNameError = if (cleanClientName.isEmpty()) "Client name is required." else null
+
+        if (titleError != null ||
+            caseNumberError != null ||
+            courtError != null ||
+            clientNameError != null ||
+            phoneError != null
+        ) {
             _uiState.update {
                 it.copy(
                     titleError = titleError,
                     caseNumberError = caseNumberError,
                     courtError = courtError,
                     clientNameError = clientNameError,
+                    phoneError = phoneError,
                 )
             }
             return
@@ -217,14 +240,14 @@ class CaseFormViewModel(
         val targetId = if (isEditMode) caseId ?: 0L else 0L
         val caseToSave = LegalCase(
             id = targetId,
-            title = trimmedTitle,
-            caseNumber = trimmedCaseNumber,
-            cnr = current.cnr.trim().ifEmpty { null },
-            court = trimmedCourt,
-            clientName = trimmedClientName,
-            phone = current.phone.trim().ifEmpty { null },
+            title = cleanTitle,
+            caseNumber = cleanCaseNumber,
+            cnr = cleanCnr,
+            court = cleanCourt,
+            clientName = cleanClientName,
+            phone = cleanPhone,
             nextDate = current.nextDate,
-            notes = current.notes.trim(),
+            notes = cleanNotes,
         )
 
         _uiState.update { it.copy(isSaving = true, saveError = null) }
@@ -246,6 +269,7 @@ class CaseFormViewModel(
     }
 
     private fun persistDraftToSavedState(
+        isClosed: Boolean,
         title: String,
         caseNumber: String,
         cnr: String,
@@ -255,6 +279,7 @@ class CaseFormViewModel(
         nextDate: LocalDate,
         notes: String,
     ) {
+        savedStateHandle[KEY_IS_CLOSED] = isClosed
         savedStateHandle[KEY_TITLE] = title
         savedStateHandle[KEY_CASE_NUMBER] = caseNumber
         savedStateHandle[KEY_CNR] = cnr
@@ -267,15 +292,8 @@ class CaseFormViewModel(
     }
 
     companion object {
-        const val MAX_TITLE_LENGTH = 200
-        const val MAX_CASE_NUMBER_LENGTH = 80
-        const val MAX_CNR_LENGTH = 32
-        const val MAX_COURT_LENGTH = 160
-        const val MAX_CLIENT_NAME_LENGTH = 120
-        const val MAX_PHONE_LENGTH = 32
-        const val MAX_NOTES_LENGTH = 2000
-
         private const val KEY_INITIALIZED = "case_form_initialized"
+        private const val KEY_IS_CLOSED = "case_form_is_closed"
         private const val KEY_TITLE = "case_form_title"
         private const val KEY_CASE_NUMBER = "case_form_case_number"
         private const val KEY_CNR = "case_form_cnr"

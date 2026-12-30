@@ -221,4 +221,35 @@ class CaseFormViewModelTest {
         advanceUntilIdle()
         assertEquals("Edited Draft Title", recreatedVm.uiState.value.title)
     }
+
+    @Test
+    fun invalidPhoneShowsErrorAndValidIndianFormatStoresCanonicalE164() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
+        val viewModel = CaseFormViewModel(
+            isEditMode = false,
+            caseId = null,
+            caseRepository = repository,
+            savedStateHandle = SavedStateHandle(),
+            clock = fixedClock,
+        )
+
+        viewModel.onTitleChange("Sharma vs. Verma")
+        viewModel.onCaseNumberChange("CS/218/2026")
+        viewModel.onCourtChange("Saket")
+        viewModel.onClientNameChange("Rajesh Sharma")
+        viewModel.onPhoneChange("not-a-phone")
+        viewModel.saveCase()
+        advanceUntilIdle()
+
+        assertNotNull(viewModel.uiState.value.phoneError)
+        assertNull(viewModel.uiState.value.savedCaseId)
+
+        viewModel.onPhoneChange("098100-12345")
+        assertNull(viewModel.uiState.value.phoneError)
+        viewModel.saveCase()
+        advanceUntilIdle()
+
+        val savedId = viewModel.uiState.value.savedCaseId!!
+        assertEquals("+919810012345", repository.getCaseById(savedId)?.phone)
+    }
 }

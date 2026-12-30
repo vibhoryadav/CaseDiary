@@ -257,7 +257,11 @@ fun CaseFormScreen(
                             value = uiState.phone,
                             onValueChange = viewModel::onPhoneChange,
                             label = { Text(text = "Client phone (optional)") },
-                            placeholder = { Text(text = "e.g. 9810012345") },
+                            placeholder = { Text(text = "e.g. 9810012345 or +91 98100 12345") },
+                            isError = uiState.phoneError != null,
+                            supportingText = uiState.phoneError?.let { error ->
+                                { Text(text = error) }
+                            },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Phone,

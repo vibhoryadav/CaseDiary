@@ -156,6 +156,36 @@ class CaseDaoTest {
         // Deleting parent case must cascade-delete all hearings in SQLite
         dao.deleteCaseById(caseId)
         assertTrue(dao.observeHearingsForCase(caseId).first().isEmpty())
+
+        // Verify deleteAllData wipes cases and hearings persistently across reopen
+        val secondId = dao.insertCase(
+            CaseEntity(
+                title = "Temporary Case",
+                caseNumber = "CS/99/2026",
+                court = "Saket",
+                clientName = "Client",
+                nextDateEpochDay = LocalDate.of(2027, 1, 10).toEpochDay(),
+                createdAtEpochMillis = 600L,
+                updatedAtEpochMillis = 600L,
+            ),
+        )
+        assertTrue(dao.recordHearingAndUpdateCase(secondId, "Note", LocalDate.of(2027, 1, 20).toEpochDay(), 700L))
+        dao.deleteAllData()
         db.close()
+
+        val reopened = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addCallback(CaseDiaryDatabase.securityCallback)
+            .build()
+        val secureDeleteMode = reopened.openHelper.writableDatabase
+            .query("PRAGMA secure_delete")
+            .use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                cursor.getInt(0)
+            }
+        assertTrue("Expected PRAGMA secure_delete to be 1, was $secureDeleteMode", secureDeleteMode == 1)
+        assertTrue(reopened.caseDao().observeCasesSortedByDate().first().isEmpty())
+        assertTrue(reopened.caseDao().observeHearingsForCase(secondId).first().isEmpty())
+        reopened.close()
     }
 }

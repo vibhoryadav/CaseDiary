@@ -7,6 +7,8 @@ import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.casediary.app.data.repository.CaseRepository
+import com.casediary.app.util.InputLimits
+import com.casediary.app.util.InputSanitizer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -110,9 +112,9 @@ class RecordHearingViewModel(
     }
 
     fun onSummaryChange(value: String) {
-        val capped = value.take(MAX_SUMMARY_LENGTH)
-        savedStateHandle[KEY_SUMMARY] = capped
-        _uiState.update { it.copy(summary = capped, summaryError = null, saveError = null) }
+        val filtered = InputSanitizer.filterTypingMultiline(value, InputLimits.HEARING_SUMMARY_MAX)
+        savedStateHandle[KEY_SUMMARY] = filtered
+        _uiState.update { it.copy(summary = filtered, summaryError = null, saveError = null) }
     }
 
     fun onNextDateChange(date: LocalDate) {
@@ -133,8 +135,8 @@ class RecordHearingViewModel(
             return
         }
 
-        val trimmedSummary = current.summary.trim()
-        if (trimmedSummary.isEmpty()) {
+        val cleanSummary = InputSanitizer.sanitizeMultiline(current.summary, InputLimits.HEARING_SUMMARY_MAX)
+        if (cleanSummary.isEmpty()) {
             _uiState.update { it.copy(summaryError = "Please record what happened at this hearing.") }
             return
         }
@@ -144,7 +146,7 @@ class RecordHearingViewModel(
             try {
                 val updated = caseRepository.recordHearingUpdate(
                     caseId = caseId,
-                    summary = trimmedSummary,
+                    summary = cleanSummary,
                     nextDate = current.nextDate,
                 )
                 if (updated) {
@@ -171,7 +173,7 @@ class RecordHearingViewModel(
     }
 
     companion object {
-        const val MAX_SUMMARY_LENGTH = 2000
+        const val MAX_SUMMARY_LENGTH = InputLimits.HEARING_SUMMARY_MAX
         private const val KEY_INITIALIZED = "hearing_initialized"
         private const val KEY_SUMMARY = "hearing_summary"
         private const val KEY_NEXT_DATE_EPOCH_DAY = "hearing_next_date_epoch_day"

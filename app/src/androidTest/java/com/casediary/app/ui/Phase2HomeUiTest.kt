@@ -196,8 +196,13 @@ class Phase2HomeUiTest {
         composeRule.onNodeWithTag("field_client_name").performTextInput("Vikram Kapoor")
         composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
 
-        // Default date is tomorrow (31 Dec 2026) -> appears under Tomorrow header
-        composeRule.onNodeWithTag("section_tomorrow").assertIsDisplayed()
-        composeRule.onNodeWithText("Kapoor vs. State").assertIsDisplayed()
+        // Wait for async Room save + NavHost pop transition to settle before asserting display
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("section_tomorrow").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithText("Kapoor vs. State").performScrollTo().assertIsDisplayed()
     }
 }

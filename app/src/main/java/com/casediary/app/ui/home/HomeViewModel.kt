@@ -9,6 +9,8 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.domain.model.CaseGrouping
 import com.casediary.app.domain.model.GroupedCases
+import com.casediary.app.util.InputLimits
+import com.casediary.app.util.InputSanitizer
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -38,7 +40,10 @@ class HomeViewModel(
 ) : ViewModel() {
 
     private val _searchQuery = MutableStateFlow(
-        savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty().take(MAX_SEARCH_QUERY_LENGTH),
+        InputSanitizer.filterTypingSingleLine(
+            raw = savedStateHandle.get<String>(KEY_SEARCH_QUERY).orEmpty(),
+            maxLength = MAX_SEARCH_QUERY_LENGTH,
+        ),
     )
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -94,7 +99,7 @@ class HomeViewModel(
     )
 
     fun onSearchQueryChange(query: String) {
-        val capped = query.take(MAX_SEARCH_QUERY_LENGTH)
+        val capped = InputSanitizer.filterTypingSingleLine(query, InputLimits.SEARCH_QUERY_MAX)
         _searchQuery.value = capped
         savedStateHandle[KEY_SEARCH_QUERY] = capped
     }
@@ -116,7 +121,7 @@ class HomeViewModel(
     }
 
     companion object {
-        const val MAX_SEARCH_QUERY_LENGTH = 120
+        const val MAX_SEARCH_QUERY_LENGTH = InputLimits.SEARCH_QUERY_MAX
         private const val KEY_SEARCH_QUERY = "home_search_query"
 
         fun factory(
