@@ -1,8 +1,11 @@
 package com.casediary.app.ui.settings
 
+import com.casediary.app.R
 import com.casediary.app.data.repository.FakeCaseDao
 import com.casediary.app.data.repository.OfflineCaseRepository
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.localization.AppLanguage
+import com.casediary.app.localization.AppLanguageController
 import com.casediary.app.reminders.ReminderPreferences
 import com.casediary.app.reminders.ReminderScheduler
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +33,8 @@ import java.time.ZoneOffset
 
 private class FakeReminderPreferences(initialEnabled: Boolean = false) : ReminderPreferences {
     var enabled: Boolean = initialEnabled
+    var storedLanguageTag: String? = null
+    var clearReminderCalls: Int = 0
     var clearAllCalls: Int = 0
 
     override fun isDailyReminderEnabled(): Boolean = enabled
@@ -38,8 +43,20 @@ private class FakeReminderPreferences(initialEnabled: Boolean = false) : Reminde
         this.enabled = enabled
     }
 
+    override fun getLanguageTag(): String? = storedLanguageTag
+
+    override fun setLanguageTag(tag: String) {
+        storedLanguageTag = tag
+    }
+
+    override fun clearReminderState() {
+        enabled = false
+        clearReminderCalls++
+    }
+
     override fun clearAll() {
         enabled = false
+        storedLanguageTag = null
         clearAllCalls++
     }
 }
@@ -67,6 +84,20 @@ private class FakeReminderScheduler : ReminderScheduler {
     }
 }
 
+private class FakeLanguageController(
+    initial: AppLanguage = AppLanguage.ENGLISH,
+) : AppLanguageController {
+    var active: AppLanguage = initial
+    val setCalls = mutableListOf<AppLanguage>()
+
+    override fun currentLanguage(): AppLanguage = active
+
+    override fun setLanguage(language: AppLanguage) {
+        active = language
+        setCalls.add(language)
+    }
+}
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SettingsViewModelTest {
 
@@ -84,10 +115,13 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun deleteAllDataClearsCasesHearingsAndReminderSchedule() = runTest {
+    fun deleteAllDataClearsCasesHearingsAndReminderScheduleWhilePreservingLanguage() = runTest {
         val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
-        val prefs = FakeReminderPreferences(initialEnabled = true)
+        val prefs = FakeReminderPreferences(initialEnabled = true).apply {
+            setLanguageTag("hi")
+        }
         val scheduler = FakeReminderScheduler()
+        val languageController = FakeLanguageController(AppLanguage.HINDI)
         val id = repository.saveCase(
             LegalCase(
                 title = "Sharma vs. Verma",
@@ -103,9 +137,10 @@ class SettingsViewModelTest {
             caseRepository = repository,
             reminderPreferences = prefs,
             reminderScheduler = scheduler,
+            languageController = languageController,
             areNotificationsAllowed = { true },
         )
-        val events = mutableListOf<String>()
+        val events = mutableListOf<Int>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.feedbackEvents.collect { events.add(it) }
         }
@@ -117,10 +152,12 @@ class SettingsViewModelTest {
         assertFalse(viewModel.uiState.value.isDeletingAll)
         assertFalse(viewModel.uiState.value.isDailyReminderEnabled)
         assertFalse(prefs.enabled)
-        assertEquals(1, prefs.clearAllCalls)
+        assertEquals("hi", prefs.storedLanguageTag)
+        assertEquals(AppLanguage.HINDI, viewModel.uiState.value.currentLanguage)
+        assertEquals(1, prefs.clearReminderCalls)
         assertEquals(1, scheduler.cancelCalls)
-        assertNull(viewModel.uiState.value.errorMessage)
-        assertEquals(listOf("All data deleted."), events)
+        assertNull(viewModel.uiState.value.errorMessageRes)
+        assertEquals(listOf(R.string.feedback_all_data_deleted), events)
         assertTrue(repository.observeCasesSortedByDate().first().isEmpty())
         assertTrue(repository.observeHearingsForCase(id).first().isEmpty())
     }
@@ -133,6 +170,7 @@ class SettingsViewModelTest {
             caseRepository = repository,
             reminderPreferences = FakeReminderPreferences(),
             reminderScheduler = FakeReminderScheduler(),
+            languageController = FakeLanguageController(),
             areNotificationsAllowed = { true },
         )
 
@@ -140,10 +178,10 @@ class SettingsViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isDeletingAll)
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
 
         viewModel.clearError()
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.errorMessageRes)
     }
 
     @Test
@@ -158,14 +196,13 @@ class SettingsViewModelTest {
             caseRepository = repository,
             reminderPreferences = prefs,
             reminderScheduler = scheduler,
+            languageController = FakeLanguageController(),
             areNotificationsAllowed = { notificationsAllowed },
         )
 
-        // Default is OFF without asking for permission
         assertFalse(viewModel.uiState.value.isDailyReminderEnabled)
         assertEquals(0, permissionRequestCount)
 
-        // Turning ON without permission invokes callback instead of enabling
         viewModel.onReminderToggleChanged(
             checked = true,
             onNeedRuntimePermission = { permissionRequestCount++ },
@@ -174,14 +211,12 @@ class SettingsViewModelTest {
         assertFalse(viewModel.uiState.value.isDailyReminderEnabled)
         assertEquals(0, scheduler.scheduleCalls)
 
-        // Refusing permission keeps reminder OFF, sets refusal feedback cleanly, never crashes
         viewModel.onNotificationPermissionResult(granted = false)
         assertFalse(viewModel.uiState.value.isDailyReminderEnabled)
         assertTrue(viewModel.uiState.value.permissionDeniedFeedback)
         assertFalse(prefs.enabled)
         assertEquals(1, scheduler.cancelCalls)
 
-        // Later granting permission turns reminder ON and schedules WorkManager
         notificationsAllowed = true
         viewModel.onReminderToggleChanged(
             checked = true,
@@ -193,7 +228,6 @@ class SettingsViewModelTest {
         assertTrue(prefs.enabled)
         assertEquals(1, scheduler.scheduleCalls)
 
-        // Turning OFF cancels without asking permission
         viewModel.onReminderToggleChanged(
             checked = false,
             onNeedRuntimePermission = { permissionRequestCount++ },
@@ -215,6 +249,7 @@ class SettingsViewModelTest {
             caseRepository = repository,
             reminderPreferences = prefs,
             reminderScheduler = scheduler,
+            languageController = FakeLanguageController(),
             areNotificationsAllowed = { notificationsAllowed },
         )
 
@@ -236,6 +271,7 @@ class SettingsViewModelTest {
             caseRepository = repository,
             reminderPreferences = prefs,
             reminderScheduler = scheduler,
+            languageController = FakeLanguageController(),
             areNotificationsAllowed = { false },
         )
 
@@ -245,5 +281,31 @@ class SettingsViewModelTest {
         assertTrue(viewModel.uiState.value.notificationsBlockedInSystemSettings)
         assertFalse(viewModel.uiState.value.permissionDeniedFeedback)
         assertEquals(1, scheduler.cancelCalls)
+    }
+
+    @Test
+    fun selectingLanguageUpdatesStateAndDelegatesOncePerChange() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
+        val controller = FakeLanguageController(AppLanguage.ENGLISH)
+        val viewModel = SettingsViewModel(
+            caseRepository = repository,
+            reminderPreferences = FakeReminderPreferences(),
+            reminderScheduler = FakeReminderScheduler(),
+            languageController = controller,
+            areNotificationsAllowed = { true },
+        )
+
+        // Repeating current selection is a no-op
+        viewModel.onLanguageSelected(AppLanguage.ENGLISH)
+        assertTrue(controller.setCalls.isEmpty())
+
+        viewModel.onLanguageSelected(AppLanguage.HINDI)
+        assertEquals(AppLanguage.HINDI, viewModel.uiState.value.currentLanguage)
+        assertEquals(listOf(AppLanguage.HINDI), controller.setCalls)
+
+        // Deleting all data preserves selected language
+        viewModel.deleteAllData()
+        advanceUntilIdle()
+        assertEquals(AppLanguage.HINDI, viewModel.uiState.value.currentLanguage)
     }
 }

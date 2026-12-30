@@ -1,5 +1,6 @@
 package com.casediary.app.ui.cases
 
+import com.casediary.app.R
 import com.casediary.app.data.repository.FakeCaseDao
 import com.casediary.app.data.repository.OfflineCaseRepository
 import com.casediary.app.domain.model.LegalCase
@@ -61,7 +62,7 @@ class CaseDetailViewModelTest {
         )
 
         val viewModel = CaseDetailViewModel(caseId, repository, fixedClock)
-        val receivedFeedback = mutableListOf<String>()
+        val receivedFeedback = mutableListOf<Int>()
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
             viewModel.uiState.collect {}
         }
@@ -74,24 +75,27 @@ class CaseDetailViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.caseItem!!.isClosed)
         assertEquals(2, viewModel.uiState.value.hearings.size)
-        assertEquals(listOf("Case marked closed."), receivedFeedback)
+        assertEquals(listOf(R.string.feedback_case_closed), receivedFeedback)
 
         // Closing again when already closed surfaces error
         viewModel.closeCase("Duplicate")
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
         viewModel.clearError()
 
         viewModel.reopenCase()
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.caseItem!!.isClosed)
         assertEquals(LocalDate.of(2026, 12, 31), viewModel.uiState.value.caseItem!!.nextDate)
-        assertEquals(listOf("Case marked closed.", "Case reopened for tomorrow."), receivedFeedback)
+        assertEquals(
+            listOf(R.string.feedback_case_closed, R.string.feedback_case_reopened),
+            receivedFeedback,
+        )
 
         // Reopening when already open surfaces error
         viewModel.reopenCase()
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
     }
 
     @Test
@@ -117,7 +121,7 @@ class CaseDetailViewModelTest {
         dao.failOnSave = true
         viewModel.closeCase("Order passed")
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
         assertFalse(viewModel.uiState.value.isBusy)
 
         dao.failOnSave = false
@@ -128,7 +132,7 @@ class CaseDetailViewModelTest {
         dao.failOnSave = true
         viewModel.reopenCase()
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
         assertFalse(viewModel.uiState.value.isBusy)
     }
 
@@ -159,7 +163,7 @@ class CaseDetailViewModelTest {
         advanceUntilIdle()
 
         assertTrue(viewModel.uiState.value.isDeleted)
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.errorMessageRes)
     }
 
     @Test
@@ -175,11 +179,11 @@ class CaseDetailViewModelTest {
         advanceUntilIdle()
 
         assertFalse(viewModel.uiState.value.isDeleted)
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
 
         viewModel.clearError()
         advanceUntilIdle()
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.errorMessageRes)
     }
 
     @Test
@@ -205,11 +209,11 @@ class CaseDetailViewModelTest {
         dao.failOnDelete = true
         viewModel.deleteCase()
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.errorMessage)
+        assertNotNull(viewModel.uiState.value.errorMessageRes)
 
         dao.failOnRead = true
         val failingVm = CaseDetailViewModel(caseId, repository, fixedClock)
         val errorState = failingVm.uiState.first { !it.isLoading }
-        assertNotNull(errorState.errorMessage)
+        assertNotNull(errorState.errorMessageRes)
     }
 }

@@ -2,6 +2,7 @@ package com.casediary.app.ui.cases
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -51,13 +52,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.casediary.app.R
+import com.casediary.app.data.db.CaseDao
 import com.casediary.app.domain.model.HearingRecord
 import com.casediary.app.domain.model.LegalCase
-import com.casediary.app.util.DateFormatters
+import com.casediary.app.ui.common.displayDate
 import com.casediary.app.util.InputLimits
 import com.casediary.app.util.InputSanitizer
 import com.casediary.app.util.WhatsAppHelper
@@ -72,7 +77,7 @@ fun CaseDetailScreen(
     onRecordHearingClick: (Long) -> Unit,
     onEditCaseClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    externalFeedbackMessage: String? = null,
+    @StringRes externalFeedbackMessageRes: Int? = null,
     onExternalFeedbackShown: () -> Unit = {},
     onMessageClient: ((LegalCase) -> WhatsAppLaunchResult)? = null,
 ) {
@@ -93,19 +98,19 @@ fun CaseDetailScreen(
     }
 
     LaunchedEffect(viewModel) {
-        viewModel.feedbackEvents.collect { message ->
-            if (message == "Case marked closed.") {
+        viewModel.feedbackEvents.collect { messageRes ->
+            if (messageRes == R.string.feedback_case_closed) {
                 closingNote = ""
             }
-            snackbarHostState.showSnackbar(message)
+            snackbarHostState.showSnackbar(context.getString(messageRes))
         }
     }
 
-    LaunchedEffect(externalFeedbackMessage) {
-        if (!externalFeedbackMessage.isNullOrBlank()) {
+    LaunchedEffect(externalFeedbackMessageRes) {
+        if (externalFeedbackMessageRes != null) {
             onExternalFeedbackShown()
             snackbarScope.launch {
-                snackbarHostState.showSnackbar(externalFeedbackMessage)
+                snackbarHostState.showSnackbar(context.getString(externalFeedbackMessageRes))
             }
         }
     }
@@ -115,12 +120,12 @@ fun CaseDetailScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(text = "Case details") },
+                title = { Text(text = stringResource(R.string.title_case_details)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
                 },
@@ -145,9 +150,11 @@ fun CaseDetailScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = uiState.errorMessage ?: "Case not found",
+                            text = stringResource(
+                                uiState.errorMessageRes ?: R.string.error_case_not_found,
+                            ),
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (uiState.errorMessage != null) {
+                            color = if (uiState.errorMessageRes != null) {
                                 MaterialTheme.colorScheme.error
                             } else {
                                 MaterialTheme.colorScheme.onSurface
@@ -158,7 +165,7 @@ fun CaseDetailScreen(
                             onClick = onNavigateBack,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            Text(text = "Go back")
+                            Text(text = stringResource(R.string.action_go_back))
                         }
                     }
                 }
@@ -168,7 +175,7 @@ fun CaseDetailScreen(
                     CaseDetailContent(
                         caseItem = caseItem,
                         hearings = uiState.hearings,
-                        errorMessage = uiState.errorMessage,
+                        errorMessage = uiState.errorMessageRes?.let { stringResource(it) },
                         isBusy = uiState.isBusy,
                         onDismissError = viewModel::clearError,
                         onRecordHearingClick = { onRecordHearingClick(caseItem.id) },
@@ -183,7 +190,7 @@ fun CaseDetailScreen(
                                 WhatsAppLaunchResult.InvalidPhoneNumber -> {
                                     snackbarScope.launch {
                                         snackbarHostState.showSnackbar(
-                                            "Client phone number is missing or invalid. Update it in Edit.",
+                                            context.getString(R.string.error_client_phone_invalid),
                                         )
                                     }
                                 }
@@ -203,10 +210,14 @@ fun CaseDetailScreen(
         val caseItem = uiState.caseItem!!
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
-            title = { Text(text = "Delete case?") },
+            title = { Text(text = stringResource(R.string.dialog_delete_case_title)) },
             text = {
                 Text(
-                    text = "This will permanently remove \"${caseItem.title}\" (${caseItem.caseNumber}) and its hearing history from this device.",
+                    text = stringResource(
+                        R.string.dialog_delete_case_message,
+                        caseItem.title,
+                        caseItem.caseNumber,
+                    ),
                 )
             },
             confirmButton = {
@@ -218,7 +229,7 @@ fun CaseDetailScreen(
                     modifier = Modifier.testTag("confirm_delete_button"),
                 ) {
                     Text(
-                        text = "Delete",
+                        text = stringResource(R.string.action_delete),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -228,7 +239,7 @@ fun CaseDetailScreen(
                     onClick = { showDeleteDialog = false },
                     modifier = Modifier.testTag("cancel_delete_button"),
                 ) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -238,19 +249,19 @@ fun CaseDetailScreen(
         val caseItem = uiState.caseItem!!
         AlertDialog(
             onDismissRequest = { showCloseDialog = false },
-            title = { Text(text = "Mark case as closed?") },
+            title = { Text(text = stringResource(R.string.dialog_close_case_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "\"${caseItem.title}\" will move to Closed while keeping its hearing history.",
+                        text = stringResource(R.string.dialog_close_case_message, caseItem.title),
                     )
                     OutlinedTextField(
                         value = closingNote,
                         onValueChange = {
                             closingNote = InputSanitizer.filterTypingMultiline(it, InputLimits.CLOSING_NOTE_MAX)
                         },
-                        label = { Text(text = "Final note (optional)") },
-                        placeholder = { Text(text = "e.g. Disposed / Decree passed") },
+                        label = { Text(text = stringResource(R.string.field_final_note_label)) },
+                        placeholder = { Text(text = stringResource(R.string.field_final_note_placeholder)) },
                         minLines = 2,
                         maxLines = 4,
                         modifier = Modifier
@@ -267,12 +278,12 @@ fun CaseDetailScreen(
                     },
                     modifier = Modifier.testTag("confirm_close_case_button"),
                 ) {
-                    Text(text = "Close case")
+                    Text(text = stringResource(R.string.action_close_case))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCloseDialog = false }) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -281,9 +292,9 @@ fun CaseDetailScreen(
     if (showReopenDialog && uiState.caseItem != null && !uiState.isDeleted) {
         AlertDialog(
             onDismissRequest = { showReopenDialog = false },
-            title = { Text(text = "Reopen case?") },
+            title = { Text(text = stringResource(R.string.dialog_reopen_case_title)) },
             text = {
-                Text(text = "This will move the case back to active hearings with tomorrow's date, which you can edit anytime.")
+                Text(text = stringResource(R.string.dialog_reopen_case_message))
             },
             confirmButton = {
                 TextButton(
@@ -293,12 +304,12 @@ fun CaseDetailScreen(
                     },
                     modifier = Modifier.testTag("confirm_reopen_case_button"),
                 ) {
-                    Text(text = "Reopen")
+                    Text(text = stringResource(R.string.action_reopen))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showReopenDialog = false }) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -308,11 +319,11 @@ fun CaseDetailScreen(
         val draft = missingWhatsAppDraft.orEmpty()
         AlertDialog(
             onDismissRequest = { missingWhatsAppDraft = null },
-            title = { Text(text = "WhatsApp not installed") },
+            title = { Text(text = stringResource(R.string.dialog_whatsapp_missing_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        text = "WhatsApp was not found on this device. You can copy the draft message and send it from another app.",
+                        text = stringResource(R.string.dialog_whatsapp_missing_message),
                     )
                     Surface(
                         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -335,16 +346,21 @@ fun CaseDetailScreen(
                     onClick = {
                         val clipboard = context.getSystemService(ClipboardManager::class.java)
                         clipboard?.setPrimaryClip(
-                            ClipData.newPlainText("CaseDiary draft", draft),
+                            ClipData.newPlainText(
+                                context.getString(R.string.clipboard_label_draft),
+                                draft,
+                            ),
                         )
                         missingWhatsAppDraft = null
                         snackbarScope.launch {
-                            snackbarHostState.showSnackbar("Draft copied to clipboard.")
+                            snackbarHostState.showSnackbar(
+                                context.getString(R.string.feedback_draft_copied),
+                            )
                         }
                     },
                     modifier = Modifier.testTag("copy_whatsapp_draft_button"),
                 ) {
-                    Text(text = "Copy draft")
+                    Text(text = stringResource(R.string.action_copy_draft))
                 }
             },
             dismissButton = {
@@ -352,7 +368,7 @@ fun CaseDetailScreen(
                     onClick = { missingWhatsAppDraft = null },
                     modifier = Modifier.testTag("dismiss_whatsapp_missing_button"),
                 ) {
-                    Text(text = "Close")
+                    Text(text = stringResource(R.string.action_close))
                 }
             },
         )
@@ -403,7 +419,7 @@ private fun CaseDetailContent(
                                 modifier = Modifier.testTag("closed_status_badge"),
                             ) {
                                 Text(
-                                    text = "Closed",
+                                    text = stringResource(R.string.status_closed),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -412,22 +428,28 @@ private fun CaseDetailContent(
                         }
                     }
                     DetailRow(
-                        label = if (caseItem.isClosed) "Last hearing date" else "Next hearing date",
-                        value = DateFormatters.formatDisplayDate(caseItem.nextDate),
+                        label = stringResource(
+                            if (caseItem.isClosed) {
+                                R.string.label_last_hearing_date
+                            } else {
+                                R.string.label_next_hearing_date
+                            },
+                        ),
+                        value = displayDate(caseItem.nextDate),
                     )
                     HorizontalDivider()
-                    DetailRow(label = "Case number", value = caseItem.caseNumber)
+                    DetailRow(label = stringResource(R.string.label_case_number), value = caseItem.caseNumber)
                     if (!caseItem.cnr.isNullOrBlank()) {
-                        DetailRow(label = "CNR number", value = caseItem.cnr)
+                        DetailRow(label = stringResource(R.string.label_cnr_number), value = caseItem.cnr)
                     }
-                    DetailRow(label = "Court", value = caseItem.court)
-                    DetailRow(label = "Client name", value = caseItem.clientName)
+                    DetailRow(label = stringResource(R.string.label_court), value = caseItem.court)
+                    DetailRow(label = stringResource(R.string.label_client_name), value = caseItem.clientName)
                     if (!caseItem.phone.isNullOrBlank()) {
-                        DetailRow(label = "Client phone", value = caseItem.phone)
+                        DetailRow(label = stringResource(R.string.label_client_phone), value = caseItem.phone)
                     }
                     if (caseItem.notes.isNotBlank()) {
                         HorizontalDivider()
-                        DetailRow(label = "Notes", value = caseItem.notes)
+                        DetailRow(label = stringResource(R.string.label_notes), value = caseItem.notes)
                     }
                 }
             }
@@ -454,7 +476,7 @@ private fun CaseDetailContent(
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = onDismissError) {
-                            Text(text = "Dismiss")
+                            Text(text = stringResource(R.string.action_dismiss))
                         }
                     }
                 }
@@ -472,7 +494,10 @@ private fun CaseDetailContent(
                             .heightIn(min = 48.dp)
                             .testTag("record_hearing_button"),
                     ) {
-                        Text(text = "Record hearing")
+                        Text(
+                            text = stringResource(R.string.action_record_hearing),
+                            textAlign = TextAlign.Center,
+                        )
                     }
 
                     OutlinedButton(
@@ -489,12 +514,15 @@ private fun CaseDetailContent(
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Message client")
+                        Text(
+                            text = stringResource(R.string.action_message_client),
+                            textAlign = TextAlign.Center,
+                        )
                     }
 
                     if (caseItem.phone.isNullOrBlank()) {
                         Text(
-                            text = "Add a client phone number in Edit to prepare a WhatsApp draft.",
+                            text = stringResource(R.string.hint_add_phone_for_whatsapp),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.testTag("message_client_no_phone_hint"),
@@ -509,7 +537,10 @@ private fun CaseDetailContent(
                             .heightIn(min = 48.dp)
                             .testTag("mark_closed_button"),
                     ) {
-                        Text(text = "Mark as closed")
+                        Text(
+                            text = stringResource(R.string.action_mark_closed),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 } else {
                     OutlinedButton(
@@ -520,7 +551,10 @@ private fun CaseDetailContent(
                             .heightIn(min = 48.dp)
                             .testTag("reopen_case_button"),
                     ) {
-                        Text(text = "Reopen case")
+                        Text(
+                            text = stringResource(R.string.action_reopen_case),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
 
@@ -536,7 +570,10 @@ private fun CaseDetailContent(
                             .heightIn(min = 48.dp)
                             .testTag("edit_case_button"),
                     ) {
-                        Text(text = "Edit")
+                        Text(
+                            text = stringResource(R.string.action_edit),
+                            textAlign = TextAlign.Center,
+                        )
                     }
 
                     Button(
@@ -551,7 +588,10 @@ private fun CaseDetailContent(
                             .heightIn(min = 48.dp)
                             .testTag("delete_case_button"),
                     ) {
-                        Text(text = "Delete")
+                        Text(
+                            text = stringResource(R.string.action_delete),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
@@ -566,14 +606,14 @@ private fun CaseDetailContent(
             ) {
                 HorizontalDivider()
                 Text(
-                    text = "Hearing history",
+                    text = stringResource(R.string.heading_hearing_history),
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.semantics { heading() },
                 )
                 if (hearings.isEmpty()) {
                     Text(
-                        text = "No past hearings recorded yet.",
+                        text = stringResource(R.string.empty_hearing_history),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -593,6 +633,11 @@ private fun CaseDetailContent(
 
 @Composable
 private fun HearingHistoryCard(hearing: HearingRecord) {
+    val summaryText = if (hearing.nextDate == null && hearing.summary == CaseDao.DEFAULT_CLOSED_SUMMARY) {
+        stringResource(R.string.default_closed_hearing_summary)
+    } else {
+        hearing.summary
+    }
     OutlinedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -604,23 +649,27 @@ private fun HearingHistoryCard(hearing: HearingRecord) {
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = DateFormatters.formatDisplayDate(hearing.hearingDate),
+                    text = displayDate(hearing.hearingDate),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f),
                 )
                 Text(
-                    text = hearing.nextDate?.let { "Next: ${DateFormatters.formatDisplayDate(it)}" }
-                        ?: "Closed",
+                    text = hearing.nextDate?.let {
+                        stringResource(R.string.hearing_next_date_prefix, displayDate(it))
+                    } ?: stringResource(R.string.status_closed),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f),
                 )
             }
             Text(
-                text = hearing.summary,
+                text = summaryText,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface,
             )

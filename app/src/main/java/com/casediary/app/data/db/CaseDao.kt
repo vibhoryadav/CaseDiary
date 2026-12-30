@@ -86,7 +86,7 @@ interface CaseDao {
         val existing = getCaseById(caseId) ?: return false
         if (existing.isClosed) return false
 
-        val noteText = closingNote?.trim().orEmpty().ifEmpty { "Case marked closed" }
+        val noteText = closingNote?.trim().orEmpty().ifEmpty { DEFAULT_CLOSED_SUMMARY }
         insertHearing(
             HearingEntity(
                 caseId = caseId,
@@ -137,5 +137,9 @@ interface CaseDao {
     suspend fun deleteAllData() {
         deleteAllHearings()
         deleteAllCases()
+    }
+
+    companion object {
+        const val DEFAULT_CLOSED_SUMMARY = "Case marked closed"
     }
 }

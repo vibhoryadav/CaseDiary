@@ -7,6 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 
 class WhatsAppHelperTest {
 
@@ -33,7 +34,7 @@ class WhatsAppHelperTest {
             notes = "Secret settlement limit 5L",
         )
 
-        val draft = WhatsAppHelper.buildHearingDraft(activeCase)
+        val draft = WhatsAppHelper.formatHearingDraft(activeCase, Locale.ENGLISH)
         assertTrue(draft.contains("Rajesh Sharma"))
         assertTrue(draft.contains("Sharma vs. Verma"))
         assertTrue(draft.contains("CS/218/2026"))
@@ -42,7 +43,7 @@ class WhatsAppHelperTest {
         assertFalse(draft.contains("Secret settlement limit"))
 
         val closedCase = activeCase.copy(isClosed = true)
-        val closedDraft = WhatsAppHelper.buildHearingDraft(closedCase)
+        val closedDraft = WhatsAppHelper.formatHearingDraft(closedCase, Locale.ENGLISH)
         assertTrue(closedDraft.contains("update regarding your case"))
         assertFalse(closedDraft.contains("Secret settlement limit"))
     }

@@ -43,10 +43,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.casediary.app.R
+import com.casediary.app.ui.common.displayDate
 import com.casediary.app.util.DateFormatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -70,12 +73,12 @@ fun RecordHearingScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text(text = "Record hearing") },
+                title = { Text(text = stringResource(R.string.title_record_hearing)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
                 },
@@ -92,7 +95,7 @@ fun RecordHearingScreen(
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
 
-                uiState.loadError != null -> {
+                uiState.loadErrorRes != null -> {
                     Column(
                         modifier = Modifier
                             .align(Alignment.Center)
@@ -100,24 +103,37 @@ fun RecordHearingScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = uiState.loadError.orEmpty(),
+                            text = stringResource(uiState.loadErrorRes!!),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error,
                             textAlign = TextAlign.Center,
                         )
                         Spacer(modifier = Modifier.height(16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
                             OutlinedButton(
                                 onClick = onNavigateBack,
-                                modifier = Modifier.heightIn(min = 48.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
                             ) {
-                                Text(text = "Go back")
+                                Text(
+                                    text = stringResource(R.string.action_go_back),
+                                    textAlign = TextAlign.Center,
+                                )
                             }
                             Button(
                                 onClick = viewModel::retryLoad,
-                                modifier = Modifier.heightIn(min = 48.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp),
                             ) {
-                                Text(text = "Retry")
+                                Text(
+                                    text = stringResource(R.string.action_retry),
+                                    textAlign = TextAlign.Center,
+                                )
                             }
                         }
                     }
@@ -131,11 +147,13 @@ fun RecordHearingScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Text(
-                            text = if (uiState.isClosed) {
-                                "This case is closed. Reopen it to record new hearings."
-                            } else {
-                                "Case not found."
-                            },
+                            text = stringResource(
+                                if (uiState.isClosed) {
+                                    R.string.message_closed_case_no_new_hearings
+                                } else {
+                                    R.string.error_case_not_found
+                                },
+                            ),
                             style = MaterialTheme.typography.titleMedium,
                             textAlign = TextAlign.Center,
                         )
@@ -144,7 +162,7 @@ fun RecordHearingScreen(
                             onClick = onNavigateBack,
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            Text(text = "Go back")
+                            Text(text = stringResource(R.string.action_go_back))
                         }
                     }
                 }
@@ -175,7 +193,10 @@ fun RecordHearingScreen(
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(
-                                    text = "Hearing date moving to history: ${DateFormatters.formatDisplayDate(uiState.hearingDate)}",
+                                    text = stringResource(
+                                        R.string.hearing_moving_to_history,
+                                        displayDate(uiState.hearingDate),
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -185,11 +206,11 @@ fun RecordHearingScreen(
                         OutlinedTextField(
                             value = uiState.summary,
                             onValueChange = viewModel::onSummaryChange,
-                            label = { Text(text = "What happened *") },
-                            placeholder = { Text(text = "e.g. Arguments partly heard; listed for cross-examination") },
-                            isError = uiState.summaryError != null,
-                            supportingText = uiState.summaryError?.let { error ->
-                                { Text(text = error) }
+                            label = { Text(text = stringResource(R.string.field_what_happened_label)) },
+                            placeholder = { Text(text = stringResource(R.string.field_what_happened_placeholder)) },
+                            isError = uiState.summaryErrorRes != null,
+                            supportingText = uiState.summaryErrorRes?.let { errorRes ->
+                                { Text(text = stringResource(errorRes)) }
                             },
                             minLines = 3,
                             maxLines = 6,
@@ -215,30 +236,30 @@ fun RecordHearingScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Column {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Next hearing date *",
+                                        text = stringResource(R.string.field_next_hearing_date_required),
                                         style = MaterialTheme.typography.labelMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
                                     Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = DateFormatters.formatDisplayDate(uiState.nextDate),
+                                        text = displayDate(uiState.nextDate),
                                         style = MaterialTheme.typography.bodyLarge,
                                         color = MaterialTheme.colorScheme.onSurface,
                                     )
                                 }
                                 Icon(
                                     imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = "Choose next hearing date",
+                                    contentDescription = stringResource(R.string.a11y_choose_next_hearing_date),
                                     tint = MaterialTheme.colorScheme.primary,
                                 )
                             }
                         }
 
-                        if (uiState.saveError != null) {
+                        if (uiState.saveErrorRes != null) {
                             Text(
-                                text = uiState.saveError.orEmpty(),
+                                text = stringResource(uiState.saveErrorRes!!),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.error,
                             )
@@ -254,7 +275,7 @@ fun RecordHearingScreen(
                                 .heightIn(min = 48.dp)
                                 .testTag("save_hearing_button"),
                         ) {
-                            Text(text = "Save hearing")
+                            Text(text = stringResource(R.string.action_save_hearing))
                         }
                     }
                 }
@@ -279,12 +300,12 @@ fun RecordHearingScreen(
                     enabled = datePickerState.selectedDateMillis != null,
                     modifier = Modifier.testTag("hearing_date_picker_confirm"),
                 ) {
-                    Text(text = "OK")
+                    Text(text = stringResource(R.string.action_ok))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDatePicker = false }) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.action_cancel))
                 }
             },
         ) {

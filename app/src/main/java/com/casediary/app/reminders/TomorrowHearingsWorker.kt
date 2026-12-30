@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.casediary.app.CaseDiaryApplication
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.localization.LocaleContextHelper
 import kotlinx.coroutines.CancellationException
 import java.time.Clock
 import java.time.LocalDate
@@ -59,6 +60,10 @@ class TomorrowHearingsWorker(
         val container = app.appContainer
 
         return try {
+            val localizedContext = LocaleContextHelper.localizedContext(
+                context = applicationContext,
+                reminderPreferences = container.reminderPreferences,
+            )
             executeTomorrowHearingsReminder(
                 reminderPreferences = container.reminderPreferences,
                 reminderScheduler = container.reminderScheduler,
@@ -67,7 +72,7 @@ class TomorrowHearingsWorker(
                 clearNotification = { ReminderNotifier.cancelNotification(applicationContext) },
                 postNotification = { tomorrowCases, tomorrowDate ->
                     ReminderNotifier.showTomorrowHearingsNotification(
-                        context = applicationContext,
+                        context = localizedContext,
                         tomorrowCases = tomorrowCases,
                         tomorrowDate = tomorrowDate,
                     )

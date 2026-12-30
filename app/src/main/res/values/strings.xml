@@ -1,4 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">CaseDiary</string>
+    <string name="app_name" translatable="false">CaseDiary</string>
+
+    <!-- Common navigation & actions -->
+    <string name="action_back">Back</string>
+    <string name="action_go_back">Go back</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_ok">OK</string>
+    <string name="action_close">Close</string>
+    <string name="action_dismiss">Dismiss</string>
+    <string name="action_settings">Settings</string>
+    <string name="action_clear_search">Clear search</string>
+
+    <!-- Home screen -->
+    <string name="action_add_case">Add case</string>
+    <string name="search_cases_label">Search cases</string>
+    <string name="search_cases_placeholder">Title, client, or case no.</string>
+    <string name="error_load_cases">Unable to load saved cases.</string>
+    <string name="empty_home_title">No cases saved yet</string>
+    <string name="empty_home_subtitle">Tap Add case below to record your first hearing date offline.</string>
+    <string name="empty_search_title">No matching cases</string>
+    <string name="empty_search_subtitle">Try a different case title, client name, or case number.</string>
+    <string name="section_overdue">Overdue</string>
+    <string name="section_today">Today</string>
+    <string name="section_tomorrow">Tomorrow</string>
+    <string name="section_upcoming">Upcoming</string>
+    <string name="section_closed">Closed</string>
+    <plurals name="case_count">
+        <item quantity="one">%d case</item>
+        <item quantity="other">%d cases</item>
+    </plurals>
+    <string name="a11y_open_case_details">Open case details</string>
+    <string name="a11y_last_hearing_date">Last hearing date: %1$s</string>
+    <string name="a11y_next_hearing_date">Next hearing date: %1$s</string>
+    <string name="cnr_label_value">CNR: %1$s</string>
+
+    <!-- Case form screen -->
+    <string name="title_add_case">Add case</string>
+    <string name="title_edit_case">Edit case</string>
+    <string name="error_case_not_found">Case not found.</string>
+    <string name="error_load_case_details">Unable to load case details.</string>
+    <string name="error_save_case">Could not save the case. Please try again.</string>
+    <string name="field_case_title_label">Case title *</string>
+    <string name="field_case_title_placeholder">e.g. Sharma vs. Verma</string>
+    <string name="error_case_title_required">Case title is required.</string>
+    <string name="field_case_number_label">Case number *</string>
+    <string name="field_case_number_placeholder">e.g. CS/218/2026</string>
+    <string name="error_case_number_required">Case number is required.</string>
+    <string name="field_cnr_label">CNR number (optional)</string>
+    <string name="field_cnr_placeholder">e.g. DLST010012342026</string>
+    <string name="field_court_label">Court *</string>
+    <string name="field_court_placeholder">e.g. District Court, Saket</string>
+    <string name="error_court_required">Court name is required.</string>
+    <string name="field_client_name_label">Client name *</string>
+    <string name="field_client_name_placeholder">e.g. Rajesh Sharma</string>
+    <string name="error_client_name_required">Client name is required.</string>
+    <string name="field_phone_label">Client phone (optional)</string>
+    <string name="field_phone_placeholder">e.g. 9810012345 or +91 98100 12345</string>
+    <string name="error_phone_invalid">Enter a valid phone number (e.g. 9810012345 or +91 98100 12345).</string>
+    <string name="field_next_hearing_date_required">Next hearing date *</string>
+    <string name="field_last_hearing_date_required">Last hearing date *</string>
+    <string name="a11y_choose_next_hearing_date">Choose next hearing date</string>
+    <string name="field_notes_label">Notes (optional)</string>
+    <string name="field_notes_placeholder">e.g. Bring certified copy of sale deed</string>
+    <string name="action_save_case">Save case</string>
+    <string name="action_update_case">Update case</string>
+
+    <!-- Case detail screen -->
+    <string name="title_case_details">Case details</string>
+    <string name="status_closed">Closed</string>
+    <string name="label_last_hearing_date">Last hearing date</string>
+    <string name="label_next_hearing_date">Next hearing date</string>
+    <string name="label_case_number">Case number</string>
+    <string name="label_cnr_number">CNR number</string>
+    <string name="label_court">Court</string>
+    <string name="label_client_name">Client name</string>
+    <string name="label_client_phone">Client phone</string>
+    <string name="label_notes">Notes</string>
+    <string name="action_record_hearing">Record hearing</string>
+    <string name="action_message_client">Message client</string>
+    <string name="hint_add_phone_for_whatsapp">Add a client phone number in Edit to prepare a WhatsApp draft.</string>
+    <string name="action_mark_closed">Mark as closed</string>
+    <string name="action_reopen_case">Reopen case</string>
+    <string name="action_edit">Edit</string>
+    <string name="action_delete">Delete</string>
+    <string name="heading_hearing_history">Hearing history</string>
+    <string name="empty_hearing_history">No past hearings recorded yet.</string>
+    <string name="hearing_next_date_prefix">Next: %1$s</string>
+    <string name="default_closed_hearing_summary">Case marked closed</string>
+    <string name="dialog_delete_case_title">Delete case?</string>
+    <string name="dialog_delete_case_message">This will permanently remove \"%1$s\" (%2$s) and its hearing history from this device.</string>
+    <string name="dialog_close_case_title">Mark case as closed?</string>
+    <string name="dialog_close_case_message">\"%1$s\" will move to Closed while keeping its hearing history.</string>
+    <string name="field_final_note_label">Final note (optional)</string>
+    <string name="field_final_note_placeholder">e.g. Disposed / Decree passed</string>
+    <string name="action_close_case">Close case</string>
+    <string name="dialog_reopen_case_title">Reopen case?</string>
+    <string name="dialog_reopen_case_message">This will move the case back to active hearings with tomorrow\'s date, which you can edit anytime.</string>
+    <string name="action_reopen">Reopen</string>
+    <string name="dialog_whatsapp_missing_title">WhatsApp not installed</string>
+    <string name="dialog_whatsapp_missing_message">WhatsApp was not found on this device. You can copy the draft message and send it from another app.</string>
+    <string name="action_copy_draft">Copy draft</string>
+    <string name="clipboard_label_draft">CaseDiary draft</string>
+    <string name="feedback_draft_copied">Draft copied to clipboard.</string>
+    <string name="error_client_phone_invalid">Client phone number is missing or invalid. Update it in Edit.</string>
+    <string name="feedback_hearing_saved">Hearing update saved.</string>
+    <string name="feedback_case_closed">Case marked closed.</string>
+    <string name="feedback_case_reopened">Case reopened for tomorrow.</string>
+    <string name="error_load_hearing_history">Unable to load hearing history.</string>
+    <string name="error_case_already_closed">Case is already closed or unavailable.</string>
+    <string name="error_close_case">Could not close the case. Please try again.</string>
+    <string name="error_case_already_open">Case is already open or unavailable.</string>
+    <string name="error_reopen_case">Could not reopen the case. Please try again.</string>
+    <string name="error_case_already_removed">Case was already removed.</string>
+    <string name="error_delete_case">Could not delete the case. Please try again.</string>
+
+    <!-- Record hearing screen -->
+    <string name="title_record_hearing">Record hearing</string>
+    <string name="message_closed_case_no_new_hearings">This case is closed. Reopen it to record new hearings.</string>
+    <string name="hearing_moving_to_history">Hearing date moving to history: %1$s</string>
+    <string name="field_what_happened_label">What happened *</string>
+    <string name="field_what_happened_placeholder">e.g. Arguments partly heard; listed for cross-examination</string>
+    <string name="error_hearing_summary_required">Please record what happened at this hearing.</string>
+    <string name="error_case_update_unavailable">Case could not be updated. It may have been closed or deleted.</string>
+    <string name="error_save_hearing">Could not save hearing update. Please try again.</string>
+    <string name="action_save_hearing">Save hearing</string>
+
+    <!-- Settings screen -->
+    <string name="title_settings">Settings</string>
+    <string name="heading_language">Language</string>
+    <string name="subtitle_choose_language">Choose the language shown across menus, dates, reminders, and drafts.</string>
+    <string name="language_english">English</string>
+    <string name="language_hindi">Hindi</string>
+    <string name="heading_reminders">Reminders</string>
+    <string name="reminder_daily_title">Daily reminder for tomorrow\'s hearings</string>
+    <string name="reminder_subtitle_on">On: notifies at 7:00 PM when you have hearings tomorrow.</string>
+    <string name="reminder_subtitle_off">Off: turn on to get a 7:00 PM reminder before hearing days.</string>
+    <string name="reminder_subtitle_paused">Paused: notifications are turned off in system settings.</string>
+    <string name="notice_permission_refused">Notification permission was refused, so daily reminders stay off. You can allow notifications anytime in system settings.</string>
+    <string name="notice_notifications_blocked">Notifications are turned off for CaseDiary in system settings. Enable them to receive reminders.</string>
+    <string name="action_open_notification_settings">Open notification settings</string>
+    <string name="heading_data_privacy">Data and privacy</string>
+    <string name="privacy_offline_summary">All case records and hearing history stay on this device only. Android cloud backup, device transfer, and internet access are turned off.</string>
+    <string name="action_delete_all_data">Delete all data</string>
+    <string name="dialog_delete_all_title">Delete all data?</string>
+    <string name="dialog_delete_all_message">This will permanently delete every saved case and hearing history record from this device. This cannot be undone.</string>
+    <string name="action_delete_all_confirm">Delete all</string>
+    <string name="feedback_reminder_on">Daily reminder turned on for 7:00 PM.</string>
+    <string name="feedback_reminder_off">Daily reminder turned off.</string>
+    <string name="feedback_all_data_deleted">All data deleted.</string>
+    <string name="error_delete_all_data">Could not delete all data. Please try again.</string>
+
+    <!-- Notifications & WhatsApp drafts -->
+    <string name="notification_channel_name">Tomorrow\'s hearings</string>
+    <string name="notification_channel_description">Daily evening reminder for hearings scheduled tomorrow.</string>
+    <plurals name="notification_hearings_title">
+        <item quantity="one">%1$d hearing tomorrow (%2$s)</item>
+        <item quantity="other">%1$d hearings tomorrow (%2$s)</item>
+    </plurals>
+    <string name="notification_hearing_line">%1$s - %2$s</string>
+    <plurals name="notification_hearings_summary_multi">
+        <item quantity="one">%1$s and %2$d more listed</item>
+        <item quantity="other">%1$s and %2$d more listed</item>
+    </plurals>
+    <plurals name="notification_overflow_summary">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string name="notification_public_title">Tomorrow\'s hearing reminder</string>
+    <plurals name="notification_public_body">
+        <item quantity="one">%1$d hearing on %2$s. Open CaseDiary to review.</item>
+        <item quantity="other">%1$d hearings on %2$s. Open CaseDiary to review.</item>
+    </plurals>
+    <string name="whatsapp_draft_active">Hello %1$s, reminder for your hearing in %2$s (%3$s) before %4$s on %5$s.</string>
+    <string name="whatsapp_draft_closed">Hello %1$s, update regarding your case %2$s (%3$s) before %4$s.</string>
 </resources>

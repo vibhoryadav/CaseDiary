@@ -16,8 +16,10 @@ import androidx.core.content.ContextCompat
 import com.casediary.app.MainActivity
 import com.casediary.app.R
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.localization.LocaleContextHelper
 import com.casediary.app.util.DateFormatters
 import java.time.LocalDate
+import java.util.Locale
 
 data class ReminderNotificationContent(
     val title: String,
@@ -28,47 +30,133 @@ data class ReminderNotificationContent(
     val publicText: String,
 )
 
+data class ReminderFormatStrings(
+    val titleOne: String,
+    val titleMany: String,
+    val singleLineTemplate: String,
+    val multiSummaryTemplate: String,
+    val overflowTemplate: String,
+    val publicTitle: String,
+    val publicBodyOne: String,
+    val publicBodyMany: String,
+) {
+    companion object {
+        fun englishDefaults(): ReminderFormatStrings = ReminderFormatStrings(
+            titleOne = "%1\$d hearing tomorrow (%2\$s)",
+            titleMany = "%1\$d hearings tomorrow (%2\$s)",
+            singleLineTemplate = "%1\$s - %2\$s",
+            multiSummaryTemplate = "%1\$s and %2\$d more listed",
+            overflowTemplate = "+%1\$d more",
+            publicTitle = "Tomorrow's hearing reminder",
+            publicBodyOne = "%1\$d hearing on %2\$s. Open CaseDiary to review.",
+            publicBodyMany = "%1\$d hearings on %2\$s. Open CaseDiary to review.",
+        )
+    }
+}
+
 object ReminderSummaryFormatter {
 
     private const val MAX_INBOX_LINES = 5
 
     /**
-     * Formats notification summary without sensitive client notes or phone numbers.
-     * Returns null when there are no active cases on [tomorrowDate].
+     * Pure JVM formatter used in unit tests and reused by context formatting.
      */
     fun format(
         tomorrowCases: List<LegalCase>,
         tomorrowDate: LocalDate,
+        strings: ReminderFormatStrings = ReminderFormatStrings.englishDefaults(),
+        locale: Locale = Locale.ENGLISH,
     ): ReminderNotificationContent? {
         if (tomorrowCases.isEmpty()) return null
 
-        val dateText = DateFormatters.formatDisplayDate(tomorrowDate)
+        val dateText = DateFormatters.formatDisplayDate(tomorrowDate, locale)
         val count = tomorrowCases.size
-        val title = if (count == 1) {
-            "1 hearing tomorrow ($dateText)"
-        } else {
-            "$count hearings tomorrow ($dateText)"
-        }
-
+        val title = String.format(
+            locale,
+            if (count == 1) strings.titleOne else strings.titleMany,
+            count,
+            dateText,
+        )
         val first = tomorrowCases.first()
         val contentText = if (count == 1) {
-            "${first.title} - ${first.court}"
+            String.format(locale, strings.singleLineTemplate, first.title, first.court)
         } else {
-            "${first.title} and ${count - 1} more listed"
+            String.format(locale, strings.multiSummaryTemplate, first.title, count - 1)
         }
-
         val expandedLines = tomorrowCases
             .take(MAX_INBOX_LINES)
-            .map { "${it.title} - ${it.court}" }
+            .map { String.format(locale, strings.singleLineTemplate, it.title, it.court) }
         val overflowCount = maxOf(0, count - MAX_INBOX_LINES)
+        val publicText = String.format(
+            locale,
+            if (count == 1) strings.publicBodyOne else strings.publicBodyMany,
+            count,
+            dateText,
+        )
 
         return ReminderNotificationContent(
             title = title,
             contentText = contentText,
             expandedLines = expandedLines,
             overflowCount = overflowCount,
-            publicTitle = "Tomorrow's hearing reminder",
-            publicText = "$count ${if (count == 1) "hearing" else "hearings"} on $dateText. Open CaseDiary to review.",
+            publicTitle = strings.publicTitle,
+            publicText = publicText,
+        )
+    }
+
+    /**
+     * Formats notification summary using Android [context] locale and plural resources,
+     * excluding sensitive client notes and phone numbers.
+     */
+    fun format(
+        context: Context,
+        tomorrowCases: List<LegalCase>,
+        tomorrowDate: LocalDate,
+    ): ReminderNotificationContent? {
+        if (tomorrowCases.isEmpty()) return null
+
+        val res = context.resources
+        val locale = LocaleContextHelper.resolveDisplayLocale(res.configuration.locales)
+        val dateText = DateFormatters.formatDisplayDate(tomorrowDate, locale)
+        val count = tomorrowCases.size
+
+        val title = res.getQuantityString(
+            R.plurals.notification_hearings_title,
+            count,
+            count,
+            dateText,
+        )
+        val first = tomorrowCases.first()
+        val contentText = if (count == 1) {
+            context.getString(R.string.notification_hearing_line, first.title, first.court)
+        } else {
+            val moreCount = count - 1
+            res.getQuantityString(
+                R.plurals.notification_hearings_summary_multi,
+                moreCount,
+                first.title,
+                moreCount,
+            )
+        }
+        val expandedLines = tomorrowCases
+            .take(MAX_INBOX_LINES)
+            .map { context.getString(R.string.notification_hearing_line, it.title, it.court) }
+        val overflowCount = maxOf(0, count - MAX_INBOX_LINES)
+        val publicTitle = context.getString(R.string.notification_public_title)
+        val publicText = res.getQuantityString(
+            R.plurals.notification_public_body,
+            count,
+            count,
+            dateText,
+        )
+
+        return ReminderNotificationContent(
+            title = title,
+            contentText = contentText,
+            expandedLines = expandedLines,
+            overflowCount = overflowCount,
+            publicTitle = publicTitle,
+            publicText = publicText,
         )
     }
 }
@@ -100,17 +188,21 @@ object ReminderNotifier {
 
     fun ensureChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
-        val existing = manager.getNotificationChannel(CHANNEL_ID)
-        if (existing != null) return
-
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Tomorrow's hearings",
+            context.getString(R.string.notification_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "Daily evening reminder for hearings scheduled tomorrow."
+            description = context.getString(R.string.notification_channel_description)
         }
         manager.createNotificationChannel(channel)
+    }
+
+    fun updateChannelLocaleIfExists(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return
+        if (manager.getNotificationChannel(CHANNEL_ID) != null) {
+            ensureChannel(context)
+        }
     }
 
     internal fun buildNotification(
@@ -141,7 +233,13 @@ object ReminderNotifier {
             .setBigContentTitle(content.title)
         content.expandedLines.forEach { line -> inboxStyle.addLine(line) }
         if (content.overflowCount > 0) {
-            inboxStyle.setSummaryText("+${content.overflowCount} more")
+            inboxStyle.setSummaryText(
+                context.resources.getQuantityString(
+                    R.plurals.notification_overflow_summary,
+                    content.overflowCount,
+                    content.overflowCount,
+                ),
+            )
         }
 
         return NotificationCompat.Builder(appContext, CHANNEL_ID)
@@ -164,19 +262,18 @@ object ReminderNotifier {
         tomorrowCases: List<LegalCase>,
         tomorrowDate: LocalDate,
     ): Boolean {
-        val appContext = context.applicationContext
-        val content = ReminderSummaryFormatter.format(tomorrowCases, tomorrowDate)
+        val content = ReminderSummaryFormatter.format(context, tomorrowCases, tomorrowDate)
         if (content == null) {
-            cancelNotification(appContext)
+            cancelNotification(context)
             return false
         }
-        if (!canPostNotifications(appContext)) return false
+        if (!canPostNotifications(context)) return false
 
-        ensureChannel(appContext)
-        val notification = buildNotification(appContext, content)
+        ensureChannel(context)
+        val notification = buildNotification(context, content)
 
         return try {
-            NotificationManagerCompat.from(appContext).notify(NOTIFICATION_ID, notification)
+            NotificationManagerCompat.from(context.applicationContext).notify(NOTIFICATION_ID, notification)
             true
         } catch (_: SecurityException) {
             false

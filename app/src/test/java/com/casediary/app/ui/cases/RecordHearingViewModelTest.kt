@@ -64,7 +64,7 @@ class RecordHearingViewModelTest {
         // Blank summary fails validation
         viewModel.saveHearing()
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.summaryError)
+        assertNotNull(viewModel.uiState.value.summaryErrorRes)
         assertFalse(viewModel.uiState.value.isSaved)
 
         // Verify length cap
@@ -115,7 +115,7 @@ class RecordHearingViewModelTest {
         viewModel.saveHearing()
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.isSaved)
-        assertNotNull(viewModel.uiState.value.saveError)
+        assertNotNull(viewModel.uiState.value.saveErrorRes)
 
         // Underlying case deleted before save -> recordHearingUpdate returns false
         dao.failOnSave = false
@@ -123,7 +123,7 @@ class RecordHearingViewModelTest {
         viewModel.saveHearing()
         advanceUntilIdle()
         assertFalse(viewModel.uiState.value.isSaved)
-        assertNotNull(viewModel.uiState.value.saveError)
+        assertNotNull(viewModel.uiState.value.saveErrorRes)
     }
 
     @Test
@@ -170,12 +170,12 @@ class RecordHearingViewModelTest {
 
         val viewModel = RecordHearingViewModel(caseId, repository, SavedStateHandle(), fixedClock)
         advanceUntilIdle()
-        assertNotNull(viewModel.uiState.value.loadError)
+        assertNotNull(viewModel.uiState.value.loadErrorRes)
 
         dao.failOnRead = false
         viewModel.retryLoad()
         advanceUntilIdle()
-        assertNull(viewModel.uiState.value.loadError)
+        assertNull(viewModel.uiState.value.loadErrorRes)
         assertEquals("State vs. Kumar", viewModel.uiState.value.caseTitle)
     }
 }

@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,6 +33,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -50,14 +53,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.casediary.app.R
+import com.casediary.app.localization.AppLanguage
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,8 +91,8 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(viewModel) {
-        viewModel.feedbackEvents.collect { message ->
-            snackbarHostState.showSnackbar(message)
+        viewModel.feedbackEvents.collect { messageRes ->
+            snackbarHostState.showSnackbar(context.getString(messageRes))
         }
     }
 
@@ -93,12 +101,12 @@ fun SettingsScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
-                title = { Text(text = "Settings") },
+                title = { Text(text = stringResource(R.string.title_settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.action_back),
                         )
                     }
                 },
@@ -115,15 +123,49 @@ fun SettingsScreen(
         ) {
             OutlinedCard(modifier = Modifier.fillMaxWidth()) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .selectableGroup(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Reminders",
+                        text = stringResource(R.string.heading_language),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { heading() },
                     )
+                    Text(
+                        text = stringResource(R.string.subtitle_choose_language),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    LanguageOptionRow(
+                        label = stringResource(R.string.language_english),
+                        selected = uiState.currentLanguage == AppLanguage.ENGLISH,
+                        onSelect = { viewModel.onLanguageSelected(AppLanguage.ENGLISH) },
+                        testTag = "language_option_english",
+                    )
+                    LanguageOptionRow(
+                        label = stringResource(R.string.language_hindi),
+                        selected = uiState.currentLanguage == AppLanguage.HINDI,
+                        onSelect = { viewModel.onLanguageSelected(AppLanguage.HINDI) },
+                        testTag = "language_option_hindi",
+                    )
+                }
+            }
+
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.heading_reminders),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    val switchLabel = stringResource(R.string.reminder_daily_title)
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -134,22 +176,24 @@ fun SettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
                             Text(
-                                text = "Daily reminder for tomorrow's hearings",
+                                text = switchLabel,
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Text(
-                                text = when {
-                                    uiState.isDailyReminderEnabled && uiState.notificationsBlockedInSystemSettings -> {
-                                        "Paused: notifications are turned off in system settings."
-                                    }
-                                    uiState.isDailyReminderEnabled -> {
-                                        "On: notifies at 7:00 PM when you have hearings tomorrow."
-                                    }
-                                    else -> {
-                                        "Off: turn on to get a 7:00 PM reminder before hearing days."
-                                    }
-                                },
+                                text = stringResource(
+                                    when {
+                                        uiState.isDailyReminderEnabled && uiState.notificationsBlockedInSystemSettings -> {
+                                            R.string.reminder_subtitle_paused
+                                        }
+                                        uiState.isDailyReminderEnabled -> {
+                                            R.string.reminder_subtitle_on
+                                        }
+                                        else -> {
+                                            R.string.reminder_subtitle_off
+                                        }
+                                    },
+                                ),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -182,7 +226,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier
                                 .semantics {
-                                    contentDescription = "Daily reminder for tomorrow's hearings"
+                                    contentDescription = switchLabel
                                 }
                                 .testTag("daily_reminder_switch"),
                         )
@@ -201,11 +245,13 @@ fun SettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    text = if (uiState.permissionDeniedFeedback) {
-                                        "Notification permission was refused, so daily reminders stay off. You can allow notifications anytime in system settings."
-                                    } else {
-                                        "Notifications are turned off for CaseDiary in system settings. Enable them to receive reminders."
-                                    },
+                                    text = stringResource(
+                                        if (uiState.permissionDeniedFeedback) {
+                                            R.string.notice_permission_refused
+                                        } else {
+                                            R.string.notice_notifications_blocked
+                                        },
+                                    ),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -215,7 +261,10 @@ fun SettingsScreen(
                                         .heightIn(min = 48.dp)
                                         .testTag("open_notification_settings_button"),
                                 ) {
-                                    Text(text = "Open notification settings")
+                                    Text(
+                                        text = stringResource(R.string.action_open_notification_settings),
+                                        textAlign = TextAlign.Center,
+                                    )
                                 }
                             }
                         }
@@ -229,13 +278,13 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        text = "Data and privacy",
+                        text = stringResource(R.string.heading_data_privacy),
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.semantics { heading() },
                     )
                     Text(
-                        text = "All case records and hearing history stay on this device only. Android cloud backup, device transfer, and internet access are turned off.",
+                        text = stringResource(R.string.privacy_offline_summary),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -252,12 +301,15 @@ fun SettingsScreen(
                             .heightIn(min = 48.dp)
                             .testTag("delete_all_data_button"),
                     ) {
-                        Text(text = "Delete all data")
+                        Text(
+                            text = stringResource(R.string.action_delete_all_data),
+                            textAlign = TextAlign.Center,
+                        )
                     }
                 }
             }
 
-            if (uiState.errorMessage != null) {
+            if (uiState.errorMessageRes != null) {
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
                     shape = MaterialTheme.shapes.small,
@@ -271,13 +323,13 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = uiState.errorMessage.orEmpty(),
+                            text = stringResource(uiState.errorMessageRes!!),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = viewModel::clearError) {
-                            Text(text = "Dismiss")
+                            Text(text = stringResource(R.string.action_dismiss))
                         }
                     }
                 }
@@ -288,10 +340,10 @@ fun SettingsScreen(
     if (showDeleteAllDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteAllDialog = false },
-            title = { Text(text = "Delete all data?") },
+            title = { Text(text = stringResource(R.string.dialog_delete_all_title)) },
             text = {
                 Text(
-                    text = "This will permanently delete every saved case and hearing history record from this device. This cannot be undone.",
+                    text = stringResource(R.string.dialog_delete_all_message),
                 )
             },
             confirmButton = {
@@ -303,7 +355,7 @@ fun SettingsScreen(
                     modifier = Modifier.testTag("confirm_delete_all_button"),
                 ) {
                     Text(
-                        text = "Delete all",
+                        text = stringResource(R.string.action_delete_all_confirm),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -313,9 +365,42 @@ fun SettingsScreen(
                     onClick = { showDeleteAllDialog = false },
                     modifier = Modifier.testTag("cancel_delete_all_button"),
                 ) {
-                    Text(text = "Cancel")
+                    Text(text = stringResource(R.string.action_cancel))
                 }
             },
+        )
+    }
+}
+
+@Composable
+private fun LanguageOptionRow(
+    label: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .selectable(
+                selected = selected,
+                role = Role.RadioButton,
+                onClick = onSelect,
+            )
+            .padding(horizontal = 4.dp, vertical = 4.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        RadioButton(
+            selected = selected,
+            onClick = null,
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
         )
     }
 }

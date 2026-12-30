@@ -1,9 +1,13 @@
 package com.casediary.app.ui.settings
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.casediary.app.R
 import com.casediary.app.data.repository.CaseRepository
+import com.casediary.app.localization.AppLanguage
+import com.casediary.app.localization.AppLanguageController
 import com.casediary.app.reminders.ReminderPreferences
 import com.casediary.app.reminders.ReminderScheduler
 import kotlinx.coroutines.CancellationException
@@ -17,22 +21,25 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class SettingsUiState(
+    val currentLanguage: AppLanguage = AppLanguage.ENGLISH,
     val isDailyReminderEnabled: Boolean = false,
     val permissionDeniedFeedback: Boolean = false,
     val notificationsBlockedInSystemSettings: Boolean = false,
     val isDeletingAll: Boolean = false,
-    val errorMessage: String? = null,
+    @StringRes val errorMessageRes: Int? = null,
 )
 
 class SettingsViewModel(
     private val caseRepository: CaseRepository,
     private val reminderPreferences: ReminderPreferences,
     private val reminderScheduler: ReminderScheduler,
+    private val languageController: AppLanguageController,
     private val areNotificationsAllowed: () -> Boolean,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(
         SettingsUiState(
+            currentLanguage = languageController.currentLanguage(),
             isDailyReminderEnabled = reminderPreferences.isDailyReminderEnabled(),
             notificationsBlockedInSystemSettings =
                 reminderPreferences.isDailyReminderEnabled() && !areNotificationsAllowed(),
@@ -40,14 +47,16 @@ class SettingsViewModel(
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
-    private val _feedbackEvents = Channel<String>(Channel.BUFFERED)
-    val feedbackEvents: Flow<String> = _feedbackEvents.receiveAsFlow()
+    private val _feedbackEvents = Channel<Int>(Channel.BUFFERED)
+    val feedbackEvents: Flow<Int> = _feedbackEvents.receiveAsFlow()
 
     fun refreshReminderState() {
+        val language = languageController.currentLanguage()
         val enabled = reminderPreferences.isDailyReminderEnabled()
         val allowed = areNotificationsAllowed()
         _uiState.update { current ->
             current.copy(
+                currentLanguage = language,
                 isDailyReminderEnabled = enabled,
                 notificationsBlockedInSystemSettings = enabled && !allowed,
                 permissionDeniedFeedback = if (allowed) false else current.permissionDeniedFeedback,
@@ -56,6 +65,12 @@ class SettingsViewModel(
         if (enabled && allowed) {
             reminderScheduler.ensureDailyReminderScheduled()
         }
+    }
+
+    fun onLanguageSelected(language: AppLanguage) {
+        if (_uiState.value.currentLanguage == language) return
+        _uiState.update { it.copy(currentLanguage = language) }
+        languageController.setLanguage(language)
     }
 
     fun onReminderToggleChanged(
@@ -72,7 +87,7 @@ class SettingsViewModel(
                     notificationsBlockedInSystemSettings = false,
                 )
             }
-            _feedbackEvents.trySend("Daily reminder turned off.")
+            _feedbackEvents.trySend(R.string.feedback_reminder_off)
             return
         }
 
@@ -123,17 +138,17 @@ class SettingsViewModel(
                 notificationsBlockedInSystemSettings = false,
             )
         }
-        _feedbackEvents.trySend("Daily reminder turned on for 7:00 PM.")
+        _feedbackEvents.trySend(R.string.feedback_reminder_on)
     }
 
     fun deleteAllData() {
         if (_uiState.value.isDeletingAll) return
-        _uiState.update { it.copy(isDeletingAll = true, errorMessage = null) }
+        _uiState.update { it.copy(isDeletingAll = true, errorMessageRes = null) }
         viewModelScope.launch {
             try {
                 caseRepository.deleteAllData()
                 reminderScheduler.cancelDailyReminder()
-                reminderPreferences.clearAll()
+                reminderPreferences.clearReminderState()
                 _uiState.update {
                     it.copy(
                         isDeletingAll = false,
@@ -142,14 +157,14 @@ class SettingsViewModel(
                         notificationsBlockedInSystemSettings = false,
                     )
                 }
-                _feedbackEvents.trySend("All data deleted.")
+                _feedbackEvents.trySend(R.string.feedback_all_data_deleted)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
                 _uiState.update {
                     it.copy(
                         isDeletingAll = false,
-                        errorMessage = "Could not delete all data. Please try again.",
+                        errorMessageRes = R.string.error_delete_all_data,
                     )
                 }
             }
@@ -157,7 +172,7 @@ class SettingsViewModel(
     }
 
     fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update { it.copy(errorMessageRes = null) }
     }
 
     companion object {
@@ -165,6 +180,7 @@ class SettingsViewModel(
             caseRepository: CaseRepository,
             reminderPreferences: ReminderPreferences,
             reminderScheduler: ReminderScheduler,
+            languageController: AppLanguageController,
             areNotificationsAllowed: () -> Boolean,
         ): ViewModelProvider.Factory =
             object : ViewModelProvider.Factory {
@@ -174,6 +190,7 @@ class SettingsViewModel(
                         caseRepository = caseRepository,
                         reminderPreferences = reminderPreferences,
                         reminderScheduler = reminderScheduler,
+                        languageController = languageController,
                         areNotificationsAllowed = areNotificationsAllowed,
                     ) as T
                 }

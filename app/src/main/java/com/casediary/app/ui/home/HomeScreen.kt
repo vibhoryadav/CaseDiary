@@ -51,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -63,9 +65,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.casediary.app.R
 import com.casediary.app.domain.model.CaseScheduleGroup
 import com.casediary.app.domain.model.LegalCase
-import com.casediary.app.util.DateFormatters
+import com.casediary.app.ui.common.displayDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -124,7 +127,7 @@ fun HomeScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "CaseDiary",
+                        text = stringResource(R.string.app_name),
                         modifier = Modifier.semantics { heading() },
                     )
                 },
@@ -135,7 +138,7 @@ fun HomeScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "Settings",
+                            contentDescription = stringResource(R.string.action_settings),
                         )
                     }
                 },
@@ -146,7 +149,7 @@ fun HomeScreen(
             )
         },
         floatingActionButton = {
-            if (!uiState.isLoading && uiState.errorMessage == null) {
+            if (!uiState.isLoading && uiState.errorMessageRes == null) {
                 FloatingActionButton(
                     onClick = onAddCaseClick,
                     modifier = Modifier.testTag("add_case_fab"),
@@ -160,7 +163,7 @@ fun HomeScreen(
                             contentDescription = null,
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Add case")
+                        Text(text = stringResource(R.string.action_add_case))
                     }
                 }
             }
@@ -172,12 +175,12 @@ fun HomeScreen(
                 .padding(innerPadding)
                 .imePadding(),
         ) {
-            if (!uiState.isLoading && uiState.errorMessage == null && uiState.totalCaseCount > 0) {
+            if (!uiState.isLoading && uiState.errorMessageRes == null && uiState.totalCaseCount > 0) {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = viewModel::onSearchQueryChange,
-                    label = { Text(text = "Search cases") },
-                    placeholder = { Text(text = "Title, client, or case no.") },
+                    label = { Text(text = stringResource(R.string.search_cases_label)) },
+                    placeholder = { Text(text = stringResource(R.string.search_cases_placeholder)) },
                     leadingIcon = {
                         Icon(
                             imageVector = Icons.Default.Search,
@@ -192,7 +195,7 @@ fun HomeScreen(
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.Clear,
-                                    contentDescription = "Clear search",
+                                    contentDescription = stringResource(R.string.action_clear_search),
                                 )
                             }
                         }
@@ -214,7 +217,7 @@ fun HomeScreen(
                         )
                     }
 
-                    uiState.errorMessage != null -> {
+                    uiState.errorMessageRes != null -> {
                         Column(
                             modifier = Modifier
                                 .align(Alignment.Center)
@@ -222,7 +225,7 @@ fun HomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             Text(
-                                text = uiState.errorMessage.orEmpty(),
+                                text = stringResource(uiState.errorMessageRes!!),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.error,
                                 textAlign = TextAlign.Center,
@@ -234,15 +237,15 @@ fun HomeScreen(
                                     .heightIn(min = 48.dp)
                                     .testTag("home_retry_button"),
                             ) {
-                                Text(text = "Retry")
+                                Text(text = stringResource(R.string.action_retry))
                             }
                         }
                     }
 
                     uiState.totalCaseCount == 0 -> {
                         EmptyHomeState(
-                            title = "No cases saved yet",
-                            subtitle = "Tap Add case below to record your first hearing date offline.",
+                            title = stringResource(R.string.empty_home_title),
+                            subtitle = stringResource(R.string.empty_home_subtitle),
                             modifier = Modifier.align(Alignment.Center),
                         )
                     }
@@ -255,8 +258,8 @@ fun HomeScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                         ) {
                             EmptyHomeState(
-                                title = "No matching cases",
-                                subtitle = "Try a different case title, client name, or case number.",
+                                title = stringResource(R.string.empty_search_title),
+                                subtitle = stringResource(R.string.empty_search_subtitle),
                             )
                             if (searchQuery.isNotEmpty()) {
                                 Spacer(modifier = Modifier.height(12.dp))
@@ -264,7 +267,7 @@ fun HomeScreen(
                                     onClick = viewModel::clearSearchQuery,
                                     modifier = Modifier.heightIn(min = 48.dp),
                                 ) {
-                                    Text(text = "Clear search")
+                                    Text(text = stringResource(R.string.action_clear_search))
                                 }
                             }
                         }
@@ -273,6 +276,27 @@ fun HomeScreen(
                     else -> {
                         val groups = uiState.groupedCases
                         val colors = MaterialTheme.colorScheme
+                        val overdueTitle = stringResource(R.string.section_overdue)
+                        val todayTitle = stringResource(R.string.section_today)
+                        val tomorrowTitle = stringResource(R.string.section_tomorrow)
+                        val upcomingTitle = stringResource(R.string.section_upcoming)
+                        val closedTitle = stringResource(R.string.section_closed)
+                        val overdueCountDesc = if (groups.overdue.isNotEmpty()) {
+                            pluralStringResource(R.plurals.case_count, groups.overdue.size, groups.overdue.size)
+                        } else ""
+                        val todayCountDesc = if (groups.today.isNotEmpty()) {
+                            pluralStringResource(R.plurals.case_count, groups.today.size, groups.today.size)
+                        } else ""
+                        val tomorrowCountDesc = if (groups.tomorrow.isNotEmpty()) {
+                            pluralStringResource(R.plurals.case_count, groups.tomorrow.size, groups.tomorrow.size)
+                        } else ""
+                        val upcomingCountDesc = if (groups.upcoming.isNotEmpty()) {
+                            pluralStringResource(R.plurals.case_count, groups.upcoming.size, groups.upcoming.size)
+                        } else ""
+                        val closedCountDesc = if (groups.closed.isNotEmpty()) {
+                            pluralStringResource(R.plurals.case_count, groups.closed.size, groups.closed.size)
+                        } else ""
+
                         LazyColumn(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -286,7 +310,8 @@ fun HomeScreen(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             caseSection(
-                                title = "Overdue",
+                                title = overdueTitle,
+                                countDescription = overdueCountDesc,
                                 group = CaseScheduleGroup.OVERDUE,
                                 cases = groups.overdue,
                                 headerTag = "section_overdue",
@@ -296,7 +321,8 @@ fun HomeScreen(
                                 onCaseClick = onCaseClick,
                             )
                             caseSection(
-                                title = "Today",
+                                title = todayTitle,
+                                countDescription = todayCountDesc,
                                 group = CaseScheduleGroup.TODAY,
                                 cases = groups.today,
                                 headerTag = "section_today",
@@ -306,7 +332,8 @@ fun HomeScreen(
                                 onCaseClick = onCaseClick,
                             )
                             caseSection(
-                                title = "Tomorrow",
+                                title = tomorrowTitle,
+                                countDescription = tomorrowCountDesc,
                                 group = CaseScheduleGroup.TOMORROW,
                                 cases = groups.tomorrow,
                                 headerTag = "section_tomorrow",
@@ -316,7 +343,8 @@ fun HomeScreen(
                                 onCaseClick = onCaseClick,
                             )
                             caseSection(
-                                title = "Upcoming",
+                                title = upcomingTitle,
+                                countDescription = upcomingCountDesc,
                                 group = CaseScheduleGroup.UPCOMING,
                                 cases = groups.upcoming,
                                 headerTag = "section_upcoming",
@@ -326,7 +354,8 @@ fun HomeScreen(
                                 onCaseClick = onCaseClick,
                             )
                             caseSection(
-                                title = "Closed",
+                                title = closedTitle,
+                                countDescription = closedCountDesc,
                                 group = CaseScheduleGroup.CLOSED,
                                 cases = groups.closed,
                                 headerTag = "section_closed",
@@ -345,6 +374,7 @@ fun HomeScreen(
 
 private fun LazyListScope.caseSection(
     title: String,
+    countDescription: String,
     group: CaseScheduleGroup,
     cases: List<LegalCase>,
     headerTag: String,
@@ -354,8 +384,6 @@ private fun LazyListScope.caseSection(
     onCaseClick: (Long) -> Unit,
 ) {
     if (cases.isEmpty()) return
-
-    val countDescription = if (cases.size == 1) "1 case" else "${cases.size} cases"
 
     item(
         key = "header_${group.name}",
@@ -377,6 +405,7 @@ private fun LazyListScope.caseSection(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
                 color = titleColor,
+                modifier = Modifier.weight(1f),
             )
             Text(
                 text = cases.size.toString(),
@@ -436,13 +465,13 @@ private fun HomeCaseCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val formattedDate = DateFormatters.formatDisplayDate(legalCase.nextDate)
+    val formattedDate = displayDate(legalCase.nextDate)
 
     OutlinedCard(
         modifier = modifier
             .fillMaxWidth()
             .clickable(
-                onClickLabel = "Open case details",
+                onClickLabel = stringResource(R.string.a11y_open_case_details),
                 onClick = onClick,
             )
             .testTag("case_card_${legalCase.id}"),
@@ -471,6 +500,11 @@ private fun HomeCaseCard(
                     color = badgeContainerColor,
                     shape = MaterialTheme.shapes.small,
                 ) {
+                    val dateContentDesc = if (legalCase.isClosed) {
+                        stringResource(R.string.a11y_last_hearing_date, formattedDate)
+                    } else {
+                        stringResource(R.string.a11y_next_hearing_date, formattedDate)
+                    }
                     Text(
                         text = formattedDate,
                         style = MaterialTheme.typography.labelMedium,
@@ -478,11 +512,7 @@ private fun HomeCaseCard(
                         modifier = Modifier
                             .padding(horizontal = 8.dp, vertical = 4.dp)
                             .semantics {
-                                contentDescription = if (legalCase.isClosed) {
-                                    "Last hearing date: $formattedDate"
-                                } else {
-                                    "Next hearing date: $formattedDate"
-                                }
+                                contentDescription = dateContentDesc
                             },
                     )
                 }
@@ -506,7 +536,7 @@ private fun HomeCaseCard(
 
             if (!legalCase.cnr.isNullOrBlank()) {
                 Text(
-                    text = "CNR: ${legalCase.cnr}",
+                    text = stringResource(R.string.cnr_label_value, legalCase.cnr),
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

@@ -19,6 +19,7 @@ import com.casediary.app.di.AppContainer
 import com.casediary.app.ui.theme.CaseDiaryTheme
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,14 @@ import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class Phase1CasesUiTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun resetLocaleBeforeClass() {
+            resetAppLocaleToDefaultForTests(ApplicationProvider.getApplicationContext())
+        }
+    }
 
     @get:Rule
     val composeRule = createComposeRule()

@@ -1,11 +1,13 @@
 package com.casediary.app.ui.home
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.casediary.app.R
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.domain.model.CaseGrouping
 import com.casediary.app.domain.model.GroupedCases
@@ -29,7 +31,7 @@ data class HomeUiState(
     val groupedCases: GroupedCases = GroupedCases(),
     val totalCaseCount: Int = 0,
     val isLoading: Boolean = true,
-    val errorMessage: String? = null,
+    @StringRes val errorMessageRes: Int? = null,
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -67,7 +69,7 @@ class HomeViewModel(
                 groupedCases = GroupedCases(),
                 totalCaseCount = 0,
                 isLoading = false,
-                errorMessage = "Unable to load saved cases.",
+                errorMessageRes = R.string.error_load_cases,
             )
         } else {
             val allCases = casesResult.getOrDefault(emptyList())
@@ -87,7 +89,7 @@ class HomeViewModel(
                 ),
                 totalCaseCount = allCases.size,
                 isLoading = false,
-                errorMessage = null,
+                errorMessageRes = null,
             )
         }
     }.stateIn(

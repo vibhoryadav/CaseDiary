@@ -109,7 +109,7 @@ class HomeViewModelTest {
 
         val initial = viewModel.uiState.first { !it.isLoading }
         assertFalse(initial.isLoading)
-        assertNull(initial.errorMessage)
+        assertNull(initial.errorMessageRes)
         assertEquals(4, initial.totalCaseCount)
         assertEquals(listOf("Overdue Case"), initial.groupedCases.overdue.map { it.title })
         assertEquals(listOf("Today Case"), initial.groupedCases.today.map { it.title })
@@ -209,14 +209,14 @@ class HomeViewModelTest {
         }
 
         val errorState = viewModel.uiState.first { !it.isLoading }
-        assertNotNull(errorState.errorMessage)
+        assertNotNull(errorState.errorMessageRes)
         assertTrue(errorState.groupedCases.isEmpty)
 
         dao.failOnRead = false
         viewModel.retry()
         advanceUntilIdle()
 
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.errorMessageRes)
         assertEquals(0, viewModel.uiState.value.totalCaseCount)
     }
 }

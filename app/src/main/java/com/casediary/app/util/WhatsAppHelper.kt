@@ -4,7 +4,10 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.casediary.app.R
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.localization.LocaleContextHelper
+import java.util.Locale
 
 sealed interface WhatsAppLaunchResult {
     data object Launched : WhatsAppLaunchResult
@@ -16,17 +19,54 @@ object WhatsAppHelper {
 
     private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
 
+    private const val DEFAULT_ACTIVE_TEMPLATE =
+        "Hello %1\$s, reminder for your hearing in %2\$s (%3\$s) before %4\$s on %5\$s."
+    private const val DEFAULT_CLOSED_TEMPLATE =
+        "Hello %1\$s, update regarding your case %2\$s (%3\$s) before %4\$s."
+
     /**
-     * Builds a concise client message draft containing only scheduling fields,
-     * intentionally excluding advocate-only internal case notes.
+     * Pure JVM draft formatter excluding advocate-only internal case notes.
      */
-    fun buildHearingDraft(legalCase: LegalCase): String {
-        val dateText = DateFormatters.formatDisplayDate(legalCase.nextDate)
+    fun formatHearingDraft(
+        legalCase: LegalCase,
+        locale: Locale = Locale.ENGLISH,
+        activeTemplate: String = DEFAULT_ACTIVE_TEMPLATE,
+        closedTemplate: String = DEFAULT_CLOSED_TEMPLATE,
+    ): String {
+        val dateText = DateFormatters.formatDisplayDate(legalCase.nextDate, locale)
         return if (legalCase.isClosed) {
-            "Hello ${legalCase.clientName}, update regarding your case ${legalCase.title} (${legalCase.caseNumber}) before ${legalCase.court}."
+            String.format(
+                locale,
+                closedTemplate,
+                legalCase.clientName,
+                legalCase.title,
+                legalCase.caseNumber,
+                legalCase.court,
+            )
         } else {
-            "Hello ${legalCase.clientName}, reminder for your hearing in ${legalCase.title} (${legalCase.caseNumber}) before ${legalCase.court} on $dateText."
+            String.format(
+                locale,
+                activeTemplate,
+                legalCase.clientName,
+                legalCase.title,
+                legalCase.caseNumber,
+                legalCase.court,
+                dateText,
+            )
         }
+    }
+
+    /**
+     * Builds a localized client message draft from Android string resources.
+     */
+    fun buildHearingDraft(context: Context, legalCase: LegalCase): String {
+        val locale = LocaleContextHelper.resolveDisplayLocale(context.resources.configuration.locales)
+        return formatHearingDraft(
+            legalCase = legalCase,
+            locale = locale,
+            activeTemplate = context.getString(R.string.whatsapp_draft_active),
+            closedTemplate = context.getString(R.string.whatsapp_draft_closed),
+        )
     }
 
     /**
@@ -63,7 +103,7 @@ object WhatsAppHelper {
     fun openWhatsAppDraft(context: Context, legalCase: LegalCase): WhatsAppLaunchResult {
         val digits = extractDigitsForWhatsApp(legalCase.phone)
             ?: return WhatsAppLaunchResult.InvalidPhoneNumber
-        val draft = buildHearingDraft(legalCase)
+        val draft = buildHearingDraft(context, legalCase)
         val uri = buildWhatsAppUri(digits, draft)
 
         val packageManager = context.packageManager

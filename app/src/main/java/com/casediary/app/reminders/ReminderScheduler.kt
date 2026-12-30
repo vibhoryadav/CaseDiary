@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
+import com.casediary.app.localization.LocaleContextHelper
 import java.time.Clock
 import java.time.Duration
 import java.time.LocalTime
@@ -53,12 +54,17 @@ object ReminderScheduleCalculator {
 class WorkManagerReminderScheduler(
     context: Context,
     private val clock: Clock,
+    private val reminderPreferences: ReminderPreferences = SharedPreferencesReminderPreferences(context),
 ) : ReminderScheduler {
 
     private val appContext = context.applicationContext
 
+    private fun ensureLocalizedChannel() {
+        ReminderNotifier.ensureChannel(LocaleContextHelper.localizedContext(appContext, reminderPreferences))
+    }
+
     override fun scheduleDailyReminder() {
-        ReminderNotifier.ensureChannel(appContext)
+        ensureLocalizedChannel()
         enqueue(
             policy = ExistingWorkPolicy.REPLACE,
             initialDelayMillis = ReminderScheduleCalculator.computeInitialDelayMillis(
@@ -68,7 +74,7 @@ class WorkManagerReminderScheduler(
     }
 
     override fun scheduleNextDailyReminder() {
-        ReminderNotifier.ensureChannel(appContext)
+        ensureLocalizedChannel()
         enqueue(
             policy = ExistingWorkPolicy.APPEND_OR_REPLACE,
             initialDelayMillis = ReminderScheduleCalculator.computeNextDayReminderDelayMillis(
@@ -78,7 +84,7 @@ class WorkManagerReminderScheduler(
     }
 
     override fun ensureDailyReminderScheduled() {
-        ReminderNotifier.ensureChannel(appContext)
+        ensureLocalizedChannel()
         enqueue(
             policy = ExistingWorkPolicy.KEEP,
             initialDelayMillis = ReminderScheduleCalculator.computeInitialDelayMillis(

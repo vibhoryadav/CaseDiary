@@ -30,6 +30,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,6 +42,14 @@ import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class Phase4SafetyAndPrivacyTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun resetLocaleBeforeClass() {
+            resetAppLocaleToDefaultForTests(ApplicationProvider.getApplicationContext())
+        }
+    }
 
     @get:Rule
     val composeRule = createComposeRule()

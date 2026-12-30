@@ -1,8 +1,10 @@
 package com.casediary.app.ui.cases
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.casediary.app.R
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.domain.model.HearingRecord
 import com.casediary.app.domain.model.LegalCase
@@ -27,7 +29,7 @@ data class CaseDetailUiState(
     val isLoading: Boolean = true,
     val isBusy: Boolean = false,
     val isDeleted: Boolean = false,
-    val errorMessage: String? = null,
+    @StringRes val errorMessageRes: Int? = null,
 )
 
 class CaseDetailViewModel(
@@ -37,13 +39,13 @@ class CaseDetailViewModel(
 ) : ViewModel() {
 
     private val actionState = MutableStateFlow(ActionState())
-    private val _feedbackEvents = Channel<String>(Channel.BUFFERED)
-    val feedbackEvents: Flow<String> = _feedbackEvents.receiveAsFlow()
+    private val _feedbackEvents = Channel<Int>(Channel.BUFFERED)
+    val feedbackEvents: Flow<Int> = _feedbackEvents.receiveAsFlow()
 
     private data class ActionState(
         val isBusy: Boolean = false,
         val isDeleted: Boolean = false,
-        val errorMessage: String? = null,
+        @StringRes val errorMessageRes: Int? = null,
     )
 
     val uiState: StateFlow<CaseDetailUiState> = combine(
@@ -57,9 +59,9 @@ class CaseDetailViewModel(
     ) { caseResult, hearingsResult, action ->
         val loadedCase = caseResult.getOrNull()
         val loadedHearings = hearingsResult.getOrDefault(emptyList())
-        val loadError = when {
-            caseResult.isFailure -> "Unable to load case details."
-            hearingsResult.isFailure -> "Unable to load hearing history."
+        val loadErrorRes = when {
+            caseResult.isFailure -> R.string.error_load_case_details
+            hearingsResult.isFailure -> R.string.error_load_hearing_history
             else -> null
         }
         CaseDetailUiState(
@@ -68,7 +70,7 @@ class CaseDetailViewModel(
             isLoading = false,
             isBusy = action.isBusy,
             isDeleted = action.isDeleted,
-            errorMessage = action.errorMessage ?: loadError,
+            errorMessageRes = action.errorMessageRes ?: loadErrorRes,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -78,7 +80,7 @@ class CaseDetailViewModel(
 
     fun closeCase(closingNote: String) {
         if (actionState.value.isBusy || actionState.value.isDeleted) return
-        actionState.value = actionState.value.copy(isBusy = true, errorMessage = null)
+        actionState.value = actionState.value.copy(isBusy = true, errorMessageRes = null)
         viewModelScope.launch {
             try {
                 val closed = caseRepository.closeCase(
@@ -87,11 +89,11 @@ class CaseDetailViewModel(
                 )
                 if (closed) {
                     actionState.value = ActionState(isBusy = false)
-                    _feedbackEvents.trySend("Case marked closed.")
+                    _feedbackEvents.trySend(R.string.feedback_case_closed)
                 } else {
                     actionState.value = ActionState(
                         isBusy = false,
-                        errorMessage = "Case is already closed or unavailable.",
+                        errorMessageRes = R.string.error_case_already_closed,
                     )
                 }
             } catch (e: CancellationException) {
@@ -99,7 +101,7 @@ class CaseDetailViewModel(
             } catch (_: Exception) {
                 actionState.value = ActionState(
                     isBusy = false,
-                    errorMessage = "Could not close the case. Please try again.",
+                    errorMessageRes = R.string.error_close_case,
                 )
             }
         }
@@ -107,7 +109,7 @@ class CaseDetailViewModel(
 
     fun reopenCase() {
         if (actionState.value.isBusy || actionState.value.isDeleted) return
-        actionState.value = actionState.value.copy(isBusy = true, errorMessage = null)
+        actionState.value = actionState.value.copy(isBusy = true, errorMessageRes = null)
         viewModelScope.launch {
             try {
                 val reopened = caseRepository.reopenCase(
@@ -116,11 +118,11 @@ class CaseDetailViewModel(
                 )
                 if (reopened) {
                     actionState.value = ActionState(isBusy = false)
-                    _feedbackEvents.trySend("Case reopened for tomorrow.")
+                    _feedbackEvents.trySend(R.string.feedback_case_reopened)
                 } else {
                     actionState.value = ActionState(
                         isBusy = false,
-                        errorMessage = "Case is already open or unavailable.",
+                        errorMessageRes = R.string.error_case_already_open,
                     )
                 }
             } catch (e: CancellationException) {
@@ -128,7 +130,7 @@ class CaseDetailViewModel(
             } catch (_: Exception) {
                 actionState.value = ActionState(
                     isBusy = false,
-                    errorMessage = "Could not reopen the case. Please try again.",
+                    errorMessageRes = R.string.error_reopen_case,
                 )
             }
         }
@@ -136,7 +138,7 @@ class CaseDetailViewModel(
 
     fun deleteCase() {
         if (actionState.value.isBusy || actionState.value.isDeleted) return
-        actionState.value = actionState.value.copy(isBusy = true, errorMessage = null)
+        actionState.value = actionState.value.copy(isBusy = true, errorMessageRes = null)
         viewModelScope.launch {
             try {
                 val deleted = caseRepository.deleteCase(caseId)
@@ -146,7 +148,7 @@ class CaseDetailViewModel(
                     actionState.value = ActionState(
                         isBusy = false,
                         isDeleted = false,
-                        errorMessage = "Case was already removed.",
+                        errorMessageRes = R.string.error_case_already_removed,
                     )
                 }
             } catch (e: CancellationException) {
@@ -155,14 +157,14 @@ class CaseDetailViewModel(
                 actionState.value = ActionState(
                     isBusy = false,
                     isDeleted = false,
-                    errorMessage = "Could not delete the case. Please try again.",
+                    errorMessageRes = R.string.error_delete_case,
                 )
             }
         }
     }
 
     fun clearError() {
-        actionState.value = actionState.value.copy(errorMessage = null)
+        actionState.value = actionState.value.copy(errorMessageRes = null)
     }
 
     companion object {

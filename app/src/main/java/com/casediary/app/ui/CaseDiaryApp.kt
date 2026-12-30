@@ -12,6 +12,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.casediary.app.R
 import com.casediary.app.di.AppContainer
 import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.cases.CaseDetailScreen
@@ -39,7 +40,7 @@ private object CaseDiaryRoutes {
     fun recordHearing(caseId: Long): String = "cases/$caseId/hearing"
 }
 
-private const val KEY_DETAIL_FEEDBACK = "detail_feedback_message"
+private const val KEY_DETAIL_FEEDBACK_RES = "detail_feedback_message_res"
 
 private fun NavBackStackEntry.canPerformNavigation(navController: NavHostController): Boolean {
     return navController.currentBackStackEntry == this &&
@@ -104,8 +105,8 @@ fun CaseDiaryApp(
                     clock = appContainer.clock,
                 ),
             )
-            val externalFeedback by backStackEntry.savedStateHandle
-                .getStateFlow<String?>(KEY_DETAIL_FEEDBACK, null)
+            val externalFeedbackRes by backStackEntry.savedStateHandle
+                .getStateFlow<Int?>(KEY_DETAIL_FEEDBACK_RES, null)
                 .collectAsStateWithLifecycle()
 
             CaseDetailScreen(
@@ -129,9 +130,9 @@ fun CaseDiaryApp(
                         }
                     }
                 },
-                externalFeedbackMessage = externalFeedback,
+                externalFeedbackMessageRes = externalFeedbackRes,
                 onExternalFeedbackShown = {
-                    backStackEntry.savedStateHandle[KEY_DETAIL_FEEDBACK] = null
+                    backStackEntry.savedStateHandle[KEY_DETAIL_FEEDBACK_RES] = null
                 },
                 onMessageClient = onMessageClient,
             )
@@ -162,7 +163,7 @@ fun CaseDiaryApp(
                     if (backStackEntry.canPerformNavigation(navController)) {
                         navController.previousBackStackEntry
                             ?.savedStateHandle
-                            ?.set(KEY_DETAIL_FEEDBACK, "Hearing update saved.")
+                            ?.set(KEY_DETAIL_FEEDBACK_RES, R.string.feedback_hearing_saved)
                         navController.popBackStack()
                     }
                 },
@@ -229,6 +230,7 @@ fun CaseDiaryApp(
                     caseRepository = appContainer.caseRepository,
                     reminderPreferences = appContainer.reminderPreferences,
                     reminderScheduler = appContainer.reminderScheduler,
+                    languageController = appContainer.languageController,
                     areNotificationsAllowed = appContainer::areNotificationsAllowed,
                 ),
             )

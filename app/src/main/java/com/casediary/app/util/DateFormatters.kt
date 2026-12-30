@@ -7,10 +7,21 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object DateFormatters {
-    private val displayDateFormatter: DateTimeFormatter =
-        DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH)
 
-    fun formatDisplayDate(date: LocalDate): String = date.format(displayDateFormatter)
+    fun resolveDisplayLocale(locale: Locale): Locale {
+        return when (locale.language.lowercase(Locale.ROOT)) {
+            "hi" -> Locale.forLanguageTag("hi-IN")
+            else -> Locale.ENGLISH
+        }
+    }
+
+    fun formatDisplayDate(
+        date: LocalDate,
+        locale: Locale = Locale.getDefault(),
+    ): String {
+        val formatter = DateTimeFormatter.ofPattern("dd MMM yyyy", resolveDisplayLocale(locale))
+        return date.format(formatter)
+    }
 
     fun localDateToUtcMillis(date: LocalDate): Long =
         date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()

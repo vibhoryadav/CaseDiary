@@ -6,6 +6,9 @@ import androidx.core.content.edit
 interface ReminderPreferences {
     fun isDailyReminderEnabled(): Boolean
     fun setDailyReminderEnabled(enabled: Boolean)
+    fun getLanguageTag(): String? = null
+    fun setLanguageTag(tag: String) = Unit
+    fun clearReminderState() = clearAll()
     fun clearAll()
 }
 
@@ -26,6 +29,18 @@ class SharedPreferencesReminderPreferences(
         prefs.edit { putBoolean(KEY_DAILY_REMINDER_ENABLED, enabled) }
     }
 
+    override fun getLanguageTag(): String? {
+        return prefs.getString(KEY_APP_LANGUAGE_TAG, null)
+    }
+
+    override fun setLanguageTag(tag: String) {
+        prefs.edit { putString(KEY_APP_LANGUAGE_TAG, tag) }
+    }
+
+    override fun clearReminderState() {
+        prefs.edit { remove(KEY_DAILY_REMINDER_ENABLED) }
+    }
+
     override fun clearAll() {
         prefs.edit { clear() }
     }
@@ -33,5 +48,6 @@ class SharedPreferencesReminderPreferences(
     companion object {
         const val PREFS_NAME = "casediary_preferences"
         private const val KEY_DAILY_REMINDER_ENABLED = "daily_reminder_enabled"
+        private const val KEY_APP_LANGUAGE_TAG = "app_language_tag"
     }
 }

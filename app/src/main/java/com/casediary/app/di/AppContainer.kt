@@ -4,6 +4,8 @@ import android.content.Context
 import com.casediary.app.data.db.CaseDiaryDatabase
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.data.repository.OfflineCaseRepository
+import com.casediary.app.localization.AppCompatLanguageController
+import com.casediary.app.localization.AppLanguageController
 import com.casediary.app.reminders.ReminderNotifier
 import com.casediary.app.reminders.ReminderPreferences
 import com.casediary.app.reminders.ReminderScheduler
@@ -26,6 +28,7 @@ open class AppContainer(
     private val customReminderPreferences: ReminderPreferences? = null,
     private val customReminderScheduler: ReminderScheduler? = null,
     private val customNotificationsAllowed: (() -> Boolean)? = null,
+    private val customLanguageController: AppLanguageController? = null,
 ) {
     private val appContext = context.applicationContext
 
@@ -48,6 +51,14 @@ open class AppContainer(
         customReminderScheduler ?: WorkManagerReminderScheduler(
             context = appContext,
             clock = clock,
+            reminderPreferences = reminderPreferences,
+        )
+    }
+
+    open val languageController: AppLanguageController by lazy {
+        customLanguageController ?: AppCompatLanguageController(
+            context = appContext,
+            reminderPreferences = reminderPreferences,
         )
     }
 

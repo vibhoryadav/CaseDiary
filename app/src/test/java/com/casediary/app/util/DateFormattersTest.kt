@@ -1,8 +1,10 @@
 package com.casediary.app.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
+import java.util.Locale
 import java.util.TimeZone
 
 class DateFormattersTest {
@@ -29,7 +31,14 @@ class DateFormattersTest {
     }
 
     @Test
-    fun formatDisplayDateFormatsCleanly() {
-        assertEquals("05 Jan 2027", DateFormatters.formatDisplayDate(LocalDate.of(2027, 1, 5)))
+    fun formatDisplayDateSupportsEnglishAndHindiLocales() {
+        val date = LocalDate.of(2027, 1, 5)
+        assertEquals("05 Jan 2027", DateFormatters.formatDisplayDate(date, Locale.ENGLISH))
+
+        val hindiFormatted = DateFormatters.formatDisplayDate(date, Locale.forLanguageTag("hi-IN"))
+        assertTrue(hindiFormatted.contains("05"))
+        assertTrue(hindiFormatted.contains("2027"))
+        // Month name should contain Devanagari characters rather than English "Jan"
+        assertTrue(hindiFormatted.any { it in '\u0900'..'\u097F' })
     }
 }

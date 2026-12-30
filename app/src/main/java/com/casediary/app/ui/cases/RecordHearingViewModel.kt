@@ -1,11 +1,13 @@
 package com.casediary.app.ui.cases
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
+import com.casediary.app.R
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.util.InputLimits
 import com.casediary.app.util.InputSanitizer
@@ -24,14 +26,14 @@ data class RecordHearingUiState(
     val isSaved: Boolean = false,
     val notFound: Boolean = false,
     val isClosed: Boolean = false,
-    val loadError: String? = null,
+    @StringRes val loadErrorRes: Int? = null,
     val caseTitle: String = "",
     val caseNumber: String = "",
     val hearingDate: LocalDate = LocalDate.ofEpochDay(0L),
     val summary: String = "",
     val nextDate: LocalDate = LocalDate.ofEpochDay(0L),
-    val summaryError: String? = null,
-    val saveError: String? = null,
+    @StringRes val summaryErrorRes: Int? = null,
+    @StringRes val saveErrorRes: Int? = null,
 )
 
 class RecordHearingViewModel(
@@ -63,8 +65,8 @@ class RecordHearingViewModel(
     }
 
     fun retryLoad() {
-        if (hasInvalidId || _uiState.value.isLoading || _uiState.value.loadError == null) return
-        _uiState.update { it.copy(isLoading = true, loadError = null) }
+        if (hasInvalidId || _uiState.value.isLoading || _uiState.value.loadErrorRes == null) return
+        _uiState.update { it.copy(isLoading = true, loadErrorRes = null) }
         loadCase(caseId)
     }
 
@@ -73,7 +75,7 @@ class RecordHearingViewModel(
             try {
                 val existing = caseRepository.getCaseById(id)
                 if (existing == null) {
-                    _uiState.update { it.copy(isLoading = false, notFound = true, loadError = null) }
+                    _uiState.update { it.copy(isLoading = false, notFound = true, loadErrorRes = null) }
                 } else {
                     val today = LocalDate.now(clock)
                     val defaultNext = maxOf(existing.nextDate, today).plusDays(7)
@@ -89,7 +91,7 @@ class RecordHearingViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            loadError = null,
+                            loadErrorRes = null,
                             isClosed = existing.isClosed,
                             caseTitle = existing.title,
                             caseNumber = existing.caseNumber,
@@ -104,7 +106,7 @@ class RecordHearingViewModel(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        loadError = "Unable to load case details.",
+                        loadErrorRes = R.string.error_load_case_details,
                     )
                 }
             }
@@ -114,13 +116,13 @@ class RecordHearingViewModel(
     fun onSummaryChange(value: String) {
         val filtered = InputSanitizer.filterTypingMultiline(value, InputLimits.HEARING_SUMMARY_MAX)
         savedStateHandle[KEY_SUMMARY] = filtered
-        _uiState.update { it.copy(summary = filtered, summaryError = null, saveError = null) }
+        _uiState.update { it.copy(summary = filtered, summaryErrorRes = null, saveErrorRes = null) }
     }
 
     fun onNextDateChange(date: LocalDate) {
         savedStateHandle[KEY_NEXT_DATE_EPOCH_DAY] = date.toEpochDay()
         savedStateHandle[KEY_INITIALIZED] = true
-        _uiState.update { it.copy(nextDate = date, saveError = null) }
+        _uiState.update { it.copy(nextDate = date, saveErrorRes = null) }
     }
 
     fun saveHearing() {
@@ -130,18 +132,18 @@ class RecordHearingViewModel(
             current.isSaved ||
             current.notFound ||
             current.isClosed ||
-            current.loadError != null
+            current.loadErrorRes != null
         ) {
             return
         }
 
         val cleanSummary = InputSanitizer.sanitizeMultiline(current.summary, InputLimits.HEARING_SUMMARY_MAX)
         if (cleanSummary.isEmpty()) {
-            _uiState.update { it.copy(summaryError = "Please record what happened at this hearing.") }
+            _uiState.update { it.copy(summaryErrorRes = R.string.error_hearing_summary_required) }
             return
         }
 
-        _uiState.update { it.copy(isSaving = true, saveError = null) }
+        _uiState.update { it.copy(isSaving = true, saveErrorRes = null) }
         viewModelScope.launch {
             try {
                 val updated = caseRepository.recordHearingUpdate(
@@ -155,7 +157,7 @@ class RecordHearingViewModel(
                     _uiState.update {
                         it.copy(
                             isSaving = false,
-                            saveError = "Case could not be updated. It may have been closed or deleted.",
+                            saveErrorRes = R.string.error_case_update_unavailable,
                         )
                     }
                 }
@@ -165,7 +167,7 @@ class RecordHearingViewModel(
                 _uiState.update {
                     it.copy(
                         isSaving = false,
-                        saveError = "Could not save hearing update. Please try again.",
+                        saveErrorRes = R.string.error_save_hearing,
                     )
                 }
             }

@@ -22,6 +22,7 @@ import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.theme.CaseDiaryTheme
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.BeforeClass
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,6 +34,14 @@ import java.time.ZoneOffset
 
 @RunWith(AndroidJUnit4::class)
 class Phase3HearingUpdatesUiTest {
+
+    companion object {
+        @JvmStatic
+        @BeforeClass
+        fun resetLocaleBeforeClass() {
+            resetAppLocaleToDefaultForTests(ApplicationProvider.getApplicationContext())
+        }
+    }
 
     @get:Rule
     val composeRule = createComposeRule()

@@ -267,3 +267,53 @@ None found.
 
 ### 7. Final Review Status
 - **APPROVED (Pass 3)** — Zero open findings; ready to commit and push Phase 5.
+
+
+
+---
+
+## Phase 6: Hindi Localization and Language Switching Review
+
+### 1. Review Summary
+- **Scope:** Independent two-pass Senior Software Engineer and Security Auditor review of Phase 6 changes (`git diff ab3189f` plus new localization/test files, resource parity across `values/strings.xml` and `values-hi/strings.xml`, `androidx.appcompat:1.7.0` per-app locale behavior, lint outputs, unit & instrumentation tests, and R8 `app-release.apk`) in `/Users/vibhoryadav/CaseDiary`.
+- **Pass 1:** Conducted read-only by subagent (`3bed9b7c-639f-4fcc-b174-d3a027f24b56`), identifying 0 Critical, 1 High (`H1`), 3 Medium (`M1`–`M3`), and 3 Low (`L1`–`L3`) findings.
+- **Pass 2:** Verified all fixes across production code and tests (`53/53` unit tests, `18/18` connected Android instrumentation tests, `0` lint errors, R8 release build, and live emulator UI verification) with **0 open findings**.
+
+### 2. Files Inspected
+- **Build, Manifest, & Resources:** `gradle/libs.versions.toml`, `app/build.gradle.kts`, `app/proguard-rules.pro`, `AndroidManifest.xml`, `res/xml/locales_config.xml`, `res/values/themes.xml`, `res/values/strings.xml`, `res/values-hi/strings.xml`, merged release `AndroidManifest.xml`
+- **Localization, Lifecycle, & Reminders:** `localization/AppLanguage.kt`, `CaseDiaryApplication.kt`, `MainActivity.kt`, `di/AppContainer.kt`, `reminders/ReminderPreferences.kt`, `reminders/ReminderNotifier.kt`, `reminders/ReminderScheduler.kt`, `reminders/TomorrowHearingsWorker.kt`, `util/DateFormatters.kt`, `util/WhatsAppHelper.kt`, `data/db/CaseDao.kt`
+- **UI & ViewModels:** `ui/CaseDiaryApp.kt`, `ui/common/DisplayFormatters.kt`, `ui/home/HomeViewModel.kt`, `ui/home/HomeScreen.kt`, `ui/cases/CaseFormViewModel.kt`, `ui/cases/CaseFormScreen.kt`, `ui/cases/RecordHearingViewModel.kt`, `ui/cases/RecordHearingScreen.kt`, `ui/cases/CaseDetailViewModel.kt`, `ui/cases/CaseDetailScreen.kt`, `ui/settings/SettingsViewModel.kt`, `ui/settings/SettingsScreen.kt`
+- **Tests:** `AppLanguageTest.kt` (2), `DateFormattersTest.kt` (2), `WhatsAppHelperTest.kt` (2), `ReminderComponentsTest.kt` (4), `SettingsViewModelTest.kt` (6), `CaseDetailViewModelTest.kt` (5), `CaseFormViewModelTest.kt` (7), `RecordHearingViewModelTest.kt` (4), `HomeViewModelTest.kt` (3), `InstrumentationLocaleHelper.kt`, `Phase1CasesUiTest.kt`–`Phase5RemindersAndWhatsAppTest.kt`, `Phase6HindiTest.kt` (1), `Phase6LocaleAndNotificationTest.kt` (5)
+
+### 3. Tests and Tools Actually Executed
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`
+   - **Unit tests:** `53/53` passed across 13 suites (`0` failed, `0` skipped).
+   - **Instrumentation tests (`casediary_api35(AVD) - 15`):** `18/18` passed (`0` failed, `0` skipped), covering live EN↔HI UI recreation, zero mixed English labels, Hindi date formatting (`31 दिस॰ 2026`), WhatsApp draft preview in Hindi, blank hearing validation, blank close localized summary (`"मुकदमा बंद किया गया"`), `"सभी डेटा हटाएं"` preserving Hindi UI, Activity-less API 35 `LocaleManager` & System Default override behavior, notification channel live localization without premature creation, and end-to-end Hindi `executeTomorrowHearingsReminder` lockscreen privacy.
+   - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors (`46` warnings: 45 pre-existing dependency/AGP version hints in `libs.versions.toml`, 1 pre-existing `ObsoleteSdkInt` on `mipmap-anydpi-v26`).
+   - **R8 Release APK (`app-release.apk`):** Built cleanly with `localeFilters += listOf("en", "hi")` and `bundle.language.enableSplit = false`.
+2. **Live Release APK UI Verification (`verify_phase6.py`):** Verified R8 `app-release.apk` on `emulator-5554` across EN->HI switch, `am force-stop` cold relaunch in Hindi, case creation & Hindi sections/details/recording screens without text clipping or language mixing, switching back to English, `"Delete all data"`, and clean `logcat` (`PHASE 6 HINDI LOCALIZATION LIVE VERIFIED!`).
+3. **Python XML parity & static scan:** Verified 140 translatable strings and 5 plurals have 100% key, plural-quantity, and format-specifier parity between `values/strings.xml` and `values-hi/strings.xml`, zero undefined/unused string references, and zero user-visible hardcoded UI copy in production Kotlin sources.
+
+### 4. Findings Grouped by Severity (Pass 1 -> Pass 2 Resolution)
+- **CRITICAL:** None found.
+- **HIGH (Resolved in Pass 2):**
+  1. **[HIGH-1 - RESOLVED]** `AppLanguage.kt`, `CaseDiaryApplication.kt`, `TomorrowHearingsWorker.kt`, `SettingsViewModel.kt`: In `appcompat:1.7.0`, `AppCompatDelegate.getApplicationLocales()` / `setApplicationLocales()` rely on active `AppCompatActivity` delegates on API 33+, causing cold-process background workers and OS System Settings ("System default") synchronization to fall back to stale `reminderPreferences`. Fixed by querying `LocaleManager.applicationLocales` and `LocaleManager.systemLocales` directly on API 33+, keeping `reminderPreferences` fallback for API 26–32.
+- **MEDIUM (All Resolved in Pass 2):**
+  1. **[MEDIUM-1 - RESOLVED]** `ReminderNotifier.kt`, `AppLanguage.kt`, `CaseDiaryApplication.kt`, `MainActivity.kt`: Existing notification channel name/description stayed in the prior language if language changed while reminders were off/blocked or via System Settings. Fixed via `ReminderNotifier.updateChannelLocaleIfExists(context)` called on language switch, startup, and Activity creation (only updating when `CHANNEL_ID` already exists).
+  2. **[MEDIUM-2 - RESOLVED]** `InstrumentationLocaleHelper.kt`: Clears `LocaleManager.applicationLocales` directly on API 33+ in addition to `SharedPreferences` and `AppCompatDelegate`, preventing prior test locale leaks when `@BeforeClass` runs before an `AppCompatActivity`.
+  3. **[MEDIUM-3 - RESOLVED]** Tests: Added explicit Hindi date assertions across Home/Detail/WhatsApp/Notifications and Hindi `"सभी डेटा हटाएं"` verification in `Phase6HindiTest.kt`, multi-locale tests in `AppLanguageTest.kt` and `SettingsViewModelTest.kt`, and Activity-less `Phase6LocaleAndNotificationTest.kt` covering `clearReminderState()`, `LocaleManager` & System Default override, channel updates, and end-to-end Hindi `executeTomorrowHearingsReminder`.
+- **LOW (All Resolved in Pass 2):**
+  1. **[LOW-1 - RESOLVED]** `AppLanguage.kt`, `DisplayFormatters.kt`, `WhatsAppHelper.kt`, `ReminderNotifier.kt`: Added multi-locale priority list helpers (`fromLocaleList`, `fromPlatformLocaleList`, `resolveDisplayLocale`) so mixed locale lists like `[mr-IN, hi-IN]` consistently resolve Hindi strings and Hindi dates.
+  2. **[LOW-2 - RESOLVED]** `values-hi/strings.xml`, `CaseFormScreen.kt`, `RecordHearingScreen.kt`: Refined `section_overdue` from `"बकाया"` (arrears) to `"तिथि बीती"` (past-due date) and gave error-state action rows `Modifier.fillMaxWidth()` + `Modifier.weight(1f)`.
+  3. **[LOW-3 - RESOLVED]** `AppContainer.kt`, `ReminderScheduler.kt`, `CaseDao.kt`, `CaseDetailScreen.kt`: Injected `reminderPreferences` into `WorkManagerReminderScheduler` via `AppContainer` and extracted shared `CaseDao.DEFAULT_CLOSED_SUMMARY`.
+
+### 5. Recommended Fixes
+- All identified Pass 1 findings were resolved and verified in Pass 2. (One non-blocking observation noted: `LocaleContextHelper.createLocalizedContextFromList` calls `setLocales(locales)` right before `setLocale(primaryLocale)`, which replaces the list with `[primaryLocale]`; functionally harmless and matches single-language display formatting.)
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- Behavior on Android API 26–32 (`AppCompatDelegate` storage fallback) was verified via inspection and `appcompat:1.7.0` bytecode analysis; connected instrumentation execution ran on `casediary_api35(AVD) - 15`.
+- `app-release.apk` still uses debug signing until Phase 10 release packaging.
+
+### 7. Final Review Status
+- **APPROVED (Pass 2)** — Zero open findings; ready to commit and push Phase 6.

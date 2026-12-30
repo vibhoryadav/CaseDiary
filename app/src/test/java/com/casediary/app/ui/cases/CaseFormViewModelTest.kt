@@ -56,10 +56,10 @@ class CaseFormViewModelTest {
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertNotNull(state.titleError)
-        assertNotNull(state.caseNumberError)
-        assertNotNull(state.courtError)
-        assertNotNull(state.clientNameError)
+        assertNotNull(state.titleErrorRes)
+        assertNotNull(state.caseNumberErrorRes)
+        assertNotNull(state.courtErrorRes)
+        assertNotNull(state.clientNameErrorRes)
         assertNull(state.savedCaseId)
         assertTrue(repository.observeCasesSortedByDate().first().isEmpty())
     }
@@ -166,7 +166,7 @@ class CaseFormViewModelTest {
         )
         advanceUntilIdle()
 
-        assertNotNull(viewModel.uiState.value.loadError)
+        assertNotNull(viewModel.uiState.value.loadErrorRes)
         assertFalse(viewModel.uiState.value.notFound)
         viewModel.saveCase()
         advanceUntilIdle()
@@ -176,7 +176,7 @@ class CaseFormViewModelTest {
         viewModel.retryLoad()
         advanceUntilIdle()
 
-        assertNull(viewModel.uiState.value.loadError)
+        assertNull(viewModel.uiState.value.loadErrorRes)
         assertEquals("State vs. Kumar", viewModel.uiState.value.title)
     }
 
@@ -241,11 +241,11 @@ class CaseFormViewModelTest {
         viewModel.saveCase()
         advanceUntilIdle()
 
-        assertNotNull(viewModel.uiState.value.phoneError)
+        assertNotNull(viewModel.uiState.value.phoneErrorRes)
         assertNull(viewModel.uiState.value.savedCaseId)
 
         viewModel.onPhoneChange("098100-12345")
-        assertNull(viewModel.uiState.value.phoneError)
+        assertNull(viewModel.uiState.value.phoneErrorRes)
         viewModel.saveCase()
         advanceUntilIdle()
 
