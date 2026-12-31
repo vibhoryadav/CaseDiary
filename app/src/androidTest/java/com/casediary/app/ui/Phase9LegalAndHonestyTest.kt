@@ -98,7 +98,7 @@ class Phase9LegalAndHonestyTest {
         // Open Privacy Policy offline in English
         composeRule.onNodeWithTag("privacy_policy_link").performScrollTo().performClick()
         assertTrue(SemanticsProperties.Heading in composeRule.onNodeWithText("Privacy Policy").fetchSemanticsNode().config)
-        composeRule.onNodeWithText("Draft notice — Lawyer review required").assertIsDisplayed()
+        composeRule.onNodeWithText("Draft notice (lawyer review required)").assertIsDisplayed()
         composeRule.onNodeWithTag("privacy_policy_list").performScrollToNode(hasText("1. Publisher, contact, and 18+ eligibility"))
         composeRule.onAllNodesWithText("vibhor72008@gmail.com", substring = true).onFirst().assertIsDisplayed()
         composeRule.onAllNodesWithText("Vibhor Yadav", substring = true).onFirst().assertIsDisplayed()
@@ -113,7 +113,7 @@ class Phase9LegalAndHonestyTest {
         // Open Terms of Use offline in English
         composeRule.onNodeWithTag("terms_of_use_link").performScrollTo().performClick()
         assertTrue(SemanticsProperties.Heading in composeRule.onNodeWithText("Terms of Use").fetchSemanticsNode().config)
-        composeRule.onNodeWithText("Draft notice — Lawyer review required").assertIsDisplayed()
+        composeRule.onNodeWithText("Draft notice (lawyer review required)").assertIsDisplayed()
         composeRule.onNodeWithTag("terms_of_use_list").performScrollToNode(hasText("2. Manually typed dates must be verified with the court record"))
         composeRule.onNodeWithText("official court record", substring = true).assertIsDisplayed()
         composeRule.onNodeWithTag("terms_of_use_list").performScrollToNode(hasText("5. Backups, disclaimer, and governing law"))
@@ -129,7 +129,7 @@ class Phase9LegalAndHonestyTest {
         composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("AndroidX Jetpack Compose & Material 3"))
         composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("AndroidX Room & SQLite"))
         composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("AndroidX WorkManager"))
-        composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("Hind Font — SIL Open Font License 1.1"))
+        composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("Hind Font (SIL Open Font License 1.1)"))
         composeRule.onNodeWithText("Copyright (c) 2014, Indian Type Foundry", substring = true).assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
@@ -143,7 +143,7 @@ class Phase9LegalAndHonestyTest {
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             composeRule.onAllNodesWithText("गोपनीयता नीति").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("मसौदा सूचना — वकील समीक्षा आवश्यक").assertIsDisplayed()
+        composeRule.onNodeWithText("मसौदा सूचना (वकील समीक्षा आवश्यक)").assertIsDisplayed()
         composeRule.onNodeWithTag("privacy_policy_list").performScrollToNode(hasText("1. प्रकाशक, संपर्क और 18+ पात्रता"))
         composeRule.onAllNodesWithText("vibhor72008@gmail.com", substring = true).onFirst().assertIsDisplayed()
         composeRule.onNodeWithContentDescription("वापस").performClick()
@@ -152,7 +152,7 @@ class Phase9LegalAndHonestyTest {
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             composeRule.onAllNodesWithText("उपयोग की शर्तें").fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithText("मसौदा सूचना — वकील समीक्षा आवश्यक").assertIsDisplayed()
+        composeRule.onNodeWithText("मसौदा सूचना (वकील समीक्षा आवश्यक)").assertIsDisplayed()
         composeRule.onNodeWithTag("terms_of_use_list").performScrollToNode(hasText("2. टाइप की गई तारीखों को न्यायालय के रिकॉर्ड से सत्यापित करना आवश्यक है"))
         composeRule.onNodeWithContentDescription("वापस").performClick()
 
@@ -161,7 +161,7 @@ class Phase9LegalAndHonestyTest {
             composeRule.onAllNodesWithText("तृतीय-पक्ष लाइब्रेरी और लाइसेंस").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithText("लाइसेंस").assertIsDisplayed()
-        composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("Hind फ़ॉन्ट — SIL Open Font License 1.1"))
+        composeRule.onNodeWithTag("licenses_list").performScrollToNode(hasText("Hind फ़ॉन्ट (SIL Open Font License 1.1)"))
     }
 
     @Test

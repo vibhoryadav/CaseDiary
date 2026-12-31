@@ -11,6 +11,7 @@ import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.KeyInputModifierNode
 import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
@@ -62,3 +63,22 @@ private class MoveFocusOnTabNode :
  * multi-line text fields never trap external-keyboard navigation or emit literal tab characters.
  */
 fun Modifier.moveFocusOnTab(): Modifier = then(MoveFocusOnTabElement)
+
+/**
+ * Dismisses modal dialogs when the user presses plain Escape on a hardware keyboard.
+ */
+fun Modifier.dismissOnEscape(onDismiss: () -> Unit): Modifier = onPreviewKeyEvent { event ->
+    if (
+        event.type == KeyEventType.KeyDown &&
+        event.key == Key.Escape &&
+        !event.isAltPressed &&
+        !event.isCtrlPressed &&
+        !event.isMetaPressed &&
+        !event.isShiftPressed
+    ) {
+        onDismiss()
+        true
+    } else {
+        false
+    }
+}

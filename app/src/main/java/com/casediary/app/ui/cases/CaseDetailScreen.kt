@@ -80,6 +80,7 @@ import com.casediary.app.data.db.CaseDao
 import com.casediary.app.domain.model.HearingRecord
 import com.casediary.app.domain.model.LegalCase
 import com.casediary.app.ui.common.AdaptiveActionPair
+import com.casediary.app.ui.common.dismissOnEscape
 import com.casediary.app.ui.common.displayDate
 import com.casediary.app.ui.common.moveFocusOnTab
 import com.casediary.app.ui.theme.CaseDiaryMotion
@@ -274,6 +275,7 @@ fun CaseDetailScreen(
         val caseItem = uiState.caseItem!!
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
+            modifier = Modifier.dismissOnEscape { showDeleteDialog = false },
             title = { Text(text = stringResource(R.string.dialog_delete_case_title)) },
             text = {
                 Text(
@@ -318,6 +320,7 @@ fun CaseDetailScreen(
         val caseItem = uiState.caseItem!!
         AlertDialog(
             onDismissRequest = { showCloseDialog = false },
+            modifier = Modifier.dismissOnEscape { showCloseDialog = false },
             title = { Text(text = stringResource(R.string.dialog_close_case_title)) },
             text = {
                 Column(
@@ -370,6 +373,7 @@ fun CaseDetailScreen(
     if (showReopenDialog && uiState.caseItem != null && !uiState.isDeleted) {
         AlertDialog(
             onDismissRequest = { showReopenDialog = false },
+            modifier = Modifier.dismissOnEscape { showReopenDialog = false },
             title = { Text(text = stringResource(R.string.dialog_reopen_case_title)) },
             text = {
                 Text(
@@ -405,6 +409,7 @@ fun CaseDetailScreen(
         val draft = missingWhatsAppDraft.orEmpty()
         AlertDialog(
             onDismissRequest = { missingWhatsAppDraft = null },
+            modifier = Modifier.dismissOnEscape { missingWhatsAppDraft = null },
             title = { Text(text = stringResource(R.string.dialog_whatsapp_missing_title)) },
             text = {
                 Column(

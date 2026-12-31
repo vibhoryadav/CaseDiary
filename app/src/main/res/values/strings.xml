@@ -156,7 +156,7 @@
 
     <!-- Legal, terms, and open-source licenses -->
     <string name="heading_legal_and_about">Legal and about</string>
-    <string name="settings_version_summary">CaseDiary v%1$s — Offline diary for Indian advocates (18+)</string>
+    <string name="settings_version_summary">CaseDiary v%1$s: Offline diary for Indian advocates (18+)</string>
     <string name="title_privacy_policy">Privacy Policy</string>
     <string name="subtitle_privacy_policy">Draft offline policy covering device-only data storage</string>
     <string name="title_terms_of_use">Terms of Use</string>
@@ -165,7 +165,7 @@
     <string name="row_open_source_licenses">Third-party libraries and licences</string>
     <string name="subtitle_open_source_licenses">Open-source components bundled in CaseDiary</string>
 
-    <string name="legal_draft_notice_heading">Draft notice — Lawyer review required</string>
+    <string name="legal_draft_notice_heading">Draft notice (lawyer review required)</string>
     <string name="privacy_draft_notice">Draft Privacy Policy (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for practicing advocates and adult legal professionals aged 18+.</string>
     <string name="terms_draft_notice">Draft Terms of Use (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for practicing advocates and adult legal professionals aged 18+.</string>
 
@@ -196,24 +196,24 @@
     <string name="license_sil_ofl_1_1">SIL Open Font License, Version 1.1</string>
     <string name="license_apache_2_0">Apache License, Version 2.0</string>
     <string name="library_hind_name">Hind Font Family (Regular, Medium, SemiBold)</string>
-    <string name="library_hind_meta">Copyright © 2014 Indian Type Foundry — bundled typeface (res/font/hind_*.ttf).</string>
+    <string name="library_hind_meta">Copyright © 2014 Indian Type Foundry. Bundled typeface (res/font/hind_*.ttf).</string>
     <string name="library_kotlin_name">Kotlin Standard Library, Coroutines &amp; Serialization Core</string>
-    <string name="library_kotlin_meta">org.jetbrains.kotlin:kotlin-stdlib (2.1.20), org.jetbrains.kotlinx:kotlinx-coroutines-android (1.10.2), kotlinx-serialization-core — Copyright JetBrains s.r.o. and Kotlin contributors.</string>
+    <string name="library_kotlin_meta">org.jetbrains.kotlin:kotlin-stdlib (2.1.20), org.jetbrains.kotlinx:kotlinx-coroutines-android (1.10.2), kotlinx-serialization-core. Copyright JetBrains s.r.o. and Kotlin contributors.</string>
     <string name="library_compose_name">AndroidX Jetpack Compose &amp; Material 3</string>
-    <string name="library_compose_meta">androidx.compose:compose-bom (2025.04.01), ui, foundation, animation, material3, material-icons-extended — Copyright The Android Open Source Project.</string>
+    <string name="library_compose_meta">androidx.compose:compose-bom (2025.04.01), ui, foundation, animation, material3, material-icons-extended. Copyright The Android Open Source Project.</string>
     <string name="library_navigation_name">AndroidX Navigation Compose</string>
-    <string name="library_navigation_meta">androidx.navigation:navigation-compose (2.8.9) — Copyright The Android Open Source Project.</string>
+    <string name="library_navigation_meta">androidx.navigation:navigation-compose (2.8.9). Copyright The Android Open Source Project.</string>
     <string name="library_room_name">AndroidX Room &amp; SQLite</string>
-    <string name="library_room_meta">androidx.room:room-runtime &amp; room-ktx (2.7.1), androidx.sqlite:sqlite-framework (2.5.0) — Copyright The Android Open Source Project.</string>
+    <string name="library_room_meta">androidx.room:room-runtime &amp; room-ktx (2.7.1), androidx.sqlite:sqlite-framework (2.5.0). Copyright The Android Open Source Project.</string>
     <string name="library_work_name">AndroidX WorkManager</string>
-    <string name="library_work_meta">androidx.work:work-runtime-ktx (2.10.1) — Copyright The Android Open Source Project.</string>
+    <string name="library_work_meta">androidx.work:work-runtime-ktx (2.10.1). Copyright The Android Open Source Project.</string>
     <string name="library_androidx_core_name">AndroidX AppCompat, Core KTX, Activity &amp; Lifecycle</string>
-    <string name="library_androidx_core_meta">androidx.appcompat (1.7.0), androidx.core:core-ktx (1.16.0), androidx.activity:activity-compose (1.10.1), androidx.lifecycle:* (2.8.7) — Copyright The Android Open Source Project.</string>
+    <string name="library_androidx_core_meta">androidx.appcompat (1.7.0), androidx.core:core-ktx (1.16.0), androidx.activity:activity-compose (1.10.1), androidx.lifecycle:* (2.8.7). Copyright The Android Open Source Project.</string>
     <string name="library_annotations_guava_name">JetBrains Annotations, JSpecify &amp; Guava ListenableFuture</string>
-    <string name="library_annotations_guava_meta">org.jetbrains:annotations (23.0.0), org.jspecify:jspecify (1.0.0), com.google.guava:listenablefuture (1.0) — Copyright respective authors.</string>
+    <string name="library_annotations_guava_meta">org.jetbrains:annotations (23.0.0), org.jspecify:jspecify (1.0.0), com.google.guava:listenablefuture (1.0). Copyright respective authors.</string>
     <string name="license_apache_2_0_heading">Apache License, Version 2.0 (Summary Notice)</string>
     <string name="license_apache_2_0_notice_body">Licensed under the Apache License, Version 2.0 (the "License"); you may not use these components except in compliance with the License. Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See http://www.apache.org/licenses/LICENSE-2.0 for full terms.</string>
-    <string name="license_hind_ofl_heading">Hind Font — SIL Open Font License 1.1</string>
+    <string name="license_hind_ofl_heading">Hind Font (SIL Open Font License 1.1)</string>
 
     <!-- Notifications & WhatsApp drafts -->
     <string name="notification_channel_name">Tomorrow\'s hearings</string>

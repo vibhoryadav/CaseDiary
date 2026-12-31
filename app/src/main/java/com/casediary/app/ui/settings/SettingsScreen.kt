@@ -78,6 +78,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.BuildConfig
 import com.casediary.app.R
 import com.casediary.app.localization.AppLanguage
+import com.casediary.app.ui.common.dismissOnEscape
 import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.ui.theme.CaseDiarySpacing
 
@@ -438,6 +439,7 @@ fun SettingsScreen(
     if (showDeleteAllDialog) {
         AlertDialog(
             onDismissRequest = { showDeleteAllDialog = false },
+            modifier = Modifier.dismissOnEscape { showDeleteAllDialog = false },
             title = { Text(text = stringResource(R.string.dialog_delete_all_title)) },
             text = {
                 Text(

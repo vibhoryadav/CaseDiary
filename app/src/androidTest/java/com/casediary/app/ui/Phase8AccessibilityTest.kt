@@ -391,6 +391,13 @@ class Phase8AccessibilityTest {
             "Cancel" in texts || "Close case" in texts
         }
         assertTrue("Expected Tab to focus a Close dialog action button", hasFocusedDialogAction)
+
+        composeRule.onNodeWithTag("confirm_close_case_button").performKeyInput {
+            pressKey(Key.Escape)
+        }
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("confirm_close_case_button").fetchSemanticsNodes().isEmpty()
+        }
     }
 
     private fun assertEveryClickableNodeHasLabel() {

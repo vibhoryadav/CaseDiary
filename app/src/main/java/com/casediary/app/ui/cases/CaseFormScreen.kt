@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
 import com.casediary.app.ui.common.AdaptiveActionPair
+import com.casediary.app.ui.common.dismissOnEscape
 import com.casediary.app.ui.common.displayDate
 import com.casediary.app.ui.common.moveFocusOnTab
 import com.casediary.app.ui.theme.CaseDiaryMotion
@@ -414,6 +415,7 @@ fun CaseFormScreen(
         )
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
+            modifier = Modifier.dismissOnEscape { showDatePicker = false },
             confirmButton = {
                 TextButton(
                     onClick = {
