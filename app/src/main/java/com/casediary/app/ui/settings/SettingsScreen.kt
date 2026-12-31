@@ -15,6 +15,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,10 +33,12 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -72,6 +75,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.casediary.app.BuildConfig
 import com.casediary.app.R
 import com.casediary.app.localization.AppLanguage
 import com.casediary.app.ui.theme.CaseDiaryMotion
@@ -84,6 +88,9 @@ fun SettingsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     onRequestPermissionOverride: (((Boolean) -> Unit) -> Unit)? = null,
+    onPrivacyPolicyClick: () -> Unit = {},
+    onTermsOfUseClick: () -> Unit = {},
+    onLicensesClick: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -345,6 +352,46 @@ fun SettingsScreen(
                 }
             }
 
+            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(CaseDiarySpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+                ) {
+                    Text(
+                        text = stringResource(R.string.heading_legal_and_about),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = stringResource(R.string.settings_version_summary, BuildConfig.VERSION_NAME),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
+                    SettingsNavigationRow(
+                        label = stringResource(R.string.title_privacy_policy),
+                        subtitle = stringResource(R.string.subtitle_privacy_policy),
+                        onClick = onPrivacyPolicyClick,
+                        testTag = "privacy_policy_link",
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsNavigationRow(
+                        label = stringResource(R.string.title_terms_of_use),
+                        subtitle = stringResource(R.string.subtitle_terms_of_use),
+                        onClick = onTermsOfUseClick,
+                        testTag = "terms_of_use_link",
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    SettingsNavigationRow(
+                        label = stringResource(R.string.row_open_source_licenses),
+                        subtitle = stringResource(R.string.subtitle_open_source_licenses),
+                        onClick = onLicensesClick,
+                        testTag = "licenses_link",
+                    )
+                }
+            }
+
             AnimatedVisibility(
                 visible = uiState.errorMessageRes != null,
                 enter = fadeIn(CaseDiaryMotion.shortTween()) +
@@ -460,6 +507,50 @@ private fun LanguageOptionRow(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+@Composable
+private fun SettingsNavigationRow(
+    label: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = CaseDiarySpacing.minTouchTarget)
+            .clip(MaterialTheme.shapes.small)
+            .clickable(
+                role = Role.Button,
+                onClick = onClick,
+            )
+            .padding(
+                horizontal = CaseDiarySpacing.xs,
+                vertical = CaseDiarySpacing.sm,
+            )
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

@@ -27,6 +27,9 @@ import com.casediary.app.ui.cases.RecordHearingScreen
 import com.casediary.app.ui.cases.RecordHearingViewModel
 import com.casediary.app.ui.home.HomeScreen
 import com.casediary.app.ui.home.HomeViewModel
+import com.casediary.app.ui.legal.LegalDocumentScreen
+import com.casediary.app.ui.legal.LegalDocumentType
+import com.casediary.app.ui.legal.OpenSourceLicensesScreen
 import com.casediary.app.ui.settings.SettingsScreen
 import com.casediary.app.ui.settings.SettingsViewModel
 import com.casediary.app.ui.theme.CaseDiaryMotion
@@ -39,6 +42,9 @@ private object CaseDiaryRoutes {
     const val CASE_FORM_EDIT = "case_form/edit/{caseId}"
     const val RECORD_HEARING = "cases/{caseId}/hearing"
     const val SETTINGS = "settings"
+    const val PRIVACY_POLICY = "legal/privacy"
+    const val TERMS_OF_USE = "legal/terms"
+    const val OPEN_SOURCE_LICENSES = "legal/licenses"
 
     fun detail(caseId: Long): String = "cases/$caseId"
     fun edit(caseId: Long): String = "case_form/edit/$caseId"
@@ -263,6 +269,59 @@ fun CaseDiaryApp(
                     }
                 },
                 onRequestPermissionOverride = onRequestNotificationPermission,
+                onPrivacyPolicyClick = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.navigate(CaseDiaryRoutes.PRIVACY_POLICY) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onTermsOfUseClick = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.navigate(CaseDiaryRoutes.TERMS_OF_USE) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+                onLicensesClick = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.navigate(CaseDiaryRoutes.OPEN_SOURCE_LICENSES) {
+                            launchSingleTop = true
+                        }
+                    }
+                },
+            )
+        }
+
+        composable(route = CaseDiaryRoutes.PRIVACY_POLICY) { backStackEntry ->
+            LegalDocumentScreen(
+                documentType = LegalDocumentType.PRIVACY_POLICY,
+                onNavigateBack = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+
+        composable(route = CaseDiaryRoutes.TERMS_OF_USE) { backStackEntry ->
+            LegalDocumentScreen(
+                documentType = LegalDocumentType.TERMS_OF_USE,
+                onNavigateBack = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.popBackStack()
+                    }
+                },
+            )
+        }
+
+        composable(route = CaseDiaryRoutes.OPEN_SOURCE_LICENSES) { backStackEntry ->
+            OpenSourceLicensesScreen(
+                onNavigateBack = {
+                    if (backStackEntry.canPerformNavigation(navController)) {
+                        navController.popBackStack()
+                    }
+                },
             )
         }
     }

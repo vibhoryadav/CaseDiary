@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
+val hasReleaseSigning = keystorePropertiesFile.isFile
+if (hasReleaseSigning) {
+    keystorePropertiesFile.inputStream().use { keystoreProperties.load(it) }
 }
 
 android {
@@ -29,11 +38,46 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                val rawStorePath = keystoreProperties.getProperty("storeFile")?.trim().orEmpty()
+                require(rawStorePath.isNotEmpty()) {
+                    "keystore.properties must define storeFile."
+                }
+                val expandedStorePath = if (rawStorePath.startsWith("~/")) {
+                    System.getProperty("user.home") + rawStorePath.removePrefix("~")
+                } else {
+                    rawStorePath
+                }
+                val resolvedStoreFile = rootProject.file(expandedStorePath).canonicalFile
+                val repoRootCanonical = rootProject.projectDir.canonicalFile
+                require(
+                    !resolvedStoreFile.toPath().startsWith(repoRootCanonical.toPath()),
+                ) {
+                    "Release keystore must be kept outside the repository directory."
+                }
+                require(resolvedStoreFile.isFile) {
+                    "Release keystore file not found at configured storeFile path."
+                }
+                storeFile = resolvedStoreFile
+                storePassword = keystoreProperties.getProperty("storePassword")?.takeIf { it.isNotEmpty() }
+                    ?: error("keystore.properties must define storePassword.")
+                keyAlias = keystoreProperties.getProperty("keyAlias")?.takeIf { it.isNotEmpty() }
+                    ?: error("keystore.properties must define keyAlias.")
+                keyPassword = keystoreProperties.getProperty("keyPassword")?.takeIf { it.isNotEmpty() }
+                    ?: error("keystore.properties must define keyPassword.")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            signingConfig = signingConfigs.getByName("debug")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

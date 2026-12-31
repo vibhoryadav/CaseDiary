@@ -154,6 +154,67 @@
     <string name="feedback_all_data_deleted">All data deleted.</string>
     <string name="error_delete_all_data">Could not delete all data. Please try again.</string>
 
+    <!-- Legal, terms, and open-source licenses -->
+    <string name="heading_legal_and_about">Legal and about</string>
+    <string name="settings_version_summary">CaseDiary v%1$s — Offline diary for Indian advocates (18+)</string>
+    <string name="title_privacy_policy">Privacy Policy</string>
+    <string name="subtitle_privacy_policy">Draft offline policy covering device-only data storage</string>
+    <string name="title_terms_of_use">Terms of Use</string>
+    <string name="subtitle_terms_of_use">Draft terms, 18+ eligibility, and court-record verification</string>
+    <string name="title_open_source_licenses">Licences</string>
+    <string name="row_open_source_licenses">Third-party libraries and licences</string>
+    <string name="subtitle_open_source_licenses">Open-source components bundled in CaseDiary</string>
+
+    <string name="legal_draft_notice_heading">Draft notice — Lawyer review required</string>
+    <string name="privacy_draft_notice">Draft Privacy Policy (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for practicing advocates and adult legal professionals aged 18+.</string>
+    <string name="terms_draft_notice">Draft Terms of Use (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for practicing advocates and adult legal professionals aged 18+.</string>
+
+    <string name="privacy_section_scope_title">1. Publisher, contact, and 18+ eligibility</string>
+    <string name="privacy_section_scope_body">CaseDiary is published by Vibhor Yadav (Country: India). Privacy or data questions can be sent to vibhor72008@gmail.com. No telephone number or street address is operated for support. CaseDiary is intended solely for practicing advocates and adult legal professionals aged 18 years or older (18+).</string>
+    <string name="privacy_section_data_title">2. Information stored locally on your device</string>
+    <string name="privacy_section_data_body">All case and hearing details are typed manually by you and stored only on this device in CaseDiary\'s private Room SQLite database (casediary.db): case title, case number, optional CNR number, court name, client name, optional client phone number, next or last hearing date, optional notes, and recorded hearing summaries. CaseDiary also stores local preferences (daily reminder on/off and chosen app language in English or Hindi) on this device.</string>
+    <string name="privacy_section_offline_title">3. Offline operation and device-level protections</string>
+    <string name="privacy_section_offline_body">CaseDiary declares no INTERNET permission, runs no servers, requires no user account, and contains no analytics, crash reporting, or advertising SDKs. Android cloud backup (allowBackup="false") and device-to-device data transfer are disabled in the app manifest, and CaseDiary does not write client names, case numbers, phone numbers, or notes to Android system logs. Records remain inside Android\'s app-private directory without separate database password encryption, so protect your phone with a screen lock and device encryption.</string>
+    <string name="privacy_section_permissions_title">4. Reminders permission and WhatsApp drafts</string>
+    <string name="privacy_section_permissions_body">CaseDiary requests Android notification permission (POST_NOTIFICATIONS) only if you turn on the optional daily 7:00 PM reminder for tomorrow\'s hearings; lock-screen notification previews hide client names and case titles until your phone is unlocked. When you tap Message client, CaseDiary checks whether WhatsApp or WhatsApp Business is installed and opens a pre-filled draft in WhatsApp for you to inspect and press Send yourself. CaseDiary never reads your contacts or WhatsApp chats and never sends messages automatically.</string>
+    <string name="privacy_section_control_title">5. Deleting your records and contact</string>
+    <string name="privacy_section_control_body">Because all records live solely on your phone, you have direct control to edit or delete individual cases (with confirmation), erase every saved case and hearing record in Settings via Delete all data, or remove all local app data by uninstalling CaseDiary. Contact: vibhor72008@gmail.com (India).</string>
+
+    <string name="terms_section_eligibility_title">1. Adult legal professionals (18+) and scope</string>
+    <string name="terms_section_eligibility_body">CaseDiary is published by Vibhor Yadav (vibhor72008@gmail.com, India) as a personal offline hearing diary for practicing advocates and adult legal professionals aged 18 years or older (18+). By using the app, you confirm that you meet this age and professional-use requirement.</string>
+    <string name="terms_section_accuracy_title">2. Manually typed dates must be verified with the court record</string>
+    <string name="terms_section_accuracy_body">All hearing dates, case titles, case numbers, CNR numbers, client details, and hearing notes are typed manually by you. CaseDiary does not connect to eCourts or any court registry, does not pull official cause lists or court orders, and cannot guarantee exact reminder delivery times under Android battery optimization or Doze mode. You must independently verify every hearing date, court record, and limitation period directly against the official court record before acting or relying on any entry.</string>
+    <string name="terms_section_disclaimer_title">3. Personal utility only, not legal advice</string>
+    <string name="terms_section_disclaimer_body">CaseDiary provides local note-keeping and reminder tools only and does not constitute legal advice or case management guarantees. These Terms make no fabricated performance claims, endorsements, or warranties.</string>
+    <string name="terms_section_thirdparty_title">4. WhatsApp handoff and external apps</string>
+    <string name="terms_section_thirdparty_body">Tapping Message client prepares a local text draft and hands it to WhatsApp (or lets you copy the text manually if WhatsApp is missing). Any message you review and choose to send through WhatsApp or another messaging app is governed by that app\'s own terms and privacy policy.</string>
+    <string name="terms_section_liability_title">5. Backups, disclaimer, and governing law</string>
+    <string name="terms_section_liability_body">Because cloud backups are turned off for confidentiality, deleting records, clearing app storage, or losing your device permanently removes unbacked data. CaseDiary is provided AS IS without warranties to the extent permitted by applicable laws of India, and the publisher is not liable for missed court dates, delayed reminders, or lost data. Contact: vibhor72008@gmail.com (India).</string>
+
+    <string name="licenses_intro_heading">Third-party libraries and licences</string>
+    <string name="licenses_intro_body">CaseDiary works offline and bundles the Hind Devanagari/Latin font family plus the open-source libraries listed below from Android Jetpack, Kotlin, and Google. Licence notices appear below offline.</string>
+    <string name="license_sil_ofl_1_1">SIL Open Font License, Version 1.1</string>
+    <string name="license_apache_2_0">Apache License, Version 2.0</string>
+    <string name="library_hind_name">Hind Font Family (Regular, Medium, SemiBold)</string>
+    <string name="library_hind_meta">Copyright © 2014 Indian Type Foundry — bundled typeface (res/font/hind_*.ttf).</string>
+    <string name="library_kotlin_name">Kotlin Standard Library, Coroutines &amp; Serialization Core</string>
+    <string name="library_kotlin_meta">org.jetbrains.kotlin:kotlin-stdlib (2.1.20), org.jetbrains.kotlinx:kotlinx-coroutines-android (1.10.2), kotlinx-serialization-core — Copyright JetBrains s.r.o. and Kotlin contributors.</string>
+    <string name="library_compose_name">AndroidX Jetpack Compose &amp; Material 3</string>
+    <string name="library_compose_meta">androidx.compose:compose-bom (2025.04.01), ui, foundation, animation, material3, material-icons-extended — Copyright The Android Open Source Project.</string>
+    <string name="library_navigation_name">AndroidX Navigation Compose</string>
+    <string name="library_navigation_meta">androidx.navigation:navigation-compose (2.8.9) — Copyright The Android Open Source Project.</string>
+    <string name="library_room_name">AndroidX Room &amp; SQLite</string>
+    <string name="library_room_meta">androidx.room:room-runtime &amp; room-ktx (2.7.1), androidx.sqlite:sqlite-framework (2.5.0) — Copyright The Android Open Source Project.</string>
+    <string name="library_work_name">AndroidX WorkManager</string>
+    <string name="library_work_meta">androidx.work:work-runtime-ktx (2.10.1) — Copyright The Android Open Source Project.</string>
+    <string name="library_androidx_core_name">AndroidX AppCompat, Core KTX, Activity &amp; Lifecycle</string>
+    <string name="library_androidx_core_meta">androidx.appcompat (1.7.0), androidx.core:core-ktx (1.16.0), androidx.activity:activity-compose (1.10.1), androidx.lifecycle:* (2.8.7) — Copyright The Android Open Source Project.</string>
+    <string name="library_annotations_guava_name">JetBrains Annotations, JSpecify &amp; Guava ListenableFuture</string>
+    <string name="library_annotations_guava_meta">org.jetbrains:annotations (23.0.0), org.jspecify:jspecify (1.0.0), com.google.guava:listenablefuture (1.0) — Copyright respective authors.</string>
+    <string name="license_apache_2_0_heading">Apache License, Version 2.0 (Summary Notice)</string>
+    <string name="license_apache_2_0_notice_body">Licensed under the Apache License, Version 2.0 (the "License"); you may not use these components except in compliance with the License. Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See http://www.apache.org/licenses/LICENSE-2.0 for full terms.</string>
+    <string name="license_hind_ofl_heading">Hind Font — SIL Open Font License 1.1</string>
+
     <!-- Notifications & WhatsApp drafts -->
     <string name="notification_channel_name">Tomorrow\'s hearings</string>
     <string name="notification_channel_description">Daily evening reminder for hearings scheduled tomorrow.</string>

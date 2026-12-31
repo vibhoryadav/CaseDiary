@@ -152,6 +152,67 @@
     <string name="feedback_all_data_deleted">सभी डेटा हटा दिया गया।</string>
     <string name="error_delete_all_data">सभी डेटा हटाया नहीं जा सका। कृपया पुनः प्रयास करें।</string>
 
+    <!-- Legal, terms, and open-source licenses -->
+    <string name="heading_legal_and_about">कानूनी जानकारी और विवरण</string>
+    <string name="settings_version_summary">CaseDiary v%1$s — भारतीय अधिवक्ताओं (18+) के लिए ऑफ़लाइन डायरी</string>
+    <string name="title_privacy_policy">गोपनीयता नीति</string>
+    <string name="subtitle_privacy_policy">केवल डिवाइस पर डेटा भंडारण से जुड़ी मसौदा ऑफ़लाइन नीति</string>
+    <string name="title_terms_of_use">उपयोग की शर्तें</string>
+    <string name="subtitle_terms_of_use">मसौदा शर्तें, 18+ पात्रता और न्यायालय रिकॉर्ड सत्यापन</string>
+    <string name="title_open_source_licenses">लाइसेंस</string>
+    <string name="row_open_source_licenses">तृतीय-पक्ष लाइब्रेरी और लाइसेंस</string>
+    <string name="subtitle_open_source_licenses">CaseDiary में शामिल ओपन-सोर्स घटक</string>
+
+    <string name="legal_draft_notice_heading">मसौदा सूचना — वकील समीक्षा आवश्यक</string>
+    <string name="privacy_draft_notice">गोपनीयता नीति का मसौदा (ऐप संस्करण %1$s), जिसे औपचारिक सार्वजनिक प्रकाशन से पहले किसी योग्य वकील द्वारा समीक्षा के लिए तैयार किया गया है। प्रकाशक: Vibhor Yadav (भारत)। संपर्क ईमेल: vibhor72008@gmail.com । CaseDiary 18+ आयु के वयस्क विधि व्यवसायियों और अधिवक्ताओं के उपयोग के लिए है।</string>
+    <string name="terms_draft_notice">उपयोग की शर्तों का मसौदा (ऐप संस्करण %1$s), जिसे औपचारिक सार्वजनिक प्रकाशन से पहले किसी योग्य वकील द्वारा समीक्षा के लिए तैयार किया गया है। प्रकाशक: Vibhor Yadav (भारत)। संपर्क ईमेल: vibhor72008@gmail.com । CaseDiary 18+ आयु के वयस्क विधि व्यवसायियों और अधिवक्ताओं के उपयोग के लिए है।</string>
+
+    <string name="privacy_section_scope_title">1. प्रकाशक, संपर्क और 18+ पात्रता</string>
+    <string name="privacy_section_scope_body">CaseDiary के प्रकाशक Vibhor Yadav (देश: भारत) हैं। गोपनीयता या डेटा से जुड़े प्रश्नों के लिए संपर्क ईमेल vibhor72008@gmail.com है। सहायता के लिए कोई फ़ोन नंबर या डाक पता नहीं दिया या एकत्र किया जाता है। यह ऐप केवल 18 वर्ष या उससे अधिक आयु (18+) के वयस्क अधिवक्ताओं और विधि व्यवसायियों के लिए है।</string>
+    <string name="privacy_section_data_title">2. आपके डिवाइस पर स्थानीय रूप से सहेजी जाने वाली जानकारी</string>
+    <string name="privacy_section_data_body">सभी मुकदमे और सुनवाई विवरण आपके द्वारा स्वयं टाइप किए जाते हैं और केवल इसी डिवाइस पर CaseDiary के निजी Room SQLite डेटाबेस (casediary.db) में रहते हैं: मुकदमे का शीर्षक, मुकदमा संख्या, वैकल्पिक CNR संख्या, न्यायालय का नाम, मुवक्किल का नाम, वैकल्पिक फ़ोन नंबर, अगली या अंतिम सुनवाई तारीख, वैकल्पिक टिप्पणियाँ और दर्ज सुनवाई सारांश। भाषा (अंग्रेज़ी या हिन्दी) और रिमाइंडर सेटिंग भी स्थानीय रूप से सहेजी जाती हैं।</string>
+    <string name="privacy_section_offline_title">3. पूर्ण ऑफ़लाइन संचालन और डिवाइस सुरक्षा</string>
+    <string name="privacy_section_offline_body">CaseDiary इंटरनेट अनुमति (INTERNET permission) नहीं मांगता, कोई सर्वर नहीं चलाता, कोई खाता नहीं बनाता और कोई एनालिटिक्स, क्रैश ट्रैकिंग या विज्ञापन SDK शामिल नहीं करता। ऐप मेनिफ़ेस्ट में एंड्रॉयड क्लाउड बैकअप (allowBackup="false") और डिवाइस ट्रांसफ़र बंद हैं, और मुवक्किल के नाम, मुकदमा संख्या, फ़ोन नंबर या टिप्पणियाँ सिस्टम लॉग में नहीं लिखी जातीं। डेटा ऐप के निजी सैंडबॉक्स में रहता है, पर अलग ऐप पासवर्ड से एन्क्रिप्टेड नहीं है—इसलिए अपने फ़ोन पर स्क्रीन लॉक और डिवाइस एन्क्रिप्शन सक्रिय रखें।</string>
+    <string name="privacy_section_permissions_title">4. रिमाइंडर अनुमति और व्हाट्सएप मसौदे</string>
+    <string name="privacy_section_permissions_body">CaseDiary एंड्रॉयड सूचना अनुमति (POST_NOTIFICATIONS) तभी मांगता है जब आप कल की सुनवाइयों का दैनिक शाम 7:00 बजे का रिमाइंडर चालू करते हैं; लॉक स्क्रीन सूचना पूर्वावलोकन में मुवक्किल के नाम और मुकदमों के शीर्षक छिपे रहते हैं। जब आप मुवक्किल को संदेश भेजें चुनते हैं, तो ऐप जांचता है कि WhatsApp या WhatsApp Business इंस्टॉल है या नहीं और आपके निरीक्षण तथा स्वयं भेजने के लिए मसौदा खोलता है। CaseDiary कभी आपके संपर्क या चैट नहीं पढ़ता और न ही स्वयं संदेश भेजता है।</string>
+    <string name="privacy_section_control_title">5. डेटा हटाना और संपर्क</string>
+    <string name="privacy_section_control_body">चूंकि पूरा डेटा केवल आपके फ़ोन पर रहता है, आप किसी एक मुकदमे को पुष्टि के साथ हटा सकते हैं, सेटिंग्स में सभी डेटा हटाएं चुनकर सभी रिकॉर्ड मिटा सकते हैं, या ऐप अनइंस्टॉल करके पूरा स्थानीय डेटा हटा सकते हैं। संपर्क ईमेल: vibhor72008@gmail.com (भारत)।</string>
+
+    <string name="terms_section_eligibility_title">1. वयस्क विधि व्यवसायी (18+) और दायरा</string>
+    <string name="terms_section_eligibility_body">CaseDiary को Vibhor Yadav (vibhor72008@gmail.com, भारत) द्वारा 18 वर्ष या उससे अधिक आयु (18+) के अधिवक्ताओं और वयस्क विधि व्यवसायियों के व्यक्तिगत ऑफ़लाइन डायरी टूल के रूप में उपलब्ध कराया गया है। ऐप का उपयोग करके आप पुष्टि करते हैं कि आप इस आयु और पेशेवर उपयोग की शर्त को पूरा करते हैं।</string>
+    <string name="terms_section_accuracy_title">2. टाइप की गई तारीखों को न्यायालय के रिकॉर्ड से सत्यापित करना आवश्यक है</string>
+    <string name="terms_section_accuracy_body">सभी सुनवाई तारीखें, मुकदमे का विवरण, CNR संख्या, मुवक्किल जानकारी और टिप्पणियाँ आपके द्वारा स्वयं टाइप की जाती हैं। CaseDiary eCourts या किसी न्यायालय की वेबसाइट से नहीं जुड़ता, आधिकारिक कॉज़ लिस्ट या आदेश प्राप्त नहीं करता और एंड्रॉयड बैटरी बचत या डोज़ मोड के कारण ठीक समय पर रिमाइंडर आने की गारंटी नहीं देता। किसी भी प्रविष्टि पर भरोसा करने से पहले प्रत्येक सुनवाई तारीख, कॉज़ लिस्ट और परिसीमा अवधि को सीधे आधिकारिक न्यायालय रिकॉर्ड से सत्यापित करना पूरी तरह आपकी ज़िम्मेदारी है।</string>
+    <string name="terms_section_disclaimer_title">3. केवल व्यक्तिगत डायरी सहायता, विधिक सलाह नहीं</string>
+    <string name="terms_section_disclaimer_body">CaseDiary केवल स्थानीय नोट रखने और रिमाइंडर के लिए एक साधन है और यह कोई विधिक सलाह या केस प्रबंधन गारंटी प्रदान नहीं करता। इनमें कोई गढ़ी हुई समीक्षाएं, अनुमोदन या असत्य दावे नहीं हैं।</string>
+    <string name="terms_section_thirdparty_title">4. व्हाट्सएप मसौदा और तृतीय-पक्ष ऐप</string>
+    <string name="terms_section_thirdparty_body">मुवक्किल को संदेश भेजें चुनने पर ऐप एक स्थानीय संदेश मसौदा तैयार करके WhatsApp में खोलता है (या WhatsApp न होने पर कॉपी करने का विकल्प देता है)। आप जो भी संदेश जांचकर किसी बाहरी ऐप से भेजते हैं, वह उस ऐप की शर्तों और गोपनीयता नीति के अधीन होता है।</string>
+    <string name="terms_section_liability_title">5. बैकअप, वारंटी अस्वीकरण और लागू कानून</string>
+    <string name="terms_section_liability_body">गोपनीयता के लिए क्लाउड बैकअप बंद होने के कारण, डेटा हटाने, ऐप स्टोरेज साफ़ करने या फ़ोन खोने पर बिना बाहरी बैकअप वाला डेटा स्थायी रूप से समाप्त हो जाता है। भारत के लागू कानूनों के अंतर्गत अनुमत अधिकतम सीमा तक, CaseDiary "जैसा है" के आधार पर उपलब्ध कराया गया है और प्रकाशक किसी छूटी हुई सुनवाई तारीख, विलंबित रिमाइंडर या डेटा हानि के लिए उत्तरदायी नहीं है। संपर्क: vibhor72008@gmail.com (भारत)।</string>
+
+    <string name="licenses_intro_heading">तृतीय-पक्ष लाइब्रेरी और लाइसेंस</string>
+    <string name="licenses_intro_body">CaseDiary पूरी तरह ऑफ़लाइन चलता है और इसमें नीचे सूचीबद्ध Hind देवनागरी/लैटिन फ़ॉन्ट तथा Android Jetpack, Kotlin और Google की ओपन-सोर्स लाइब्रेरी शामिल हैं। लाइसेंस विवरण नीचे ऑफ़लाइन उपलब्ध हैं।</string>
+    <string name="license_sil_ofl_1_1">SIL Open Font License, Version 1.1</string>
+    <string name="license_apache_2_0">Apache License, Version 2.0</string>
+    <string name="library_hind_name">Hind Font Family (Regular, Medium, SemiBold)</string>
+    <string name="library_hind_meta">Copyright © 2014 Indian Type Foundry — ऐप में शामिल फ़ॉन्ट (res/font/hind_*.ttf)।</string>
+    <string name="library_kotlin_name">Kotlin Standard Library, Coroutines व Serialization Core</string>
+    <string name="library_kotlin_meta">org.jetbrains.kotlin:kotlin-stdlib (2.1.20), org.jetbrains.kotlinx:kotlinx-coroutines-android (1.10.2), kotlinx-serialization-core — Copyright JetBrains s.r.o. एवं Kotlin योगदानकर्ता।</string>
+    <string name="library_compose_name">AndroidX Jetpack Compose व Material 3</string>
+    <string name="library_compose_meta">androidx.compose:compose-bom (2025.04.01), ui, foundation, animation, material3, material-icons-extended — Copyright The Android Open Source Project।</string>
+    <string name="library_navigation_name">AndroidX Navigation Compose</string>
+    <string name="library_navigation_meta">androidx.navigation:navigation-compose (2.8.9) — Copyright The Android Open Source Project।</string>
+    <string name="library_room_name">AndroidX Room व SQLite</string>
+    <string name="library_room_meta">androidx.room:room-runtime व room-ktx (2.7.1), androidx.sqlite:sqlite-framework (2.5.0) — Copyright The Android Open Source Project।</string>
+    <string name="library_work_name">AndroidX WorkManager</string>
+    <string name="library_work_meta">androidx.work:work-runtime-ktx (2.10.1) — Copyright The Android Open Source Project।</string>
+    <string name="library_androidx_core_name">AndroidX AppCompat, Core KTX, Activity व Lifecycle</string>
+    <string name="library_androidx_core_meta">androidx.appcompat (1.7.0), androidx.core:core-ktx (1.16.0), androidx.activity:activity-compose (1.10.1), androidx.lifecycle:* (2.8.7) — Copyright The Android Open Source Project।</string>
+    <string name="library_annotations_guava_name">JetBrains Annotations, JSpecify व Guava ListenableFuture</string>
+    <string name="library_annotations_guava_meta">org.jetbrains:annotations (23.0.0), org.jspecify:jspecify (1.0.0), com.google.guava:listenablefuture (1.0) — संबंधित कॉपीराइट धारक।</string>
+    <string name="license_apache_2_0_heading">Apache License, Version 2.0 (सारांश सूचना)</string>
+    <string name="license_apache_2_0_notice_body">Licensed under the Apache License, Version 2.0 (the "License"); you may not use these components except in compliance with the License. Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See http://www.apache.org/licenses/LICENSE-2.0 for full terms.</string>
+    <string name="license_hind_ofl_heading">Hind फ़ॉन्ट — SIL Open Font License 1.1</string>
+
     <!-- Notifications & WhatsApp drafts -->
     <string name="notification_channel_name">कल की सुनवाई</string>
     <string name="notification_channel_description">कल के लिए निर्धारित सुनवाइयों का दैनिक शाम का रिमाइंडर।</string>

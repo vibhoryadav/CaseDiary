@@ -416,3 +416,48 @@ None found.
 
 ### 7. Final Review Status
 - **APPROVED (Pass 2)** — Zero Critical, High, or Medium open findings; verified and ready to commit and push Phase 8.
+
+
+
+---
+
+## Phase 9: Legal Pages and Honesty Self-Review
+
+### 1. Review Summary
+- **Scope:** Single-pass independent self-review (per user instruction: no subagents) of Phase 9 changes (`git diff e4bb741`), offline Privacy Policy, draft Terms of Use, Third-Party Libraries & Licences screen, external release keystore configuration in `app/build.gradle.kts`, English/Hindi string parity, merged release manifest, R8 APK asset packaging, lint results, and instrumentation/live verification in `/Users/vibhoryadav/CaseDiary`.
+- **Findings Summary:** **0 Critical, 0 High, 0 Medium**, and **3 non-blocking Low** observations.
+
+### 2. Files Inspected
+- **Build & Privacy Config:** `app/build.gradle.kts`, `.gitignore`, `app/src/main/AndroidManifest.xml`, `app/src/main/res/xml/backup_rules.xml`, `app/src/main/res/xml/data_extraction_rules.xml`, `app/build/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml`
+- **Legal UI & App Navigation:** `ui/legal/LegalDocumentScreen.kt`, `ui/legal/OpenSourceLicensesScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/CaseDiaryApp.kt`, `app/src/main/assets/licenses/Hind-OFL.txt`
+- **Resources & Tests:** `res/values/strings.xml`, `res/values-hi/strings.xml`, `app/src/test/java/com/casediary/app/ui/legal/LegalMetadataTest.kt`, `app/src/androidTest/java/com/casediary/app/ui/Phase9LegalAndHonestyTest.kt`
+- **Release & Test Reports:** `app/build/outputs/apk/release/app-release-unsigned.apk`, `app/build/reports/lint-results-debug.txt`, `app/build/test-results/testDebugUnitTest/TEST-*.xml`, `app/build/outputs/androidTest-results/connected/debug/*.xml`, `:app:dependencies --configuration releaseRuntimeClasspath`
+
+### 3. Tests and Tools Actually Executed
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest assembleDebug assembleRelease lintDebug --no-daemon`
+   - **Unit tests:** `59/59` passed across 15 suites (`0` failed, `0` skipped), including `LegalMetadataTest` (`2/2`).
+   - **Instrumentation tests (`casediary_api35(AVD) - 15`):** `26/26` passed (`0` failed, `0` skipped), including `Phase9LegalAndHonestyTest` verifying `PackageManager` zero `INTERNET` permission, `FLAG_ALLOW_BACKUP == 0`, `>= 48.dp` Settings links, `Heading` semantics, offline English/Hindi Privacy Policy, Terms of Use (draft notice, `18+`, court-record verification warning, contact details `Vibhor Yadav` / `vibhor72008@gmail.com` / `India`), Third-Party Libraries & Licences (`Hind` SIL OFL 1.1 text + Jetpack/Kotlin/Google notices), and `2.0x` Dark Mode EN/HI zero visual overflow.
+   - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors (`46` pre-existing dependency/`mipmap-anydpi-v26` warnings, `0` Kotlin/Compose/string warnings).
+   - **Release build:** `minifyReleaseWithR8` & `assembleRelease` produced `app-release-unsigned.apk` cleanly with debug signing removed from `release`.
+2. **Live Emulator Verification (`verify_phase9.py` + screenshot inspection):** Verified all three pages open cleanly offline in Light English and Dark Hindi on `emulator-5554` with zero crashes or logged contact data in `logcat`, and confirmed `assets/licenses/Hind-OFL.txt` packs into `app-release-unsigned.apk`.
+3. **Static Dependency & Parity Checks:** Verified 100% EN/HI string key parity (`EN minus HI: []`, `HI minus EN: []`) and checked POM licenses across `releaseRuntimeClasspath` dependencies.
+
+### 4. Findings Grouped by Severity
+- **CRITICAL:** None found.
+- **HIGH:** None found.
+- **MEDIUM:** None found.
+- **LOW (non-blocking observations):**
+  1. **[LOW-1]** `app/build.gradle.kts:41-79`: When `keystore.properties` is absent, `release` leaves `signingConfig` unset (`app-release-unsigned.apk`) rather than failing `assembleRelease`, allowing R8 checks prior to keystore setup; Phase 10 must verify `app-release.apk` is signed via the external `release` keystore before publishing.
+  2. **[LOW-2]** `app/src/main/java/com/casediary/app/ui/legal/OpenSourceLicensesScreen.kt:94-96`: Reads the bundled 4.3 KB `assets/licenses/Hind-OFL.txt` synchronously inside `remember(context)` on initial composition instead of offloading to `Dispatchers.IO` via `produceState`. Harmless at 4.3 KB without `StrictMode`, noted as a minor polish item.
+  3. **[LOW-3]** `app/src/androidTest/java/com/casediary/app/ui/Phase9LegalAndHonestyTest.kt:190-217`: `assertUnmergedTextFits()` checks root horizontal bounds and `TextLayoutResult` overflow/ellipsis rather than also comparing immediate `parentBounds` (screenshots and root/layout checks still confirm zero truncation at `2.0x`).
+
+### 5. Recommended Fixes
+- None required for Phase 9 completion (`0` Critical/High/Medium findings). In Phase 10, require `keystore.properties` + external release keystore verification before signing and publishing the release APK, and optionally move `loadBundledAssetText` onto `produceState`/`Dispatchers.IO`.
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- Draft Privacy Policy and Terms of Use remain explicitly marked for review by a qualified lawyer prior to formal store/public distribution.
+- Release APK remains unsigned (`app-release-unsigned.apk`) until the user generates the external keystore and creates `keystore.properties` before Phase 10 release signing.
+
+### 7. Final Review Status
+- **APPROVED (Self-Review)** — Zero Critical, High, or Medium findings; verified and ready to commit and push Phase 9.
