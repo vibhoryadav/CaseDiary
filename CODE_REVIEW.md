@@ -470,7 +470,7 @@ None found.
 
 ### 1. Review Summary
 - **Scope:** Single-pass independent self-review (no subagents) of Phase 10 (`git diff 71523ff`): boundary/midnight/month-end/restart tests, hardware `Esc` dialog dismissal (`dismissOnEscape`), signed release APK verification, MIT `LICENSE`, `README.md` with release screenshots, `master-app-build-checklist-for-claude.md` -> `CHECKLIST.md` (`96` items), em-dash cleanup across copy, and `.gitignore` / keystore non-tracking verification.
-- **Findings Summary:** **0 Critical, 0 High, 0 Medium**, and **2 non-blocking Low** observations.
+- **Findings Summary:** **0 Critical, 0 High, 0 Medium**, and **1 non-blocking Low** observation (checklist reclassification resolved `[LOW-2]`).
 
 ### 2. Files Inspected
 - **UI & Focus:** `ui/common/FocusModifiers.kt`, `ui/cases/CaseDetailScreen.kt`, `ui/cases/CaseFormScreen.kt`, `ui/cases/RecordHearingScreen.kt`, `ui/settings/SettingsScreen.kt`
@@ -485,15 +485,14 @@ None found.
    - **Lint (`lintDebug`, `lintVitalRelease`):** `0` errors (`46` pre-existing version-catalog/`mipmap-anydpi-v26` warnings, `0` Kotlin/Compose/string warnings).
 2. **`apksigner verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk`:** Confirmed APK Signature Scheme v2 (`CN=Vibhor Yadav, C=IN`, 2048-bit RSA, SHA-256 `6c17409ef5558964fd7ae2d29be7db826183c17854169ac9f2f892fba6f6b34d`, `2.2M`).
 3. **Live Signed Release APK Verification & Screenshots (`verify_phase10_release.py`):** Installed signed `app-release.apk` on `emulator-5554`, verified add/today/tomorrow/upcoming grouping, hearing record history (`01 Jan -> 05 Jan 2027`), `am force-stop` cold restart persistence, Hindi dark mode, Terms of Use, clean `logcat` (zero crashes or logged client details), refreshed 6 fake-data screenshots under `docs/screenshots/`, and uninstalled package afterward.
-4. **Checklist, Copy & Git Hygiene Checks:** Verified `0` em dashes (`—`) across `app/src/main/res/` and `README.md`, verified all 96 checklist items mapped in `CHECKLIST.md` (`64` Pass, `32` Not applicable), and verified `.gitignore:25:keystore.properties` with empty `git ls-files keystore.properties`.
+4. **Checklist, Copy & Git Hygiene Checks:** Verified `0` em dashes (`—`) across `app/src/main/res/` and `README.md`, verified all 96 verbatim items from `master-app-build-checklist-for-claude.md` mapped in `CHECKLIST.md` (`58` Pass, `1` Fail, `31` Not applicable, `6` Not tested — reclassifying items with untested sub-parts or missing implementation as `Not tested`/`Fail`), and verified `.gitignore:25:keystore.properties` with empty `git ls-files keystore.properties`.
 
 ### 4. Findings Grouped by Severity
 - **CRITICAL:** None found.
 - **HIGH:** None found.
 - **MEDIUM:** None found.
 - **LOW (non-blocking observations):**
-  1. **[LOW-1]** `app/src/androidTest/java/com/casediary/app/ui/Phase8AccessibilityTest.kt:395-400`: Automated `Key.Escape` verification explicitly exercises the Close Case `AlertDialog`; identical `dismissOnEscape` usage on the Delete, Reopen, WhatsApp-missing, Delete-All, and `DatePickerDialog` modals relies on the shared helper (`FocusModifiers.kt:67-82`) rather than separate instrumentation assertions per dialog.
-  2. **[LOW-2]** `CHECKLIST.md`: Section 3 Item 2 omits the trailing example parenthetical `(e.g., Unicode = SPOTIFY)` from the original prompt heading, and Section 1 Item 17 / Section 4 Item 17 carry composite notes (`multi-thousand-row latency Not tested`, `no interactive DOB gate`) inside their Reason fields while keeping the primary `Pass` / `Not applicable` status label.
+  1. **[LOW-1]** `app/src/androidTest/java/com/casediary/app/ui/Phase8AccessibilityTest.kt:395-400`: Automated `Key.Escape` verification explicitly exercises the Close Case `AlertDialog`; identical `dismissOnEscape` usage on the Delete, Reopen, WhatsApp-missing, Delete-All, and `DatePickerDialog` modals relies on the shared helper (`FocusModifiers.kt:67-82`) rather than separate instrumentation assertions per dialog (`Keyboard navigation` in `CHECKLIST.md` accordingly marked **Not tested**).
 
 ### 5. Recommended Fixes
 - None required prior to release tagging (`0` Critical/High/Medium open findings). Optional follow-up tests can invoke `Key.Escape` on the remaining dialogs and benchmark Room queries under multi-thousand-row datasets.

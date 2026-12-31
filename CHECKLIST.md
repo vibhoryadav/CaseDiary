@@ -13,7 +13,7 @@ Every item is marked **Pass**, **Fail**, **Not applicable**, or **Not tested** s
 | **Squash & stretch** | Not applicable | CaseDiary is a calm legal diary utility; Phase 7 design rules specify short, restrained motion rather than elastic cartoon distortion (`Motion.kt`). |
 | **Anticipation wind-up** | Not applicable | Phase 7 requires immediate response on frequent advocacy actions rather than theatrical pre-action wind-ups. |
 | **Staging the focus** | Pass | Single primary `+ Add case` FAB on Home, clear schedule headings (`Overdue`, `Today`, `Tomorrow`, `Upcoming`, `Closed`), and visual focus on active dates (`HomeScreen.kt`, verified visually in `home_light.png` / `home_hindi_dark.png`). |
-| **Pose to pose** | Pass | Distinct declarative Compose states (`Loading`, `Empty`, `Error`, populated schedule groups, `CaseDetail`, `Dialog`, `HearingSavedFeedback`) with bounded transitions (`CaseDiaryApp.kt`, `HomeScreen.kt`). |
+| **Pose to pose** | Not tested | Empty, populated, dialog, and `hearing_saved_feedback` UI states were tested in instrumentation (`Phase1`–`Phase10`), **but DB-error retry UI states (`home_retry_button`, `error_load_cases`, `error_load_case_details`) were tested only in ViewModel unit tests (`HomeViewModelTest`, `CaseDetailViewModelTest`, `CaseFormViewModelTest`) and not rendered in Compose instrumentation tests**. |
 | **Follow through** | Not applicable | Intentional crisp motion stops without overshoot spring bounce (`Motion.kt`). |
 | **Slow in & slow out** | Pass | `CaseDiaryMotion.shortTween()`, `exitTween()`, and `slideTween()` all use `FastOutSlowInEasing` (`Motion.kt`, verified in `DesignTokensTest.kt`). |
 | **Moving in arcs** | Not applicable | Android screen transitions use predictable horizontal slide + fade (`CaseDiaryApp.kt`) rather than curved arc paths. |
@@ -22,19 +22,19 @@ Every item is marked **Pass**, **Fail**, **Not applicable**, or **Not tested** s
 | **Exaggerated feedback** | Not applicable | Restrained legal-diary feedback (`hearing_saved_feedback` card, Snackbars, explicit confirmation dialogs) used instead of exaggerated effects per Phase 7. |
 | **Solid drawing in 3D** | Not applicable | Flat/outlined Material 3 2D surfaces (`OutlinedCard`, `Surface`) without skeuomorphic 3D depth or shadows. |
 | **Overall appeal** | Pass | Verified visually across light/dark themes, English/Hindi modes, and `1.0x`/`2.0x` font scaling in emulator runs and captured release screenshots (`docs/screenshots/`). |
-| **Fitts's law** | Pass | Bottom-right thumb-zone `+ Add case` FAB and full-width `>= 48.dp` action buttons on detail, form, hearing, and settings screens (`Phase7DesignAndMotionTest.kt`, `Phase9LegalAndHonestyTest.kt`). |
-| **Bigger hit areas** | Pass | Full-card clickables (`HomeCaseCard`), full-row `toggleable`/`selectable`/`SettingsNavigationRow` controls, and `>= 48.dp` touch bounds enforced across icon/dialog buttons (`Phase7DesignAndMotionTest.kt`). |
+| **Fitts's law** | Pass | Bottom-right thumb-zone `+ Add case` FAB and full-width `>= 48.dp` action buttons/links verified across primary screens, dialogs, date pickers, and Settings (`Phase7DesignAndMotionTest.kt`, `Phase9LegalAndHonestyTest.kt`). |
+| **Bigger hit areas** | Pass | Full-card clickables (`HomeCaseCard`), full-row `toggleable`/`selectable`/`SettingsNavigationRow` controls, and `>= 48.dp` touch bounds verified across primary actions, icon buttons, dialogs, and Settings legal links (`Phase7DesignAndMotionTest.kt`, `Phase9LegalAndHonestyTest.kt`). |
 | **Hick's law** | Pass | Home presents one main CTA (`Add case`) plus search; Case Detail surfaces scoped actions; Settings organizes choices into four clean cards. |
 | **Miller's law** | Pass | Cases group into five bounded sections; notification summary caps expanded lines at 5 with `+N more` overflow summary (`ReminderComponentsTest.kt`); legal docs chunk into 5 cards. |
-| **Doherty threshold** | Pass | UI transitions stay within `160–200ms` (`Motion.kt`) and interactive local Room queries responded well under `400ms` on tested datasets across emulator runs; multi-thousand-row latency benchmarking was **Not tested**. |
+| **Doherty threshold** | Not tested | UI transitions use `160–200ms` tweens (`Motion.kt`) and small test Room datasets (1–6 cases) responded quickly during emulator runs, **but query/render latency under large databases (thousands of cases) and wall-clock `<400ms` frame timings were not benchmarked**. |
 | **Postel's law** | Pass | Accepts varied Indian/international phone formats (`9810012345`, `09810012345`, `+91 98100 12345`, `00...`, Unicode dashes/spaces, bidi marks) and whitespace while storing normalized E.164 `+` format (`PhoneFormatterTest.kt`, `InputSanitizerTest.kt`). |
 | **Jakob's law** | Pass | Standard Android Material 3 navigation (`TopAppBar` back arrow, bottom-right FAB, `DatePickerDialog`, confirmation `AlertDialog`, `Switch`, and WhatsApp intent handoff). |
 | **Frequency of use** | Pass | High-frequency tasks (typing, search filtering, opening cases, toggling settings, launching WhatsApp draft) execute immediately without blocking animation (`HomeScreen.kt`, `Phase2HomeUiTest.kt`). |
-| **Origin awareness** | Pass | Directional forward/pop horizontal slides (`CaseDiaryApp.kt`), in-place `animateContentSize` validation cards, and inline `hearing_saved_feedback` banner. |
+| **Origin awareness** | Fail | Inline `hearing_saved_feedback` and Settings error banners expand in place, **whereas screen navigations from the `Add case` FAB and case cards slide uniformly from the right edge (`CaseDiaryApp.kt`) rather than animating from the tapped control's origin coordinates**. |
 | **Staggering** | Not applicable | Home case cards render immediately without staggered per-item entrance delays so daily schedules open instantaneously. |
-| **Rubber banding** | Pass | Standard Compose `LazyColumn` and `verticalScroll` edge overscroll physics on API 35 verified across scrollable screens during instrumentation and live runs. |
+| **Rubber banding** | Not tested | Uses Compose Foundation API 35 default overscroll behavior on `LazyColumn` and `verticalScroll`, **but boundary overscroll stretch physics were not explicitly verified or tested**. |
 | **Von Restorff effect** | Pass | Single Navy accent (`PrimaryNavy`) highlights primary actions and active date pills while keeping surrounding cards and text neutral (`Color.kt`, `DesignTokensTest.kt`). |
-| **Interruptible motion** | Pass | Compose coroutine `tween` animations and `NavHost` transitions are interruptible mid-flight, protected against double-tap races via `canPerformNavigation` (`CaseDiaryApp.kt`). |
+| **Interruptible motion** | Not tested | Compose `tween` animations and `NavHost` transitions are coroutine-interruptible by architecture (`canPerformNavigation` prevents double-tap races), **but cancelling or redirecting an active animation mid-flight was not explicitly tested**. |
 | **Peak-end rule** | Pass | Hearing update completion lands cleanly at the top of Case Details with `"Hearing update saved."` feedback (`LiveRegionMode.Polite`), and destructive actions finish cleanly after explicit confirmation (`CaseDetailScreen.kt`, `Phase7DesignAndMotionTest.kt`). |
 
 ---
@@ -45,10 +45,10 @@ Every item is marked **Pass**, **Fail**, **Not applicable**, or **Not tested** s
 
 | Item | Status | Reason |
 | --- | --- | --- |
-| **No purple-to-blue gradients** | Pass | `CaseDiaryLightColorScheme` and `CaseDiaryDarkColorScheme` define flat Navy + neutral slate/gray tokens (`Color.kt`, `DesignTokensTest.kt`, visual screenshots). |
-| **No gradient hero text** | Pass | All headings and titles render in solid `onSurface` / `onPrimaryContainer` colors (`Type.kt`). |
-| **No excessive glow** | Pass | Zero neon/blurred glow shadows; elevation stays restrained via flat outlined Material 3 cards. |
-| **No glossy blobs** | Pass | Clean solid canvas backgrounds (`Background` `#F8FAFC` light / `#0D1117` dark) with no background blobs. |
+| **No purple-to-blue gradients** | Pass | `CaseDiaryLightColorScheme`, `CaseDiaryDarkColorScheme`, and vector drawables define flat Navy + neutral slate/gray colors (`Color.kt`, `DesignTokensTest.kt`, `res/drawable/*.xml` inspected, 0 `Brush`/`Gradient` hits in source). |
+| **No gradient hero text** | Pass | Headings and titles render in solid colors (`Type.kt`, `0` `Brush`/`Gradient` hits across `app/src/main/java/`). |
+| **No excessive glow** | Pass | Zero blur/glow shadows (`0` `RenderEffect`/`blur`/`shadow` hits in `app/src/main/java/`); flat outlined Material 3 cards. |
+| **No glossy blobs** | Pass | Solid canvas backgrounds (`#F8FAFC` light / `#0D1117` dark) with only 3 geometric XML drawables (`res/drawable/*.xml` inspected) and zero background blobs. |
 | **No pill badges above headlines** | Pass | `TopAppBar` headlines sit directly on clean app bar surfaces without eyebrow pill tags. |
 | **No untouched shadcn components** | Not applicable | Native Android Jetpack Compose Material 3 app (not web/shadcn); all 29 Material 3 color slots and 15 typography slots are explicitly customized (`Theme.kt`, `Type.kt`, `DesignTokensTest.kt`). |
 | **No glassmorphism cards everywhere** | Pass | All cards and dialogs use opaque solid `Surface`/`OutlinedCard` fills (`Color.kt`, `Theme.kt`). |
@@ -99,7 +99,7 @@ Every item is marked **Pass**, **Fail**, **Not applicable**, or **Not tested** s
 | # | Item | Status | Reason |
 | --- | --- | --- | --- |
 | 1 | **HTTP/2 Rapid Reset** | Not applicable | Completely offline Android app; declares no `INTERNET` permission and runs no HTTP server (`AndroidManifest.xml`, merged release manifest verified). |
-| 2 | **52-char username / Unicode normalization exploits** | Pass | No usernames or login identifiers exist; `InputSanitizer` applies `Normalizer.Form.NFC`, strips disallowed/bidi control characters, avoids splitting surrogate pairs, and enforces max lengths on every field (`InputSanitizerTest.kt`, `Phase4SafetyAndPrivacyTest.kt`). |
+| 2 | **52-char username / Unicode normalization exploits (e.g., Unicode = SPOTIFY)** | Pass | No usernames or login accounts exist; `InputSanitizer` applies `Normalizer.Form.NFC`, strips disallowed/bidi control characters, avoids splitting surrogate pairs, and enforces max lengths on all 9 diary/search fields (`InputSanitizerTest.kt`, `Phase4SafetyAndPrivacyTest.kt`). |
 | 3 | **SAML bypass** | Not applicable | Offline single-user app with no authentication or SAML. |
 | 4 | **nOAuth email spoof** | Not applicable | Offline app with no OAuth or login. |
 | 5 | **GraphQL aliases** | Not applicable | Local Room SQLite storage only; no GraphQL endpoints. |
@@ -138,9 +138,9 @@ Every item is marked **Pass**, **Fail**, **Not applicable**, or **Not tested** s
 | 12 | **No unsupported claims** | Pass | Explicitly discloses manual date entry requiring official court-record verification, Android Doze delay caveat on 7:00 PM reminders, and lack of app-level SQLCipher DB encryption (`strings.xml`, `README.md`). |
 | 13 | **Add alt text** | Pass | Meaningful controls carry explicit content descriptions (`Back`, `Settings`, `Clear search`, court/client semantic summaries, date-picker action labels), while decorative icons inside labeled buttons set `contentDescription = null` (`Phase8AccessibilityTest.kt`). |
 | 14 | **Fix color contrast** | Pass | Verified WCAG AA text (`>= 4.5:1`) and WCAG 1.4.11 non-text border (`>= 3.0:1`) contrast in both Light and Dark themes via `DesignTokensTest.kt` and emulator screenshot inspection. |
-| 15 | **Keyboard navigation** | Pass | `Tab`/`Shift+Tab` traverses inputs and dialogs (`MoveFocusOnTabNode`, ignoring `Alt/Ctrl/Meta+Tab`), `Enter` triggers actions, and `Esc` dismisses all modal dialogs (`dismissOnEscape`), verified in `Phase8AccessibilityTest.kt` and live hardware-Tab verification (`verify_phase8.py`); relies on standard Material 3 `InputMode.Keyboard` focus indicators. |
+| 15 | **Keyboard navigation** | Not tested | `Tab`/`Shift+Tab`/`Alt+Tab`/`Enter` on `CaseFormScreen`, `RecordHearingScreen`, and Close Case `AlertDialog`, plus `Esc` dismissal on Close Case `AlertDialog` are verified (`Phase8AccessibilityTest.kt`, `verify_phase8.py`), **but `Tab` navigation across `HomeScreen`/`SettingsScreen`/`LegalDocumentScreen`, `Esc` on the other 6 modals, and visual `visible focus states` inspection were not tested**. |
 | 16 | **Business details** | Pass | Displays publisher name (`Vibhor Yadav`), verified contact email (`vibhor72008@gmail.com`), and country (`India`) with no phone number or street address per publisher instructions (`LegalDocumentScreen.kt`, `README.md`); commercial address `Not applicable` for individual free open-source publication (subject to lawyer review before formal store listing). |
-| 17 | **Age consent for kids** | Not applicable | App is explicitly scoped in Privacy Policy and Terms for adult legal professionals (`18+`) and collects no personal data online or from minors (`Not tested`: no interactive DOB gate UI implemented). |
+| 17 | **Age consent for kids** | Not tested | Privacy Policy and Terms state CaseDiary is restricted to adult legal professionals (`18+`) and the offline app creates no accounts or child data collection, **but no interactive age-gating or DOB verification flow is implemented or tested**. |
 | 18 | **Unsubscribe link** | Not applicable | Offline app sends zero emails (`no INTERNET permission` or email backend). |
 | 19 | **License stock images** | Pass | Zero stock images are bundled; UI icons come from Apache-2.0 Material Icons and bundled `Hind` typeface includes copyright & full `SIL OFL 1.1` text in `app/src/main/assets/licenses/Hind-OFL.txt` and `OpenSourceLicensesScreen.kt` (verified in `Phase9LegalAndHonestyTest.kt` and signed release APK). |
 | 20 | **Data deletion option** | Pass | Supports per-case deletion with confirmation (`CaseDetailScreen.kt`) and full **Delete all data** confirmation wiping SQLite records and preferences (`SettingsScreen.kt`), verified in `Phase1CasesUiTest.kt`, `Phase4SafetyAndPrivacyTest.kt`, and `Phase10ReleaseReadinessTest.kt`. |
