@@ -667,3 +667,48 @@ None found.
 ## Documentation & Pre-Commit Repository Sync
 - **Updated:** Replaced stale `v0.1.0` screenshots in `docs/screenshots/` with current signed-build screenshots (`home_heritage_light.png`, `home_heritage_dark.png`, `home_modern_corporate_light.png`, `practice_picker_32areas_light.png`, `add_matter_ma_light.png`, `detail_ma_checklist_light.png`) and synced `README.md` and `CHECKLIST.md` to match the verified Chambers + All-Practice Lawyers state (`77/77` unit tests across 18 suites, `35/35` instrumentation tests on `casediary_api35`, `0` lint errors, signed `app-release.apk`).
 - **Source & Build State:** No `.kt`, `.xml`, or `.gradle` files were altered after the verified `All-Practice Upgrade Pass`; ready to commit and push `main` to GitHub.
+
+
+---
+
+## `v0.2.0` Release Bump, Verification & Strict Checklist Audit (`5c31e14` -> `v0.2.0`)
+
+### 1. Review Summary
+- **Independent Reviewer Agent:** `v0.2.0 Release Code Reviewer` (`research` subagent `7d40d20b-f0dd-4749-810d-30bdeecc6edd`) audited the working-tree diff (`app/build.gradle.kts`, `Phase1CasesUiTest.kt`, `CHECKLIST.md`, `README.md`), test outputs, lint output, `.gitignore` rules, and the signed `v0.2.0` release APK (`app-release.apk`).
+- **Scope:** Version bump (`versionCode = 2`, `versionName = "0.2.0"`), `Phase1CasesUiTest.kt` IME stabilization (`Espresso.closeSoftKeyboard()` + `waitForIdle()` + deterministic `waitUntil`), `README.md` early-test disclaimers, and strict "Not tested"/"Fail" verification of `CHECKLIST.md`.
+
+### 2. Files Inspected
+- `app/build.gradle.kts` (`lines 25-26`)
+- `app/src/androidTest/java/com/casediary/app/ui/Phase1CasesUiTest.kt` (`lines 105-146, 244-265`)
+- `CHECKLIST.md`, `README.md`, `.gitignore`
+- `CaseBriefShareHelper.kt`, `OpenSourceLicensesScreen.kt`, `CaseDiaryComponents.kt`, `SettingsScreen.kt`, `CaseDetailScreen.kt`, `HomeScreen.kt`, `Theme.kt`, `strings.xml`
+
+### 3. Tests and Tools Actually Executed
+1. `ANDROID_SERIAL=emulator-5554 ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease connectedDebugAndroidTest --no-daemon` (final post-`Phase1CasesUiTest.kt` full suite run `task-3742`; `testDebugUnitTest`, `assembleDebug`, and `assembleRelease` already ran and passed cleanly after the `app/build.gradle.kts` version bump and resolved `UP-TO-DATE` alongside `connectedDebugAndroidTest` + `lintDebug` after the `androidTest`-only edit):
+   - **`testDebugUnitTest`:** `18 suites, 77 tests, 0 fail, 0 err, 0 skip`.
+   - **`connectedDebugAndroidTest` (`casediary_api35(AVD) - 15`):** `35 tests, 0 fail, 0 err, 0 skip` (`135.801s`).
+   - **`lintDebug` & `lintVitalRelease`:** `0 errors, 48 warnings` (`45` dependency version advisories, `1` `ObsoleteSdkInt`, `2` `UnusedResources` on `briefing_due_today`/`briefing_urgent`).
+2. `./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon`: Confirmed only Jetpack/AndroidX, Kotlin stdlib/coroutines/serialization-core, annotations, jspecify, and Guava listenablefuture (no internet/ads/analytics SDKs).
+3. `apksigner verify --print-certs` & `aapt2 dump badging` on `app/build/outputs/apk/release/app-release.apk`:
+   - `versionCode='2'`, `versionName='0.2.0'`, `minSdkVersion='26'`, `targetSdkVersion='35'`, `2,447,463` bytes (`sha256: 58dcf723a24b2ab19c9ed91e3858d52e43c8c567a24a9fc397f322a27f6c3b26`), signer `CN=Vibhor Yadav, C=IN` (`sha256: 6c17409ef5558964fd7ae2d29be7db826183c17854169ac9f2f892fba6f6b34d`), `android.permission.INTERNET` absent.
+
+### 4. Findings Grouped by Severity
+- **CRITICAL:** None found.
+- **HIGH:** None found.
+- **MEDIUM (Checklist/Docs synced honestly; source fixes deferred pending explicit user approval):**
+  1. **`[MEDIUM-1]` Em dashes in `CaseBriefShareHelper.kt:92` & `OpenSourceLicensesScreen.kt:154` vs `CHECKLIST.md:91`:** Downgraded `CHECKLIST.md` `No em dashes everywhere` from `Pass` to `Fail` citing the exact Kotlin lines; recommended source fix (`" - "` / `", "`) deferred cleanly for a follow-up patch.
+  2. **`[MEDIUM-2]` `CHECKLIST.md:132` (`Check form consents`) claimed uninstrumented `ACTION_SEND`/`ACTION_DIAL`:** Downgraded `CHECKLIST.md` `Check form consents` to `Not tested` so consent handoff claims match tested coverage.
+  3. **`[MEDIUM-3]` Non-4dp UI dimensions (`SettingsScreen.kt:672-700`, `CaseDetailScreen.kt:1143`, `HomeScreen.kt:754,768`, `Theme.kt:21-27`) and missing `widthIn(min = 48.dp)` on `CaseDiaryFilterChip`/`CaseDiaryActionChip` (`CaseDiaryComponents.kt:162,208`):** Downgraded `CHECKLIST.md` `Use a 4-point grid` to `Fail` and qualified `README.md` touch-target wording accurately; source width/grid refinements deferred cleanly for a follow-up patch.
+  4. **`[MEDIUM-4]` `CHECKLIST.md:21,36` (`Snappy timing`, `Von Restorff effect`) over-claimed `Pass` on constants/token math alone:** Downgraded both rows to `Not tested` to align with `Slow in & slow out`, `Overall appeal`, and `Low-contrast dark mode`.
+- **LOW (Checklist synced / source notes deferred cleanly):**
+  5. **`[LOW-5]` Unbounded court filter row (`HomeScreen.kt:885-895`) and 10-item `BUSINESS_FINANCE_TECH` sector vs `Miller's law` (`CHECKLIST.md:28`):** Reclassified `Miller's law` in `CHECKLIST.md` as `Fail`.
+  6. **`[LOW-6]` Sibling UI tests (`Phase2`, `Phase4`, `Phase6`, `Phase10`) invoke `save_case_button` without `Espresso.closeSoftKeyboard()`:** Deferred cleanly; all `35/35` tests currently pass on `casediary_api35`.
+  7. **`[LOW-7]` Silent `runCatching` on share chooser launch (`HomeScreen.kt:235`, `CaseDetailScreen.kt:308`) and 2 unused strings (`strings.xml:37,39`):** Non-blocking; deferred cleanly.
+
+### 5. Remaining Risks
+- Draft Privacy Policy, draft Terms of Use, and all 32 practice-area workflows (stages, outcome snippets, and starter checklists in English and Hindi) have not yet been reviewed by qualified lawyers.
+- Visual contrast/layout across `Clean Legal-Tech`, `Brutalist Monochrome`, and `Modern Corporate` Dark modes rely on programmatic token verification (`DesignTokensTest`) rather than rendered screenshots.
+- New interactive controls (`Share cause list`, `Share brief`, `Call client`, `Copy CNR`/`Case no.`, `case_tasks` wipe via Settings **Delete all data**, and DB error snackbars/retry) lack end-to-end Compose instrumentation tests (marked honestly in `CHECKLIST.md`).
+
+### 6. Final Review Status
+- **READY FOR `v0.2.0` PRE-RELEASE (Doc/Checklist Gaps Closed Transparently; Source Code Untouched Since Verified `77/77` + `35/35` Build)** — All checklist over-claims found by the independent reviewer were downgraded truthfully in `CHECKLIST.md` (`Fail` / `Not tested`), `README.md` was qualified accurately without modifying source code or APK bytecode, and deferred `[MEDIUM]`/`[LOW]` code polish items remain documented here and in `CHECKLIST.md`.

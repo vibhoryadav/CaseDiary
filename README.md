@@ -2,7 +2,7 @@
 
 Offline Android matter and hearing diary for practicing legal professionals (18+) across all areas of practice, built with Kotlin, Jetpack Compose, Material 3, Room, WorkManager, and MVVM.
 
-> **Important disclaimer:** All matter details, preparation tasks, and hearing or milestone dates in CaseDiary are typed manually by you. CaseDiary does not connect to eCourts, PACER, or any external court registry, and you must verify all dates, cause lists, and limitation deadlines directly against official records.
+> **Important disclaimer:** CaseDiary `v0.2.0` is an early test version. Built-in practice-area workflows have not been reviewed by lawyers, and all matter details, preparation tasks, and hearing or milestone dates are typed manually by you. CaseDiary does not connect to eCourts, PACER, or any external court registry, and you must verify all dates, cause lists, and limitation deadlines directly against official court records.
 
 ---
 
@@ -36,7 +36,7 @@ Offline Android matter and hearing diary for practicing legal professionals (18+
   - Per-matter preparation checklist (`case_tasks`) with animated completion progress bar, 1-tap practice starter tasks (idempotent without duplicates), **Share brief** (`ACTION_SEND`), **Call client** (`ACTION_DIAL`), and 1-tap **Copy CNR** / **Copy case no.**.
 - **Four Royal Palettes, Dark/Light/System Mode & Crafted Motion:**
   - Switch live in Settings between **Heritage Chambers** (Forest Green & Warm Brass on Warm Ivory, default), **Modern Corporate** (Deep Navy & Muted Gold on Cool Slate White), **Legal-Tech Workspace** (Obsidian & Steel Indigo on Paper Gray), and **Brutalist Monochrome** (Pure Black & Stone), with an independent **System / Light / Dark** switcher.
-  - Crisp `6.dp` control corners, `>= 3.0:1` unfocused field border contrast across Light and Dark modes, bundled [Hind](app/src/main/assets/licenses/Hind-OFL.txt) font (`SIL OFL 1.1`), 4 dp spacing grid, `>= 48.dp` touch targets, `260 ms` palette color morphing, and non-bouncy tactile spring feedback.
+  - Crisp `6.dp` control corners, `>= 3.0:1` unfocused field border contrast across Light and Dark modes, bundled [Hind](app/src/main/assets/licenses/Hind-OFL.txt) font (`SIL OFL 1.1`), 4 dp spacing token grid, `>= 48.dp` minimum height on interactive buttons/rows (some narrow filter/action chips have not been checked for minimum width; see [CHECKLIST.md](CHECKLIST.md)), `260 ms` palette color morphing, and non-bouncy tactile spring feedback.
 - **Input Safety & Local Privacy:**
   - Trims, NFC Unicode-normalizes, and length-bounds all inputs and normalizes phone numbers across international and Indian formats (`+1 415 555 0100`, `+91 98100 12345`, `09810012345`) into E.164 `+` format (`PhoneFormatter`).
   - Parameterized Room queries and zero client/matter fields written to Android logs.

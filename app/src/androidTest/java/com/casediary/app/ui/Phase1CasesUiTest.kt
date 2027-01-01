@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.casediary.app.data.db.CaseDiaryDatabase
 import com.casediary.app.data.repository.OfflineCaseRepository
@@ -100,17 +102,34 @@ class Phase1CasesUiTest {
         composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("Rajesh Sharma")
         composeRule.onNodeWithTag("field_phone").performScrollTo().performTextInput("9810012345")
         composeRule.onNodeWithTag("field_notes").performScrollTo().performTextInput("Bring sale deed")
+        Espresso.closeSoftKeyboard()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("save_case_button").performClick()
 
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("add_case_fab").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithText("Sharma vs. Verma").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Sharma vs. Verma").assertIsDisplayed()
         composeRule.onNodeWithText("28 Dec 2026").assertIsDisplayed()
         composeRule.onNodeWithText("Sharma vs. Verma").performClick()
 
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("case_detail_list").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("edit_case_button"))
         composeRule.onNodeWithTag("edit_case_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("field_court").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithTag("field_court").performTextReplacement("High Court of Delhi")
+        Espresso.closeSoftKeyboard()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("save_case_button").performClick()
 
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("case_detail_list").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("delete_case_button"))
         composeRule.onNodeWithTag("delete_case_button").performClick()
@@ -122,6 +141,9 @@ class Phase1CasesUiTest {
         composeRule.onNodeWithTag("delete_case_button").performClick()
         composeRule.onNodeWithTag("confirm_delete_button").performClick()
 
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithText("No cases saved yet").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()
     }
 
@@ -219,9 +241,18 @@ class Phase1CasesUiTest {
         composeRule.onNodeWithTag("save_case_button").assertIsDisplayed()
         composeRule.onNodeWithTag("field_title").performTextInput("Urgent Bail Matter")
         composeRule.onNodeWithTag("field_court").performTextInput("High Court of Delhi")
+        Espresso.closeSoftKeyboard()
+        composeRule.waitForIdle()
         composeRule.onNodeWithTag("save_case_button").performClick()
 
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("add_case_fab").fetchSemanticsNodes().isNotEmpty() &&
+                composeRule.onAllNodesWithText("Urgent Bail Matter").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("Urgent Bail Matter").assertIsDisplayed().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithTag("case_detail_list").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("delete_case_button"))
         composeRule.onNodeWithTag("delete_case_button").performClick()
@@ -229,6 +260,9 @@ class Phase1CasesUiTest {
             "This will permanently remove \"Urgent Bail Matter\" and its hearing history from this device.",
         ).assertIsDisplayed()
         composeRule.onNodeWithTag("confirm_delete_button").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            composeRule.onAllNodesWithText("No cases saved yet").fetchSemanticsNodes().isNotEmpty()
+        }
         composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()
     }
 }
