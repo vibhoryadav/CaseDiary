@@ -9,6 +9,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.CreationExtras
 import com.casediary.app.R
 import com.casediary.app.data.repository.CaseRepository
+import com.casediary.app.domain.model.PracticeArea
+import com.casediary.app.domain.model.PracticeSector
 import com.casediary.app.util.InputLimits
 import com.casediary.app.util.InputSanitizer
 import kotlinx.coroutines.CancellationException
@@ -29,8 +31,11 @@ data class RecordHearingUiState(
     @StringRes val loadErrorRes: Int? = null,
     val caseTitle: String = "",
     val caseNumber: String = "",
+    val practiceSector: PracticeSector? = null,
+    val practiceArea: PracticeArea? = null,
     val hearingDate: LocalDate = LocalDate.ofEpochDay(0L),
     val summary: String = "",
+    val stage: String = "",
     val nextDate: LocalDate = LocalDate.ofEpochDay(0L),
     @StringRes val summaryErrorRes: Int? = null,
     @StringRes val saveErrorRes: Int? = null,
@@ -51,6 +56,7 @@ class RecordHearingViewModel(
             isLoading = !hasInvalidId,
             notFound = hasInvalidId,
             summary = savedStateHandle.get<String>(KEY_SUMMARY).orEmpty(),
+            stage = savedStateHandle.get<String>(KEY_STAGE).orEmpty(),
             nextDate = savedStateHandle.get<Long>(KEY_NEXT_DATE_EPOCH_DAY)
                 ?.let(LocalDate::ofEpochDay)
                 ?: LocalDate.now(clock).plusDays(7),
@@ -85,8 +91,14 @@ class RecordHearingViewModel(
                             ?: defaultNext
                     } else {
                         savedStateHandle[KEY_NEXT_DATE_EPOCH_DAY] = defaultNext.toEpochDay()
+                        savedStateHandle[KEY_STAGE] = existing.stage
                         savedStateHandle[KEY_INITIALIZED] = true
                         defaultNext
+                    }
+                    val resolvedStage = if (isInitialized) {
+                        savedStateHandle.get<String>(KEY_STAGE).orEmpty()
+                    } else {
+                        existing.stage
                     }
                     _uiState.update {
                         it.copy(
@@ -95,7 +107,10 @@ class RecordHearingViewModel(
                             isClosed = existing.isClosed,
                             caseTitle = existing.title,
                             caseNumber = existing.caseNumber,
+                            practiceSector = existing.resolvedSector,
+                            practiceArea = existing.practiceArea,
                             hearingDate = existing.nextDate,
+                            stage = resolvedStage,
                             nextDate = resolvedNext,
                         )
                     }
@@ -119,10 +134,33 @@ class RecordHearingViewModel(
         _uiState.update { it.copy(summary = filtered, summaryErrorRes = null, saveErrorRes = null) }
     }
 
+    fun appendSummarySnippet(snippet: String) {
+        val current = _uiState.value.summary.trim()
+        val combined = if (current.isEmpty()) snippet else "$current; $snippet"
+        onSummaryChange(combined)
+    }
+
+    fun onStageChange(value: String) {
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.STAGE_MAX)
+        savedStateHandle[KEY_STAGE] = filtered
+        savedStateHandle[KEY_INITIALIZED] = true
+        _uiState.update { it.copy(stage = filtered, saveErrorRes = null) }
+    }
+
     fun onNextDateChange(date: LocalDate) {
         savedStateHandle[KEY_NEXT_DATE_EPOCH_DAY] = date.toEpochDay()
         savedStateHandle[KEY_INITIALIZED] = true
         _uiState.update { it.copy(nextDate = date, saveErrorRes = null) }
+    }
+
+    fun quickSetNextDateDays(days: Long) {
+        val anchor = maxOf(_uiState.value.hearingDate, LocalDate.now(clock))
+        onNextDateChange(anchor.plusDays(days))
+    }
+
+    fun quickSetNextDateMonths(months: Long) {
+        val anchor = maxOf(_uiState.value.hearingDate, LocalDate.now(clock))
+        onNextDateChange(anchor.plusMonths(months))
     }
 
     fun saveHearing() {
@@ -142,6 +180,7 @@ class RecordHearingViewModel(
             _uiState.update { it.copy(summaryErrorRes = R.string.error_hearing_summary_required) }
             return
         }
+        val cleanStage = InputSanitizer.sanitizeSingleLine(current.stage, InputLimits.STAGE_MAX)
 
         _uiState.update { it.copy(isSaving = true, saveErrorRes = null) }
         viewModelScope.launch {
@@ -150,6 +189,7 @@ class RecordHearingViewModel(
                     caseId = caseId,
                     summary = cleanSummary,
                     nextDate = current.nextDate,
+                    stage = cleanStage,
                 )
                 if (updated) {
                     _uiState.update { it.copy(isSaving = false, isSaved = true) }
@@ -178,6 +218,7 @@ class RecordHearingViewModel(
         const val MAX_SUMMARY_LENGTH = InputLimits.HEARING_SUMMARY_MAX
         private const val KEY_INITIALIZED = "hearing_initialized"
         private const val KEY_SUMMARY = "hearing_summary"
+        private const val KEY_STAGE = "hearing_stage"
         private const val KEY_NEXT_DATE_EPOCH_DAY = "hearing_next_date_epoch_day"
 
         fun factory(

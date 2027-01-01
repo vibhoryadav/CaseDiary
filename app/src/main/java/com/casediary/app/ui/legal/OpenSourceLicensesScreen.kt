@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.casediary.app.R
+import com.casediary.app.ui.theme.CaseDiaryControlShape
 import com.casediary.app.ui.theme.CaseDiarySpacing
 
 internal data class LicensedLibrary(
@@ -97,7 +98,7 @@ fun OpenSourceLicensesScreen(
         item(key = "licenses_intro") {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.medium,
+                shape = CaseDiaryControlShape,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(

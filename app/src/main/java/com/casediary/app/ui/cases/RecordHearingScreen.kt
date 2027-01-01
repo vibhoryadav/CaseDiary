@@ -4,7 +4,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,28 +13,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,25 +34,35 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
+import com.casediary.app.domain.model.PracticeCatalog
 import com.casediary.app.ui.common.AdaptiveActionPair
+import com.casediary.app.ui.common.CaseDiaryActionChip
+import com.casediary.app.ui.common.CaseDiaryDateField
+import com.casediary.app.ui.common.CaseDiaryOutlinedButton
+import com.casediary.app.ui.common.CaseDiaryPrimaryButton
+import com.casediary.app.ui.common.CaseDiarySubscreenTopBar
+import com.casediary.app.ui.common.CaseDiaryTextField
+import com.casediary.app.ui.common.StageChipSelectorRow
 import com.casediary.app.ui.common.dismissOnEscape
 import com.casediary.app.ui.common.displayDate
 import com.casediary.app.ui.common.moveFocusOnTab
+import com.casediary.app.ui.theme.CaseDiaryControlShape
 import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.ui.theme.CaseDiarySpacing
-import com.casediary.app.ui.theme.caseDiaryInteractiveCardBorder
+import com.casediary.app.ui.theme.caseDiaryColors
+import com.casediary.app.ui.theme.caseDiarySubtleCardBorder
 import com.casediary.app.util.DateFormatters
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun RecordHearingScreen(
     viewModel: RecordHearingViewModel,
@@ -71,6 +72,21 @@ fun RecordHearingScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    val extended = MaterialTheme.caseDiaryColors
+    val effectiveArea = uiState.practiceArea
+    val effectiveSector = effectiveArea?.sector ?: uiState.practiceSector
+    val textSpec = PracticeCatalog.formTextSpecFor(
+        sector = effectiveSector,
+        area = effectiveArea,
+    )
+    val stageLabels = PracticeCatalog.stageResIdsFor(
+        sector = effectiveSector,
+        area = effectiveArea,
+    ).map { stringResource(it) }
+    val outcomeSnippets = PracticeCatalog.outcomeSnippetResIdsFor(
+        sector = effectiveSector,
+        area = effectiveArea,
+    ).map { stringResource(it) }
 
     LaunchedEffect(uiState.isSaved) {
         if (uiState.isSaved) {
@@ -80,28 +96,12 @@ fun RecordHearingScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.title_record_hearing),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.sizeIn(
-                            minWidth = CaseDiarySpacing.minTouchTarget,
-                            minHeight = CaseDiarySpacing.minTouchTarget,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            CaseDiarySubscreenTopBar(
+                title = stringResource(textSpec.recordActionRes),
+                backContentDescription = stringResource(R.string.action_back),
+                onNavigateBack = onNavigateBack,
             )
         },
     ) { innerPadding ->
@@ -112,7 +112,10 @@ fun RecordHearingScreen(
         ) {
             when {
                 uiState.isLoading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
                 }
 
                 uiState.loadErrorRes != null -> {
@@ -131,9 +134,9 @@ fun RecordHearingScreen(
                         Spacer(modifier = Modifier.height(CaseDiarySpacing.lg))
                         AdaptiveActionPair(
                             secondaryButton = { btnModifier ->
-                                OutlinedButton(
+                                CaseDiaryOutlinedButton(
                                     onClick = onNavigateBack,
-                                    modifier = btnModifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                                    modifier = btnModifier,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.action_go_back),
@@ -142,9 +145,9 @@ fun RecordHearingScreen(
                                 }
                             },
                             primaryButton = { btnModifier ->
-                                Button(
+                                CaseDiaryPrimaryButton(
                                     onClick = viewModel::retryLoad,
-                                    modifier = btnModifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                                    modifier = btnModifier,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.action_retry),
@@ -175,10 +178,7 @@ fun RecordHearingScreen(
                             textAlign = TextAlign.Center,
                         )
                         Spacer(modifier = Modifier.height(CaseDiarySpacing.md))
-                        OutlinedButton(
-                            onClick = onNavigateBack,
-                            modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
-                        ) {
+                        CaseDiaryOutlinedButton(onClick = onNavigateBack) {
                             Text(text = stringResource(R.string.action_go_back))
                         }
                     }
@@ -190,20 +190,38 @@ fun RecordHearingScreen(
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
                             .imePadding()
-                            .padding(CaseDiarySpacing.lg)
+                            .padding(
+                                horizontal = CaseDiarySpacing.screenHorizontal,
+                                vertical = CaseDiarySpacing.xl,
+                            )
                             .animateContentSize(CaseDiaryMotion.shortTween()),
                         verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
                     ) {
-                        OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+                        Surface(
+                            shape = CaseDiaryControlShape,
+                            color = MaterialTheme.colorScheme.surface,
+                            tonalElevation = 0.dp,
+                            border = caseDiarySubtleCardBorder(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .shadow(
+                                    elevation = 3.dp,
+                                    shape = CaseDiaryControlShape,
+                                    ambientColor = extended.rowShadowColor,
+                                    spotColor = extended.rowShadowColor,
+                                ),
+                        ) {
                             Column(
                                 modifier = Modifier.padding(CaseDiarySpacing.lg),
                                 verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
                             ) {
-                                Text(
-                                    text = uiState.caseNumber,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
+                                if (uiState.caseNumber.isNotBlank()) {
+                                    Text(
+                                        text = uiState.caseNumber,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                                 Text(
                                     text = uiState.caseTitle,
                                     style = MaterialTheme.typography.titleMedium,
@@ -212,7 +230,7 @@ fun RecordHearingScreen(
                                 Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
                                 Text(
                                     text = stringResource(
-                                        R.string.hearing_moving_to_history,
+                                        textSpec.movingDateTemplateRes,
                                         displayDate(uiState.hearingDate),
                                     ),
                                     style = MaterialTheme.typography.bodyMedium,
@@ -221,69 +239,95 @@ fun RecordHearingScreen(
                             }
                         }
 
-                        OutlinedTextField(
+                        Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm)) {
+                            CaseDiaryTextField(
+                                value = uiState.stage,
+                                onValueChange = viewModel::onStageChange,
+                                label = stringResource(textSpec.updatedStageLabelRes),
+                                placeholder = stringResource(textSpec.stagePlaceholderRes),
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Words,
+                                    imeAction = ImeAction.Next,
+                                ),
+                                fieldModifier = Modifier.testTag("field_hearing_stage"),
+                            )
+                            StageChipSelectorRow(
+                                selectedStage = uiState.stage,
+                                onSelectStage = viewModel::onStageChange,
+                                stageLabels = stageLabels,
+                            )
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs)) {
+                            Text(
+                                text = stringResource(R.string.label_quick_outcomes),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                            ) {
+                                outcomeSnippets.forEach { snippet ->
+                                    CaseDiaryActionChip(
+                                        label = snippet,
+                                        onClick = { viewModel.appendSummarySnippet(snippet) },
+                                    )
+                                }
+                            }
+                        }
+
+                        Column(verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs)) {
+                            Text(
+                                text = stringResource(R.string.label_quick_dates),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            FlowRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                            ) {
+                                CaseDiaryActionChip(
+                                    label = stringResource(R.string.quick_date_7d),
+                                    onClick = { viewModel.quickSetNextDateDays(7) },
+                                )
+                                CaseDiaryActionChip(
+                                    label = stringResource(R.string.quick_date_14d),
+                                    onClick = { viewModel.quickSetNextDateDays(14) },
+                                )
+                                CaseDiaryActionChip(
+                                    label = stringResource(R.string.quick_date_1m),
+                                    onClick = { viewModel.quickSetNextDateMonths(1) },
+                                )
+                            }
+                        }
+
+                        CaseDiaryTextField(
                             value = uiState.summary,
                             onValueChange = viewModel::onSummaryChange,
-                            label = { Text(text = stringResource(R.string.field_what_happened_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_what_happened_placeholder)) },
-                            isError = uiState.summaryErrorRes != null,
-                            supportingText = uiState.summaryErrorRes?.let { errorRes ->
-                                { Text(text = stringResource(errorRes)) }
-                            },
+                            label = stringResource(textSpec.whatHappenedLabelRes),
+                            placeholder = stringResource(textSpec.whatHappenedPlaceholderRes),
+                            errorText = uiState.summaryErrorRes?.let { stringResource(it) },
+                            singleLine = false,
                             minLines = 3,
                             maxLines = 6,
                             keyboardOptions = KeyboardOptions(
                                 capitalization = KeyboardCapitalization.Sentences,
                             ),
-                            modifier = Modifier
-                                .fillMaxWidth()
+                            fieldModifier = Modifier
                                 .moveFocusOnTab()
                                 .testTag("field_hearing_summary"),
-
                         )
 
-                        val chooseDateLabel = stringResource(R.string.a11y_choose_next_hearing_date)
-                        OutlinedCard(
+                        CaseDiaryDateField(
+                            label = stringResource(textSpec.activeDateLabelRes),
+                            date = uiState.nextDate,
+                            accessibilityClickLabel = stringResource(R.string.a11y_choose_next_hearing_date),
                             onClick = { showDatePicker = true },
-                            border = caseDiaryInteractiveCardBorder(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics {
-                                    onClick(label = chooseDateLabel, action = null)
-                                }
-                                .testTag("field_hearing_next_date"),
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = CaseDiarySpacing.dateCardMinHeight)
-                                    .padding(
-                                        horizontal = CaseDiarySpacing.lg,
-                                        vertical = CaseDiarySpacing.md,
-                                    ),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(R.string.field_next_hearing_date_required),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
-                                    Text(
-                                        text = displayDate(uiState.nextDate),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
-                                Icon(
-                                    imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
+                            fieldModifier = Modifier.testTag("field_hearing_next_date"),
+                        )
 
                         if (uiState.saveErrorRes != null) {
                             Text(
@@ -295,15 +339,14 @@ fun RecordHearingScreen(
 
                         Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
 
-                        Button(
+                        CaseDiaryPrimaryButton(
                             onClick = viewModel::saveHearing,
                             enabled = !uiState.isSaving && !uiState.isSaved,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(min = CaseDiarySpacing.minTouchTarget)
                                 .testTag("save_hearing_button"),
                         ) {
-                            Text(text = stringResource(R.string.action_save_hearing))
+                            Text(text = stringResource(textSpec.saveRecordButtonRes))
                         }
                     }
                 }

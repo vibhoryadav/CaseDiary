@@ -4,6 +4,8 @@ import android.content.Context
 import com.casediary.app.data.db.CaseDiaryDatabase
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.data.repository.OfflineCaseRepository
+import com.casediary.app.domain.model.AppPracticeController
+import com.casediary.app.domain.model.PrefsAppPracticeController
 import com.casediary.app.localization.AppCompatLanguageController
 import com.casediary.app.localization.AppLanguageController
 import com.casediary.app.reminders.ReminderNotifier
@@ -11,6 +13,8 @@ import com.casediary.app.reminders.ReminderPreferences
 import com.casediary.app.reminders.ReminderScheduler
 import com.casediary.app.reminders.SharedPreferencesReminderPreferences
 import com.casediary.app.reminders.WorkManagerReminderScheduler
+import com.casediary.app.ui.theme.AppThemeController
+import com.casediary.app.ui.theme.PrefsAppThemeController
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
@@ -29,6 +33,8 @@ open class AppContainer(
     private val customReminderScheduler: ReminderScheduler? = null,
     private val customNotificationsAllowed: (() -> Boolean)? = null,
     private val customLanguageController: AppLanguageController? = null,
+    private val customThemeController: AppThemeController? = null,
+    private val customPracticeController: AppPracticeController? = null,
 ) {
     private val appContext = context.applicationContext
 
@@ -59,6 +65,18 @@ open class AppContainer(
         customLanguageController ?: AppCompatLanguageController(
             context = appContext,
             reminderPreferences = reminderPreferences,
+        )
+    }
+
+    open val themeController: AppThemeController by lazy {
+        customThemeController ?: PrefsAppThemeController(
+            preferences = reminderPreferences,
+        )
+    }
+
+    open val practiceController: AppPracticeController by lazy {
+        customPracticeController ?: PrefsAppPracticeController(
+            preferences = reminderPreferences,
         )
     }
 

@@ -1,9 +1,12 @@
 package com.casediary.app.ui.cases
 
 import androidx.lifecycle.SavedStateHandle
+import com.casediary.app.R
 import com.casediary.app.data.repository.FakeCaseDao
 import com.casediary.app.data.repository.OfflineCaseRepository
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.domain.model.PracticeArea
+import com.casediary.app.domain.model.PracticeSector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -57,11 +60,40 @@ class CaseFormViewModelTest {
 
         val state = viewModel.uiState.value
         assertNotNull(state.titleErrorRes)
-        assertNotNull(state.caseNumberErrorRes)
         assertNotNull(state.courtErrorRes)
-        assertNotNull(state.clientNameErrorRes)
+        assertNull(state.phoneErrorRes)
         assertNull(state.savedCaseId)
         assertTrue(repository.observeCasesSortedByDate().first().isEmpty())
+    }
+
+    @Test
+    fun saveWithOnlyRequiredTitleCourtAndDateSucceedsWithEmptyOptionalFields() = runTest {
+        val dao = FakeCaseDao()
+        val repository = OfflineCaseRepository(dao, fixedClock)
+        val viewModel = CaseFormViewModel(
+            isEditMode = false,
+            caseId = null,
+            caseRepository = repository,
+            savedStateHandle = SavedStateHandle(),
+            clock = fixedClock,
+        )
+
+        viewModel.onTitleChange("  Verma vs. Municipal Corp  ")
+        viewModel.onCourtChange("  High Court of Delhi ")
+        viewModel.onNextDateChange(LocalDate.of(2027, 1, 20))
+        viewModel.saveCase()
+        advanceUntilIdle()
+
+        val savedId = viewModel.uiState.value.savedCaseId!!
+        val saved = repository.getCaseById(savedId)!!
+        assertEquals("Verma vs. Municipal Corp", saved.title)
+        assertEquals("High Court of Delhi", saved.court)
+        assertEquals("", saved.caseNumber)
+        assertNull(saved.cnr)
+        assertEquals("", saved.clientName)
+        assertNull(saved.phone)
+        assertEquals("", saved.notes)
+        assertFalse(viewModel.uiState.value.hasOptionalDetails)
     }
 
     @Test
@@ -223,7 +255,7 @@ class CaseFormViewModelTest {
     }
 
     @Test
-    fun invalidPhoneShowsErrorAndValidIndianFormatStoresCanonicalE164() = runTest {
+    fun invalidPhoneInsideMoreDetailsFailsSaveEvenWhenCaseNumberAndClientNameAreEmpty() = runTest {
         val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
         val viewModel = CaseFormViewModel(
             isEditMode = false,
@@ -234,9 +266,7 @@ class CaseFormViewModelTest {
         )
 
         viewModel.onTitleChange("Sharma vs. Verma")
-        viewModel.onCaseNumberChange("CS/218/2026")
         viewModel.onCourtChange("Saket")
-        viewModel.onClientNameChange("Rajesh Sharma")
         viewModel.onPhoneChange("not-a-phone")
         viewModel.saveCase()
         advanceUntilIdle()
@@ -250,6 +280,54 @@ class CaseFormViewModelTest {
         advanceUntilIdle()
 
         val savedId = viewModel.uiState.value.savedCaseId!!
-        assertEquals("+919810012345", repository.getCaseById(savedId)?.phone)
+        val saved = repository.getCaseById(savedId)!!
+        assertEquals("+919810012345", saved.phone)
+        assertEquals("", saved.caseNumber)
+        assertEquals("", saved.clientName)
+    }
+
+    @Test
+    fun practiceProfilePreFillsRestoresAcrossSavedStateAndAdaptsValidationErrors() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
+        val handle = SavedStateHandle()
+        val viewModel = CaseFormViewModel(
+            isEditMode = false,
+            caseId = null,
+            caseRepository = repository,
+            savedStateHandle = handle,
+            clock = fixedClock,
+            initialPracticeSector = PracticeSector.BUSINESS_FINANCE_TECH,
+            initialPracticeArea = PracticeArea.MERGERS_ACQUISITIONS,
+        )
+
+        assertEquals(PracticeSector.BUSINESS_FINANCE_TECH, viewModel.uiState.value.practiceSector)
+        assertEquals(PracticeArea.MERGERS_ACQUISITIONS, viewModel.uiState.value.practiceArea)
+
+        // Blank submit produces Business/Corporate error strings
+        viewModel.saveCase()
+        advanceUntilIdle()
+        assertEquals(R.string.error_matter_title_required, viewModel.uiState.value.titleErrorRes)
+        assertEquals(R.string.error_authority_forum_required, viewModel.uiState.value.courtErrorRes)
+
+        viewModel.onPracticeSelected(PracticeSector.GOVERNMENT_PUBLIC_REGULATORY, PracticeArea.ADMIRALTY_MARITIME)
+
+        val recreated = CaseFormViewModel(
+            isEditMode = false,
+            caseId = null,
+            caseRepository = repository,
+            savedStateHandle = handle,
+            clock = fixedClock,
+        )
+        assertEquals(PracticeSector.GOVERNMENT_PUBLIC_REGULATORY, recreated.uiState.value.practiceSector)
+        assertEquals(PracticeArea.ADMIRALTY_MARITIME, recreated.uiState.value.practiceArea)
+
+        recreated.onTitleChange("Cargo Vessel Lien")
+        recreated.onCourtChange("Admiralty Tribunal")
+        recreated.saveCase()
+        advanceUntilIdle()
+
+        val saved = repository.getCaseById(recreated.uiState.value.savedCaseId!!)!!
+        assertEquals(PracticeSector.GOVERNMENT_PUBLIC_REGULATORY, saved.resolvedSector)
+        assertEquals(PracticeArea.ADMIRALTY_MARITIME, saved.practiceArea)
     }
 }

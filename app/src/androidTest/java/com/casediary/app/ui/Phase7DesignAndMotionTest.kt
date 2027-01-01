@@ -163,7 +163,9 @@ class Phase7DesignAndMotionTest {
         composeRule.onNodeWithText("Cancel")
             .assertHeightIsAtLeast(48.dp)
             .performClick()
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().assertHeightIsAtLeast(48.dp)
+        composeRule.onNodeWithTag("save_case_button")
+            .assertIsDisplayed()
+            .assertHeightIsAtLeast(48.dp)
         composeRule.onNodeWithContentDescription("Back").performClick()
 
         // Open Case Detail -> verify touch targets -> Record hearing

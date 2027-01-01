@@ -34,7 +34,7 @@ class CaseDaoTest {
         dbFile.delete()
 
         val db1 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
             .build()
         val dao1 = db1.caseDao()
 
@@ -79,7 +79,7 @@ class CaseDaoTest {
         db1.close()
 
         val db2 = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
             .build()
         val dao2 = db2.caseDao()
         val sorted = dao2.observeCasesSortedByDate().first()
@@ -105,7 +105,7 @@ class CaseDaoTest {
         dbFile.delete()
 
         val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
             .build()
         val dao = db.caseDao()
 
@@ -174,7 +174,7 @@ class CaseDaoTest {
         db.close()
 
         val reopened = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
             .addCallback(CaseDiaryDatabase.securityCallback)
             .build()
         val secureDeleteMode = reopened.openHelper.writableDatabase
@@ -183,9 +183,64 @@ class CaseDaoTest {
                 assertTrue(cursor.moveToFirst())
                 cursor.getInt(0)
             }
-        assertTrue("Expected PRAGMA secure_delete to be 1, was $secureDeleteMode", secureDeleteMode == 1)
+        assertTrue("PRAGMA secure_delete must be 1, was $secureDeleteMode", secureDeleteMode == 1)
         assertTrue(reopened.caseDao().observeCasesSortedByDate().first().isEmpty())
         assertTrue(reopened.caseDao().observeHearingsForCase(secondId).first().isEmpty())
         reopened.close()
+    }
+
+    @Test
+    fun version3TasksUrgentAndExplicitStageTransactionsWorkInRealSqlite() = runBlocking {
+        dbFile.delete()
+        val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
+            .build()
+        val dao = db.caseDao()
+
+        val caseId = dao.insertCase(
+            CaseEntity(
+                title = "Chambers Matter",
+                caseNumber = "WP/50/2027",
+                court = "High Court of Delhi",
+                courtRoom = "Court 2",
+                clientName = "Anil Verma",
+                opposingCounsel = "Adv. K. Rao",
+                stage = "Admission",
+                isUrgent = false,
+                nextDateEpochDay = LocalDate.of(2027, 1, 15).toEpochDay(),
+                createdAtEpochMillis = 100L,
+                updatedAtEpochMillis = 100L,
+            ),
+        )
+
+        assertTrue(dao.setCaseUrgent(caseId, true, 150L) > 0)
+        assertTrue(dao.getCaseById(caseId)!!.isUrgent)
+
+        val taskId = dao.insertTask(
+            CaseTaskEntity(
+                caseId = caseId,
+                title = "File written submissions",
+                isCompleted = false,
+                createdAtEpochMillis = 200L,
+            ),
+        )
+        assertTrue(dao.setTaskCompleted(taskId, true) > 0)
+        assertTrue(dao.observeAllCaseTasks().first().single().isCompleted)
+
+        assertTrue(
+            dao.recordHearingAndUpdateCaseWithStage(
+                caseId = caseId,
+                summary = "Arguments heard",
+                nextDateEpochDay = LocalDate.of(2027, 2, 1).toEpochDay(),
+                stage = "",
+                updateCaseStage = true,
+                recordedAtEpochMillis = 300L,
+            ),
+        )
+        assertEquals("", dao.getCaseById(caseId)!!.stage)
+
+        assertTrue(dao.deleteTaskById(taskId) > 0)
+        assertTrue(dao.observeTasksForCase(caseId).first().isEmpty())
+        db.close()
     }
 }

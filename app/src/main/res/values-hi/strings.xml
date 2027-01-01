@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Common navigation & actions -->
     <string name="action_back">वापस</string>
     <string name="action_go_back">वापस जाएं</string>
@@ -10,6 +10,9 @@
     <string name="action_dismiss">बंद करें</string>
     <string name="action_settings">सेटिंग्स</string>
     <string name="action_clear_search">खोज साफ़ करें</string>
+    <string name="action_calendar_toggle">सुनवाई कैलेंडर</string>
+    <string name="action_share_cause_list">कॉज़ लिस्ट साझा करें</string>
+    <string name="action_clear_filters">फ़िल्टर हटाएं</string>
 
     <!-- Home screen -->
     <string name="action_add_case">मुकदमा जोड़ें</string>
@@ -18,21 +21,52 @@
     <string name="error_load_cases">सहेजे गए मुकदमे लोड नहीं हो सके।</string>
     <string name="empty_home_title">अभी कोई मुकदमा सहेजा नहीं गया है</string>
     <string name="empty_home_subtitle">अपनी पहली सुनवाई की तारीख ऑफ़लाइन दर्ज करने के लिए नीचे मुकदमा जोड़ें दबाएं।</string>
+    <string name="empty_home_subtitle_matter">अपनी पहली तारीख या कार्य चरण ऑफ़लाइन दर्ज करने के लिए नीचे मामला जोड़ें दबाएं।</string>
     <string name="empty_search_title">कोई मिलता-जुलता मुकदमा नहीं मिला</string>
-    <string name="empty_search_subtitle">कोई दूसरा शीर्षक, मुवक्किल का नाम या मुकदमा संख्या आज़माएं।</string>
+    <string name="empty_search_subtitle">फ़िल्टर हटाएं या कोई दूसरा शीर्षक, मुवक्किल का नाम या मुकदमा संख्या आज़माएं।</string>
     <string name="section_overdue">तिथि बीती</string>
+    <string name="label_overdue">तिथि बीती</string>
+    <string name="label_urgent">अत्यावश्यक</string>
     <string name="section_today">आज</string>
     <string name="section_tomorrow">कल</string>
     <string name="section_upcoming">आगामी</string>
     <string name="section_closed">बंद</string>
+    <string name="briefing_overdue">तिथि बीती</string>
+    <string name="briefing_due_today">आज सूचीबद्ध</string>
+    <string name="briefing_next_day">अगला दिन</string>
+    <string name="briefing_urgent">अत्यावश्यक</string>
+    <string name="filter_all">सभी</string>
+    <string name="filter_urgent">अत्यावश्यक</string>
+    <string name="filter_due_today">आज सूचीबद्ध</string>
+    <string name="filter_disposed">निस्तारित</string>
+    <string name="calendar_strip_title">सुनवाई कैलेंडर पट्टी</string>
+    <plurals name="a11y_select_date_with_count">
+        <item quantity="one">%1$s, %2$d निर्धारित सुनवाई</item>
+        <item quantity="other">%1$s, %2$d निर्धारित सुनवाइयाँ</item>
+    </plurals>
+    <string name="a11y_select_date_empty">%1$s, कोई सुनवाई निर्धारित नहीं</string>
+    <string name="task_progress_pill">%1$d/%2$d पूर्ण</string>
+    <string name="task_progress_ready">तैयारी पूर्ण</string>
+    <string name="feedback_no_hearings_to_share">साझा करने के लिए आज या तिथि बीती कोई सुनवाई नहीं है।</string>
+    <string name="cause_list_header">कॉज़ लिस्ट (%1$s)</string>
+    <string name="cause_list_overdue_heading">तिथि बीती मामले</string>
+    <string name="cause_list_today_heading">आज की सुनवाइयाँ</string>
+    <string name="cause_list_urgent_marker">[अत्यावश्यक]</string>
+    <string name="cause_list_number_prefix">[%1$s]</string>
+    <string name="cause_list_court_room">%1$s (%2$s)</string>
+    <string name="cause_list_stage_suffix">%1$s</string>
+    <string name="share_chooser_cause_list">कॉज़ लिस्ट साझा करें</string>
+    <string name="share_chooser_case_brief">मुकदमे का संक्षेप साझा करें</string>
     <plurals name="case_count">
         <item quantity="one">%d मुकदमा</item>
         <item quantity="other">%d मुकदमे</item>
     </plurals>
     <string name="a11y_open_case_details">मुकदमे का विवरण खोलें</string>
     <string name="a11y_court_and_client">न्यायालय: %1$s, मुवक्किल: %2$s</string>
+    <string name="a11y_court_only">न्यायालय: %1$s</string>
     <string name="a11y_last_hearing_date">अंतिम सुनवाई की तारीख: %1$s</string>
     <string name="a11y_next_hearing_date">अगली सुनवाई की तारीख: %1$s</string>
+    <string name="a11y_card_stage">चरण: %1$s</string>
     <string name="cnr_label_value">सीएनआर: %1$s</string>
 
     <!-- Case form screen -->
@@ -44,20 +78,37 @@
     <string name="field_case_title_label">मुकदमे का शीर्षक *</string>
     <string name="field_case_title_placeholder">उदा. शर्मा बनाम वर्मा</string>
     <string name="error_case_title_required">मुकदमे का शीर्षक आवश्यक है।</string>
-    <string name="field_case_number_label">मुकदमा संख्या *</string>
+    <string name="field_case_number_label">मुकदमा संख्या (वैकल्पिक)</string>
     <string name="field_case_number_placeholder">उदा. CS/218/2026</string>
-    <string name="error_case_number_required">मुकदमा संख्या आवश्यक है।</string>
     <string name="field_cnr_label">सीएनआर संख्या (वैकल्पिक)</string>
     <string name="field_cnr_placeholder">उदा. DLST010012342026</string>
     <string name="field_court_label">न्यायालय *</string>
     <string name="field_court_placeholder">उदा. ज़िला न्यायालय, साकेत</string>
     <string name="error_court_required">न्यायालय का नाम आवश्यक है।</string>
-    <string name="field_client_name_label">मुवक्किल का नाम *</string>
+    <string name="field_client_name_label">मुवक्किल का नाम (वैकल्पिक)</string>
     <string name="field_client_name_placeholder">उदा. राजेश शर्मा</string>
-    <string name="error_client_name_required">मुवक्किल का नाम आवश्यक है।</string>
+    <string name="field_court_room_label">कोर्ट कक्ष / पीठ (वैकल्पिक)</string>
+    <string name="field_court_room_placeholder">उदा. कक्ष 14 • कमरा 203</string>
+    <string name="field_opposing_counsel_label">विपक्षी पक्ष / अधिवक्ता (वैकल्पिक)</string>
+    <string name="field_opposing_counsel_placeholder">उदा. अधि. आर. के. वर्मा</string>
+    <string name="field_stage_label">सुनवाई चरण (वैकल्पिक)</string>
+    <string name="field_stage_placeholder">उदा. बहस, साक्ष्य, आदेश</string>
+    <string name="stage_chip_admission">प्रवेश</string>
+    <string name="stage_chip_notice">नोटिस</string>
+    <string name="stage_chip_evidence">साक्ष्य</string>
+    <string name="stage_chip_cross_exam">जिरह</string>
+    <string name="stage_chip_arguments">बहस</string>
+    <string name="stage_chip_orders">आदेश</string>
+    <string name="stage_chip_final">अंतिम सुनवाई</string>
+    <string name="field_mark_urgent_label">अत्यावश्यक मामला चिह्नित करें</string>
+    <string name="field_mark_urgent_subtitle">इस फ़ाइल को कॉज़ लिस्ट में लाल प्राथमिकता बैज के साथ दिखाता है।</string>
+    <string name="section_more_details">अतिरिक्त विवरण</string>
+    <string name="subtitle_more_details">संख्या, सीएनआर/डकेट, कार्य क्षेत्र, चरण, कक्ष, विपक्षी वकील, मुवक्किल, फ़ोन, प्राथमिकता व टिप्पणियाँ</string>
+    <string name="a11y_expand_more_details">अतिरिक्त विवरण दिखाएं</string>
+    <string name="a11y_collapse_more_details">अतिरिक्त विवरण छिपाएं</string>
     <string name="field_phone_label">मुवक्किल का फ़ोन (वैकल्पिक)</string>
-    <string name="field_phone_placeholder">उदा. 9810012345 या +91 98100 12345</string>
-    <string name="error_phone_invalid">मान्य फ़ोन नंबर दर्ज करें (उदा. 9810012345 या +91 98100 12345)।</string>
+    <string name="field_phone_placeholder">उदा. +1 415 555 0100, +91 98100 12345 या 9810012345</string>
+    <string name="error_phone_invalid">मान्य फ़ोन नंबर दर्ज करें (उदा. +1 415 555 0100 या 9810012345)।</string>
     <string name="field_next_hearing_date_required">अगली सुनवाई की तारीख *</string>
     <string name="field_last_hearing_date_required">अंतिम सुनवाई की तारीख *</string>
     <string name="a11y_choose_next_hearing_date">अगली सुनवाई की तारीख चुनें</string>
@@ -75,9 +126,40 @@
     <string name="label_case_number">मुकदमा संख्या</string>
     <string name="label_cnr_number">सीएनआर संख्या</string>
     <string name="label_court">न्यायालय</string>
+    <string name="label_court_room">कोर्ट कक्ष / पीठ</string>
     <string name="label_client_name">मुवक्किल का नाम</string>
+    <string name="label_opposing_counsel">विपक्षी पक्ष / अधिवक्ता</string>
     <string name="label_client_phone">मुवक्किल का फ़ोन</string>
     <string name="label_notes">टिप्पणियाँ</string>
+    <string name="action_call_client">कॉल</string>
+    <string name="action_share_brief">संक्षेप साझा करें</string>
+    <string name="action_copy_cnr">सीएनआर कॉपी करें</string>
+    <string name="action_copy_case_no">संख्या कॉपी करें</string>
+    <string name="action_flag_urgent">अत्यावश्यक करें</string>
+    <string name="action_unflag_urgent">प्राथमिकता हटाएं</string>
+    <string name="feedback_cnr_copied">सीएनआर क्लिपबोर्ड पर कॉपी हो गया।</string>
+    <string name="feedback_case_no_copied">मुकदमा संख्या क्लिपबोर्ड पर कॉपी हो गई।</string>
+    <string name="feedback_marked_urgent">अत्यावश्यक मामले के रूप में चिह्नित।</string>
+    <string name="feedback_unmarked_urgent">अत्यावश्यक प्राथमिकता हटाई गई।</string>
+    <string name="error_phone_dial_unavailable">इस डिवाइस पर कॉल करने वाला ऐप उपलब्ध नहीं है।</string>
+    <string name="brief_title_template">मुकदमे का संक्षेप: %1$s</string>
+    <string name="brief_court_label">न्यायालय: %1$s</string>
+    <string name="brief_court_room_label">पीठ / कक्ष: %1$s</string>
+    <string name="brief_case_no_label">मुकदमा संख्या: %1$s</string>
+    <string name="brief_cnr_label">सीएनआर: %1$s</string>
+    <string name="brief_stage_label">चरण: %1$s</string>
+    <string name="brief_date_label">अगली तारीख: %1$s</string>
+    <string name="brief_status_closed">स्थिति: बंद</string>
+    <string name="heading_prep_checklist">सुनवाई तैयारी सूची</string>
+    <string name="subtitle_prep_progress">%2$d में से %1$d पूर्ण</string>
+    <string name="empty_prep_checklist">फ़ाइलिंग कार्य, साथ ले जाने वाले दस्तावेज़ या तैयारी चरण जोड़ें।</string>
+    <string name="field_new_task_label">नया कार्य</string>
+    <string name="field_new_task_placeholder">उदा. बैनामे की प्रमाणित प्रति साथ लाएं</string>
+    <string name="action_add_task">जोड़ें</string>
+    <string name="a11y_toggle_task_done">कार्य पूर्ण चिह्नित करें: %1$s</string>
+    <string name="a11y_toggle_task_pending">कार्य लंबित चिह्नित करें: %1$s</string>
+    <string name="a11y_delete_task">कार्य हटाएं: %1$s</string>
+    <string name="error_task_action">तैयारी कार्य अपडेट नहीं हो सका।</string>
     <string name="action_record_hearing">सुनवाई दर्ज करें</string>
     <string name="action_message_client">मुवक्किल को संदेश भेजें</string>
     <string name="hint_add_phone_for_whatsapp">व्हाट्सएप मसौदा तैयार करने के लिए संपादित करें में मुवक्किल का फ़ोन नंबर जोड़ें।</string>
@@ -91,6 +173,7 @@
     <string name="default_closed_hearing_summary">मुकदमा बंद किया गया</string>
     <string name="dialog_delete_case_title">मुकदमा हटाएं?</string>
     <string name="dialog_delete_case_message">यह इस डिवाइस से \"%1$s\" (%2$s) और इसके सुनवाई इतिहास को स्थायी रूप से हटा देगा।</string>
+    <string name="dialog_delete_case_message_no_number">यह इस डिवाइस से \"%1$s\" और इसके सुनवाई इतिहास को स्थायी रूप से हटा देगा।</string>
     <string name="dialog_close_case_title">मुकदमा बंद करें?</string>
     <string name="dialog_close_case_message">\"%1$s\" का सुनवाई इतिहास सुरक्षित रखते हुए इसे बंद श्रेणी में ले जाया जाएगा।</string>
     <string name="field_final_note_label">अंतिम टिप्पणी (वैकल्पिक)</string>
@@ -116,12 +199,22 @@
     <string name="error_case_already_removed">मुकदमा पहले ही हटाया जा चुका है।</string>
     <string name="error_delete_case">मुकदमा हटाया नहीं जा सका। कृपया पुनः प्रयास करें।</string>
 
-    <!-- Record hearing screen -->
-    <string name="title_record_hearing">सुनवाई दर्ज करें</string>
+    <!-- Record hearing / milestone screen -->
     <string name="message_closed_case_no_new_hearings">यह मुकदमा बंद है। नई सुनवाई दर्ज करने के लिए इसे फिर से खोलें।</string>
     <string name="hearing_moving_to_history">इतिहास में जाने वाली सुनवाई तारीख: %1$s</string>
     <string name="field_what_happened_label">सुनवाई में क्या हुआ *</string>
     <string name="field_what_happened_placeholder">उदा. बहस आंशिक रूप से सुनी गई; जिरह के लिए सूचीबद्ध</string>
+    <string name="label_quick_outcomes">त्वरित टिप्पणी</string>
+    <string name="outcome_snippet_arguments">बहस आंशिक रूप से सुनी गई</string>
+    <string name="outcome_snippet_adjourned">अनुरोध पर स्थगित</string>
+    <string name="outcome_snippet_notice">नोटिस जारी</string>
+    <string name="outcome_snippet_orders">आदेश हेतु सूचीबद्ध</string>
+    <string name="field_updated_stage_label">अगला चरण (वैकल्पिक)</string>
+    <string name="label_quick_dates">त्वरित अगली तारीख</string>
+    <string name="quick_date_7d">+7 दिन</string>
+    <string name="quick_date_14d">+14 दिन</string>
+    <string name="quick_date_1m">+1 माह</string>
+    <string name="hearing_stage_badge">चरण: %1$s</string>
     <string name="error_hearing_summary_required">कृपया इस सुनवाई में क्या हुआ, यह दर्ज करें।</string>
     <string name="error_case_update_unavailable">मुकदमा अपडेट नहीं हो सका। संभवतः यह बंद या हटाया जा चुका है।</string>
     <string name="error_save_hearing">सुनवाई अपडेट सहेजा नहीं जा सका। कृपया पुनः प्रयास करें।</string>
@@ -133,6 +226,21 @@
     <string name="subtitle_choose_language">मेनू, तारीख, रिमाइंडर और संदेश मसौदे की भाषा चुनें।</string>
     <string name="language_english">अंग्रेज़ी</string>
     <string name="language_hindi">हिन्दी</string>
+    <string name="heading_appearance">रंग और रूप</string>
+    <string name="subtitle_appearance">आँखों के लिए आरामदायक विधिक रंग संयोजन और डिस्प्ले मोड चुनें।</string>
+    <string name="label_reading_mode">डिस्प्ले मोड</string>
+    <string name="mode_system">सिस्टम</string>
+    <string name="mode_light">लाइट</string>
+    <string name="mode_dark">डार्क</string>
+    <string name="label_color_palette">चैंबर रंग संयोजन</string>
+    <string name="palette_heritage_title">हेरिटेज चैंबर्स</string>
+    <string name="palette_heritage_subtitle">गर्म आइवरी पर फॉरेस्ट ग्रीन और ब्रास</string>
+    <string name="palette_corporate_title">मॉडर्न कॉर्पोरेट</string>
+    <string name="palette_corporate_subtitle">स्लेट वाइट पर डीप नेवी और गोल्ड</string>
+    <string name="palette_legaltech_title">लीगल-टेक वर्कस्पेस</string>
+    <string name="palette_legaltech_subtitle">पेपर ग्रे पर ग्रेफाइट और स्टील इंडिगो</string>
+    <string name="palette_monochrome_title">ब्रूटलिस्ट मोनोक्रोम</string>
+    <string name="palette_monochrome_subtitle">स्पष्ट ब्लैक और स्टोन सतह</string>
     <string name="heading_reminders">रिमाइंडर</string>
     <string name="reminder_daily_title">कल की सुनवाइयों के लिए दैनिक रिमाइंडर</string>
     <string name="reminder_subtitle_on">चालू: यदि कल सुनवाई है तो शाम 7:00 बजे सूचना देता है।</string>
@@ -154,23 +262,23 @@
 
     <!-- Legal, terms, and open-source licenses -->
     <string name="heading_legal_and_about">कानूनी जानकारी और विवरण</string>
-    <string name="settings_version_summary">CaseDiary v%1$s: भारतीय अधिवक्ताओं (18+) के लिए ऑफ़लाइन डायरी</string>
+    <string name="settings_version_summary">CaseDiary v%1$s: सभी कार्य क्षेत्रों के विधि व्यवसायियों (18+) के लिए ऑफ़लाइन डायरी</string>
     <string name="title_privacy_policy">गोपनीयता नीति</string>
     <string name="subtitle_privacy_policy">केवल डिवाइस पर डेटा भंडारण से जुड़ी मसौदा ऑफ़लाइन नीति</string>
     <string name="title_terms_of_use">उपयोग की शर्तें</string>
-    <string name="subtitle_terms_of_use">मसौदा शर्तें, 18+ पात्रता और न्यायालय रिकॉर्ड सत्यापन</string>
+    <string name="subtitle_terms_of_use">मसौदा शर्तें, 18+ पात्रता और आधिकारिक रिकॉर्ड सत्यापन</string>
     <string name="title_open_source_licenses">लाइसेंस</string>
     <string name="row_open_source_licenses">तृतीय-पक्ष लाइब्रेरी और लाइसेंस</string>
     <string name="subtitle_open_source_licenses">CaseDiary में शामिल ओपन-सोर्स घटक</string>
 
     <string name="legal_draft_notice_heading">मसौदा सूचना (वकील समीक्षा आवश्यक)</string>
-    <string name="privacy_draft_notice">गोपनीयता नीति का मसौदा (ऐप संस्करण %1$s), जिसे औपचारिक सार्वजनिक प्रकाशन से पहले किसी योग्य वकील द्वारा समीक्षा के लिए तैयार किया गया है। प्रकाशक: Vibhor Yadav (भारत)। संपर्क ईमेल: vibhor72008@gmail.com । CaseDiary 18+ आयु के वयस्क विधि व्यवसायियों और अधिवक्ताओं के उपयोग के लिए है।</string>
-    <string name="terms_draft_notice">उपयोग की शर्तों का मसौदा (ऐप संस्करण %1$s), जिसे औपचारिक सार्वजनिक प्रकाशन से पहले किसी योग्य वकील द्वारा समीक्षा के लिए तैयार किया गया है। प्रकाशक: Vibhor Yadav (भारत)। संपर्क ईमेल: vibhor72008@gmail.com । CaseDiary 18+ आयु के वयस्क विधि व्यवसायियों और अधिवक्ताओं के उपयोग के लिए है।</string>
+    <string name="privacy_draft_notice">गोपनीयता नीति का मसौदा (ऐप संस्करण %1$s), जिसे औपचारिक सार्वजनिक प्रकाशन से पहले किसी योग्य वकील द्वारा समीक्षा के लिए तैयार किया गया है। प्रकाशक: Vibhor Yadav (भारत)। संपर्क ईमेल: vibhor72008@gmail.com । CaseDiary कॉर्पोरेट, मुकदमेबाज़ी, पारिवारिक, नियामक और जनहित सहित सभी क्षेत्रों के 18+ आयु के वयस्क विधि व्यवसायियों के लिए है।</string>
+    <string name="terms_draft_notice">उपयोग की शर्तों का मसौदा (ऐप संस्करण %1$s), जिसे औपचारिक सार्वजनिक प्रकाशन से पहले किसी योग्य वकील द्वारा समीक्षा के लिए तैयार किया गया है। प्रकाशक: Vibhor Yadav (भारत)। संपर्क ईमेल: vibhor72008@gmail.com । CaseDiary कॉर्पोरेट, मुकदमेबाज़ी, पारिवारिक, नियामक और जनहित सहित सभी क्षेत्रों के 18+ आयु के वयस्क विधि व्यवसायियों के लिए है।</string>
 
     <string name="privacy_section_scope_title">1. प्रकाशक, संपर्क और 18+ पात्रता</string>
-    <string name="privacy_section_scope_body">CaseDiary के प्रकाशक Vibhor Yadav (देश: भारत) हैं। गोपनीयता या डेटा से जुड़े प्रश्नों के लिए संपर्क ईमेल vibhor72008@gmail.com है। सहायता के लिए कोई फ़ोन नंबर या डाक पता नहीं दिया या एकत्र किया जाता है। यह ऐप केवल 18 वर्ष या उससे अधिक आयु (18+) के वयस्क अधिवक्ताओं और विधि व्यवसायियों के लिए है।</string>
+    <string name="privacy_section_scope_body">CaseDiary के प्रकाशक Vibhor Yadav (देश: भारत) हैं। गोपनीयता या डेटा से जुड़े प्रश्नों के लिए संपर्क ईमेल vibhor72008@gmail.com है। सहायता के लिए कोई फ़ोन नंबर या डाक पता नहीं दिया या एकत्र किया जाता है। यह ऐप केवल 18 वर्ष या उससे अधिक आयु (18+) के वयस्क वकीलों, अधिवक्ताओं और विधि व्यवसायियों के लिए है।</string>
     <string name="privacy_section_data_title">2. आपके डिवाइस पर स्थानीय रूप से सहेजी जाने वाली जानकारी</string>
-    <string name="privacy_section_data_body">सभी मुकदमे और सुनवाई विवरण आपके द्वारा स्वयं टाइप किए जाते हैं और केवल इसी डिवाइस पर CaseDiary के निजी Room SQLite डेटाबेस (casediary.db) में रहते हैं: मुकदमे का शीर्षक, मुकदमा संख्या, वैकल्पिक CNR संख्या, न्यायालय का नाम, मुवक्किल का नाम, वैकल्पिक फ़ोन नंबर, अगली या अंतिम सुनवाई तारीख, वैकल्पिक टिप्पणियाँ और दर्ज सुनवाई सारांश। भाषा (अंग्रेज़ी या हिन्दी) और रिमाइंडर सेटिंग भी स्थानीय रूप से सहेजी जाती हैं।</string>
+    <string name="privacy_section_data_body">सभी मामले, डील और समयसीमा विवरण आपके द्वारा स्वयं टाइप किए जाते हैं और केवल इसी डिवाइस पर CaseDiary के निजी Room SQLite डेटाबेस (casediary.db) में रहते हैं: मामले का शीर्षक, वैकल्पिक संख्या, वैकल्पिक CNR/डकेट/फ़ाइलिंग आईडी, न्यायालय/प्राधिकरण/फ़ोरम का नाम, वैकल्पिक कक्ष या डेस्क, कार्य क्षेत्र व विशेषज्ञता, वैकल्पिक विपक्षी वकील, वैकल्पिक मुवक्किल का नाम, वैकल्पिक फ़ोन नंबर, वैकल्पिक चरण, अत्यावश्यक प्राथमिकता चिह्न, अगली या अंतिम तारीख, वैकल्पिक टिप्पणियाँ, दर्ज अपडेट सारांश और तैयारी सूची के कार्य। भाषा, डिस्प्ले मोड, रंग संयोजन, कार्य क्षेत्र प्रोफ़ाइल और रिमाइंडर सेटिंग भी स्थानीय रूप से सहेजी जाती हैं।</string>
     <string name="privacy_section_offline_title">3. पूर्ण ऑफ़लाइन संचालन और डिवाइस सुरक्षा</string>
     <string name="privacy_section_offline_body">CaseDiary इंटरनेट अनुमति (INTERNET permission) नहीं मांगता, कोई सर्वर नहीं चलाता, कोई खाता नहीं बनाता और कोई एनालिटिक्स, क्रैश ट्रैकिंग या विज्ञापन SDK शामिल नहीं करता। ऐप मेनिफ़ेस्ट में एंड्रॉयड क्लाउड बैकअप (allowBackup="false") और डिवाइस ट्रांसफ़र बंद हैं, और मुवक्किल के नाम, मुकदमा संख्या, फ़ोन नंबर या टिप्पणियाँ सिस्टम लॉग में नहीं लिखी जातीं। डेटा ऐप के निजी सैंडबॉक्स में रहता है, पर अलग ऐप पासवर्ड से एन्क्रिप्टेड नहीं है, इसलिए अपने फ़ोन पर स्क्रीन लॉक और डिवाइस एन्क्रिप्शन सक्रिय रखें।</string>
     <string name="privacy_section_permissions_title">4. रिमाइंडर अनुमति और व्हाट्सएप मसौदे</string>
@@ -179,9 +287,9 @@
     <string name="privacy_section_control_body">चूंकि पूरा डेटा केवल आपके फ़ोन पर रहता है, आप किसी एक मुकदमे को पुष्टि के साथ हटा सकते हैं, सेटिंग्स में सभी डेटा हटाएं चुनकर सभी रिकॉर्ड मिटा सकते हैं, या ऐप अनइंस्टॉल करके पूरा स्थानीय डेटा हटा सकते हैं। संपर्क ईमेल: vibhor72008@gmail.com (भारत)।</string>
 
     <string name="terms_section_eligibility_title">1. वयस्क विधि व्यवसायी (18+) और दायरा</string>
-    <string name="terms_section_eligibility_body">CaseDiary को Vibhor Yadav (vibhor72008@gmail.com, भारत) द्वारा 18 वर्ष या उससे अधिक आयु (18+) के अधिवक्ताओं और वयस्क विधि व्यवसायियों के व्यक्तिगत ऑफ़लाइन डायरी टूल के रूप में उपलब्ध कराया गया है। ऐप का उपयोग करके आप पुष्टि करते हैं कि आप इस आयु और पेशेवर उपयोग की शर्त को पूरा करते हैं।</string>
+    <string name="terms_section_eligibility_body">CaseDiary को Vibhor Yadav (vibhor72008@gmail.com, भारत) द्वारा 18 वर्ष या उससे अधिक आयु (18+) के सभी विधिक कार्य क्षेत्रों के वकीलों, अधिवक्ताओं और वयस्क विधि व्यवसायियों के व्यक्तिगत ऑफ़लाइन डायरी टूल के रूप में उपलब्ध कराया गया है। ऐप का उपयोग करके आप पुष्टि करते हैं कि आप इस आयु और पेशेवर उपयोग की शर्त को पूरा करते हैं।</string>
     <string name="terms_section_accuracy_title">2. टाइप की गई तारीखों को न्यायालय के रिकॉर्ड से सत्यापित करना आवश्यक है</string>
-    <string name="terms_section_accuracy_body">सभी सुनवाई तारीखें, मुकदमे का विवरण, CNR संख्या, मुवक्किल जानकारी और टिप्पणियाँ आपके द्वारा स्वयं टाइप की जाती हैं। CaseDiary eCourts या किसी न्यायालय की वेबसाइट से नहीं जुड़ता, आधिकारिक कॉज़ लिस्ट या आदेश प्राप्त नहीं करता और एंड्रॉयड बैटरी बचत या डोज़ मोड के कारण ठीक समय पर रिमाइंडर आने की गारंटी नहीं देता। किसी भी प्रविष्टि पर भरोसा करने से पहले प्रत्येक सुनवाई तारीख, कॉज़ लिस्ट और परिसीमा अवधि को सीधे आधिकारिक न्यायालय रिकॉर्ड से सत्यापित करना पूरी तरह आपकी ज़िम्मेदारी है।</string>
+    <string name="terms_section_accuracy_body">सभी सुनवाई, डील, नियामक और फ़ाइलिंग तारीखें, मामले का विवरण, CNR/डकेट संख्या, मुवक्किल जानकारी और टिप्पणियाँ आपके द्वारा स्वयं टाइप की जाती हैं। CaseDiary eCourts, PACER या किसी रजिस्ट्री/नियामक की वेबसाइट से नहीं जुड़ता, आधिकारिक कॉज़ लिस्ट या आदेश प्राप्त नहीं करता और एंड्रॉयड बैटरी बचत या डोज़ मोड के कारण ठीक समय पर रिमाइंडर आने की गारंटी नहीं देता। किसी भी प्रविष्टि पर भरोसा करने से पहले प्रत्येक तारीख, समयसीमा और परिसीमा अवधि को सीधे आधिकारिक न्यायालय रिकॉर्ड, रजिस्ट्री या प्राधिकरण से सत्यापित करना पूरी तरह आपकी ज़िम्मेदारी है।</string>
     <string name="terms_section_disclaimer_title">3. केवल व्यक्तिगत डायरी सहायता, विधिक सलाह नहीं</string>
     <string name="terms_section_disclaimer_body">CaseDiary केवल स्थानीय नोट रखने और रिमाइंडर के लिए एक साधन है और यह कोई विधिक सलाह या केस प्रबंधन गारंटी प्रदान नहीं करता। इनमें कोई गढ़ी हुई समीक्षाएं, अनुमोदन या असत्य दावे नहीं हैं।</string>
     <string name="terms_section_thirdparty_title">4. व्हाट्सएप मसौदा और तृतीय-पक्ष ऐप</string>
@@ -234,6 +342,339 @@
         <item quantity="one">%2$s को %1$d सुनवाई है। देखने के लिए केसडायरी खोलें।</item>
         <item quantity="other">%2$s को %1$d सुनवाइयाँ हैं। देखने के लिए केसडायरी खोलें।</item>
     </plurals>
-    <string name="whatsapp_draft_active">नमस्ते %1$s, %5$s को %4$s में आपके मुकदमे %2$s (%3$s) की सुनवाई का रिमाइंडर है।</string>
-    <string name="whatsapp_draft_closed">नमस्ते %1$s, %4$s में आपके मुकदमे %2$s (%3$s) के संबंध में अपडेट।</string>
+    <string name="whatsapp_greeting_named">नमस्ते %1$s</string>
+    <string name="whatsapp_greeting_generic">नमस्ते</string>
+    <string name="whatsapp_case_ref_with_number">%1$s (%2$s)</string>
+    <string name="whatsapp_draft_active">%1$s, %4$s को %3$s में आपके मुकदमे %2$s की सुनवाई का रिमाइंडर है।</string>
+    <string name="whatsapp_draft_closed">%1$s, %3$s में आपके मुकदमे %2$s के संबंध में अपडेट।</string>
+
+    <!-- कार्य क्षेत्र वर्गीकरण, अनुकूलित शब्दावली, चरण व टेम्पलेट -->
+    <string name="field_practice_area_label">कार्य क्षेत्र / विशेषज्ञता (वैकल्पिक)</string>
+    <string name="practice_general_all_title">सभी कार्य क्षेत्र (सामान्य)</string>
+    <string name="practice_general_all_desc">सभी विधिक क्षेत्रों के लिए मानक न्यायालय और समयसीमा डायरी।</string>
+    <string name="practice_general_short">सभी</string>
+    <string name="title_choose_practice_area">कार्य क्षेत्र चुनें</string>
+    <string name="subtitle_choose_practice_area">4 क्षेत्र • 32 विधिक विशेषज्ञताएं</string>
+    <string name="label_search_practice">विशेषज्ञता खोजें</string>
+    <string name="placeholder_search_practice">उदा. कॉर्पोरेट, बौद्धिक संपदा, आपराधिक, आव्रजन</string>
+    <string name="action_use_sector_general">केवल क्षेत्र चुनें</string>
+    <string name="a11y_use_sector_only">सामान्य क्षेत्र चुनें: %1$s</string>
+    <string name="empty_search_practice">कोई मिलता-जुलता कार्य क्षेत्र नहीं मिला।</string>
+    <string name="action_apply_checklist_template">%1$s तैयारी सूची जोड़ें</string>
+    <string name="feedback_checklist_template_applied">प्रारंभिक तैयारी कार्य जोड़े गए।</string>
+    <string name="feedback_checklist_already_added">इस क्षेत्र के सभी प्रारंभिक कार्य पहले से मौजूद हैं।</string>
+    <string name="heading_practice_profile">कार्य क्षेत्र और विशेषज्ञता</string>
+    <string name="subtitle_practice_profile">अपनी वकालत या विधिक अभ्यास के अनुसार फॉर्म फ़ील्ड, चरण और तैयारी सूची सेट करें।</string>
+    <string name="label_selected_practice_area">सक्रिय कार्य प्रोफ़ाइल</string>
+
+    <!-- 4 मुख्य क्षेत्र -->
+    <string name="sector_business_finance_tech">व्यवसाय, वित्त और तकनीक</string>
+    <string name="sector_short_business">व्यवसाय व तकनीक</string>
+    <string name="sector_litigation_disputes">वाद, आपराधिक और विवाद समाधान</string>
+    <string name="sector_short_litigation">वाद व मध्यस्थता</string>
+    <string name="sector_personal_family_property">व्यक्तिगत, पारिवारिक और संपत्ति</string>
+    <string name="sector_short_personal">व्यक्तिगत व संपत्ति</string>
+    <string name="sector_government_public_regulatory">सरकारी, नियामक और जनहित</string>
+    <string name="sector_short_government">सरकारी व नियामक</string>
+
+    <!-- व्यवसाय, वित्त और तकनीक (10) -->
+    <string name="practice_corporate_title">कॉर्पोरेट वकील (Corporate)</string>
+    <string name="practice_corporate_short">कॉर्पोरेट</string>
+    <string name="practice_corporate_desc">व्यावसायिक अनुबंध, कंपनी निगमन, शासन और नियामक अनुपालन पर सलाह।</string>
+    <string name="practice_ma_title">विलय और अधिग्रहण (M&amp;A)</string>
+    <string name="practice_ma_short">M&amp;A</string>
+    <string name="practice_ma_desc">कंपनियों की खरीद-बिक्री, विलय, ड्यू डिलिजेंस और डील संरचना।</string>
+    <string name="practice_tax_title">कर वकील (Tax)</string>
+    <string name="practice_tax_short">कर विधि</string>
+    <string name="practice_tax_desc">कर कानूनों का पालन, कर योजना, मूल्यांकन और कर प्राधिकरण विवाद।</string>
+    <string name="practice_securities_title">प्रतिभूति / पूंजी बाज़ार</string>
+    <string name="practice_securities_short">पूंजी बाज़ार</string>
+    <string name="practice_securities_desc">IPO, शेयर, बॉन्ड, प्राइवेट इक्विटी, वेंचर कैपिटल और बाज़ार नियामक अनुपालन।</string>
+    <string name="practice_bankruptcy_title">दिवाला और शोधन अक्षमता</string>
+    <string name="practice_bankruptcy_short">दिवाला</string>
+    <string name="practice_bankruptcy_desc">ऋण पुनर्गठन, परिसमापन और दिवाला कार्यवाही में देनदार या लेनदार का पक्ष।</string>
+    <string name="practice_banking_title">बैंकिंग और वित्त</string>
+    <string name="practice_banking_short">बैंकिंग</string>
+    <string name="practice_banking_desc">वाणिज्यिक ऋण, प्रोजेक्ट फाइनेंस, लोन दस्तावेज़ और वित्तीय विनियमन।</string>
+    <string name="practice_ip_title">बौद्धिक संपदा (IP)</string>
+    <string name="practice_ip_short">IP विधि</string>
+    <string name="practice_ip_desc">पेटेंट, ट्रेडमार्क, कॉपीराइट, ट्रेड सीक्रेट पंजीकरण और प्रवर्तन।</string>
+    <string name="practice_tech_privacy_title">प्रौद्योगिकी / डेटा गोपनीयता</string>
+    <string name="practice_tech_privacy_short">टेक व गोपनीयता</string>
+    <string name="practice_tech_privacy_desc">साइबर सुरक्षा, डेटा संरक्षण अनुपालन, SaaS अनुबंध, AI नियम और ई-कॉमर्स।</string>
+    <string name="practice_entertainment_title">मनोरंजन और मीडिया</string>
+    <string name="practice_entertainment_short">मीडिया</string>
+    <string name="practice_entertainment_desc">कलाकार, संगीतकार और स्टूडियो अनुबंध, रॉयल्टी और लाइसेंसिंग समझौते।</string>
+    <string name="practice_sports_title">खेल वकील (Sports)</string>
+    <string name="practice_sports_short">खेल विधि</string>
+    <string name="practice_sports_desc">खिलाड़ी अनुबंध, प्रायोजन, एंडोर्समेंट और खेल लीग या मध्यस्थता विवाद।</string>
+
+    <!-- वाद, आपराधिक और विवाद समाधान (7) -->
+    <string name="practice_civil_title">दीवानी वाद वकील (Civil Litigation)</string>
+    <string name="practice_civil_short">दीवानी</string>
+    <string name="practice_civil_desc">धन, संपत्ति, अनुबंध और गैर-आपराधिक दीवानी मुकदमों का संचालन।</string>
+    <string name="practice_criminal_defense_title">आपराधिक बचाव वकील</string>
+    <string name="practice_criminal_defense_short">आपराधिक बचाव</string>
+    <string name="practice_criminal_defense_desc">जमानत, छोटे अपराधों से लेकर गंभीर आपराधिक मुकदमों में अभियुक्त का बचाव।</string>
+    <string name="practice_prosecutor_title">लोक अभियोजक (Prosecutor)</string>
+    <string name="practice_prosecutor_short">अभियोजन</string>
+    <string name="practice_prosecutor_desc">राज्य की ओर से आपराधिक आरोप सिद्ध करने और साक्ष्य प्रस्तुत करने का दायित्व।</string>
+    <string name="practice_personal_injury_title">व्यक्तिगत क्षति वकील</string>
+    <string name="practice_personal_injury_short">क्षतिपूर्ति</string>
+    <string name="practice_personal_injury_desc">सड़क या कार्यस्थल दुर्घटनाओं में पीड़ितों के लिए मुआवजा दावा।</string>
+    <string name="practice_med_mal_title">चिकित्सा लापरवाही वकील</string>
+    <string name="practice_med_mal_short">चिकित्सा दावा</string>
+    <string name="practice_med_mal_desc">डॉक्टरों या अस्पतालों की चिकित्सा लापरवाही के मुआवजे के मामले।</string>
+    <string name="practice_appellate_title">अपीलीय वकील (Appellate)</string>
+    <string name="practice_appellate_short">अपील</string>
+    <string name="practice_appellate_desc">उच्च न्यायालयों में निर्णयों के विरुद्ध अपील, विधिक शोध और लिखित बहस।</string>
+    <string name="practice_arbitration_title">मध्यस्थता और सुलह (ADR)</string>
+    <string name="practice_arbitration_short">मध्यस्थता</string>
+    <string name="practice_arbitration_desc">न्यायालय के बाहर मध्यस्थता न्यायाधिकरण और सुलह के माध्यम से विवाद समाधान।</string>
+
+    <!-- व्यक्तिगत, पारिवारिक और संपत्ति (6) -->
+    <string name="practice_family_title">पारिवारिक वकील (Family)</string>
+    <string name="practice_family_short">पारिवारिक</string>
+    <string name="practice_family_desc">तलाक, बाल संरक्षण, भरण-पोषण, गोद लेना और पारिवारिक मामले।</string>
+    <string name="practice_estate_probate_title">वसीयत / उत्तराधिकार (Probate)</string>
+    <string name="practice_estate_probate_short">उत्तराधिकार</string>
+    <string name="practice_estate_probate_desc">वसीयत, ट्रस्ट, मुख्तारनामा और संपत्ति वितरण संबंधी प्रोबेट कार्य।</string>
+    <string name="practice_real_estate_title">रियल एस्टेट / संपत्ति</string>
+    <string name="practice_real_estate_short">संपत्ति</string>
+    <string name="practice_real_estate_desc">संपत्ति खरीद-फरोख्त, पट्टा, स्वामित्व जांच, ज़ोनिंग और भूमि विवाद।</string>
+    <string name="practice_immigration_title">आव्रजन वकील (Immigration)</string>
+    <string name="practice_immigration_short">आव्रजन</string>
+    <string name="practice_immigration_desc">वीज़ा, स्थायी निवास, नागरिकता, शरण आवेदन और निर्वासन बचाव।</string>
+    <string name="practice_consumer_title">उपभोक्ता संरक्षण</string>
+    <string name="practice_consumer_short">उपभोक्ता</string>
+    <string name="practice_consumer_desc">दोषपूर्ण उत्पाद, धोखाधड़ी और अनुचित व्यापार व्यवहार के विरुद्ध दावा।</string>
+    <string name="practice_elder_title">वरिष्ठ नागरिक कानून (Elder Law)</string>
+    <string name="practice_elder_short">वरिष्ठ विधि</string>
+    <string name="practice_elder_desc">सेवानिवृत्ति लाभ, दीर्घकालिक देखभाल और संरक्षकता से जुड़े मामले।</string>
+
+    <!-- सरकारी, नियामक और जनहित (9) -->
+    <string name="practice_constitutional_title">संवैधानिक वकील</string>
+    <string name="practice_constitutional_short">संवैधानिक</string>
+    <string name="practice_constitutional_desc">संविधान की व्याख्या, रिट याचिकाएं और मौलिक अधिकारों का प्रवर्तन।</string>
+    <string name="practice_admin_regulatory_title">प्रशासनिक / नियामक</string>
+    <string name="practice_admin_regulatory_short">नियामक</string>
+    <string name="practice_admin_regulatory_desc">सरकारी परमिट, लाइसेंस, नियम निर्माण और नियामक अनुपालन मामले।</string>
+    <string name="practice_environmental_title">पर्यावरण वकील</string>
+    <string name="practice_environmental_short">पर्यावरण</string>
+    <string name="practice_environmental_desc">प्रदूषण नियम, जलवायु नीति, संरक्षण कानून और पर्यावरणीय स्वीकृति विवाद।</string>
+    <string name="practice_labor_employment_title">श्रम और रोज़गार</string>
+    <string name="practice_labor_employment_short">श्रम विधि</string>
+    <string name="practice_labor_employment_desc">कार्यस्थल विवाद, बर्खास्तगी, वेतन दावा, भेदभाव और यूनियन मामले।</string>
+    <string name="practice_military_jag_title">सैन्य कानून (JAG)</string>
+    <string name="practice_military_jag_short">सैन्य JAG</string>
+    <string name="practice_military_jag_desc">कोर्ट-मार्शल, सैन्य न्याय और सशस्त्र बल सेवा नियम।</string>
+    <string name="practice_human_rights_title">मानवाधिकार / जनहित</string>
+    <string name="practice_human_rights_short">जनहित</string>
+    <string name="practice_human_rights_desc">नागरिक स्वतंत्रता, विधिक सहायता और सामाजिक न्याय जनहित याचिकाएं।</string>
+    <string name="practice_international_title">अंतर्राष्ट्रीय कानून</string>
+    <string name="practice_international_short">अंतर्राष्ट्रीय</string>
+    <string name="practice_international_desc">संधियां, सीमा-पार व्यापार और अंतर्राष्ट्रीय विवाद मंच।</string>
+    <string name="practice_admiralty_title">नौवहन / समुद्री कानून</string>
+    <string name="practice_admiralty_short">समुद्री विधि</string>
+    <string name="practice_admiralty_desc">जहाज़रानी, मालवाहक दावे, समुद्री व्यापार और नौवहन दुर्घटनाएं।</string>
+    <string name="practice_aviation_title">विमानन वकील (Aviation)</string>
+    <string name="practice_aviation_short">विमानन</string>
+    <string name="practice_aviation_desc">एयरलाइन नियम, विमान लीज़िंग, हवाई सुरक्षा और विमानन दावे।</string>
+
+    <!-- अनुकूलित फॉर्म, विवरण और शेयर शब्दावली -->
+    <string name="placeholder_title_arbitration">उदा. एपेक्स बिल्डर्स बनाम मेट्रो इंफ्रा</string>
+    <string name="placeholder_forum_arbitration">उदा. मध्यस्थता न्यायाधिकरण / SIAC</string>
+    <string name="title_add_matter">मामला जोड़ें</string>
+    <string name="title_edit_matter">मामला संपादित करें</string>
+    <string name="field_matter_title_label">मामले / डील का शीर्षक *</string>
+    <string name="error_matter_title_required">मामले का शीर्षक आवश्यक है।</string>
+    <string name="field_next_deadline_date_required">अगली समयसीमा / लक्ष्य तारीख *</string>
+    <string name="field_last_milestone_date_required">अंतिम चरण की तारीख *</string>
+    <string name="field_matter_number_label">मामला / फ़ाइल संख्या (वैकल्पिक)</string>
+    <string name="field_filing_id_label">डकेट / फ़ाइलिंग / संदर्भ आईडी (वैकल्पिक)</string>
+    <string name="field_bench_desk_label">प्राधिकरण / कक्ष / डेस्क (वैकल्पिक)</string>
+    <string name="field_matter_stage_label">कार्य चरण (वैकल्पिक)</string>
+    <string name="field_client_entity_label">मुवक्किल / संस्था (वैकल्पिक)</string>
+    <string name="field_counterparty_counsel_label">प्रतिपक्ष / विपक्षी वकील (वैकल्पिक)</string>
+    <string name="action_save_matter">मामला सहेजें</string>
+    <string name="action_update_matter">मामला अपडेट करें</string>
+    <string name="action_add_matter">मामला जोड़ें</string>
+    <string name="label_bench_desk">प्राधिकरण / डेस्क</string>
+    <string name="label_matter_number">मामला / फ़ाइल संख्या</string>
+    <string name="label_filing_id">डकेट / फ़ाइलिंग आईडी</string>
+    <string name="label_counterparty_counsel">प्रतिपक्ष / विपक्षी वकील</string>
+    <string name="label_next_deadline_date">अगली समयसीमा तारीख</string>
+    <string name="label_last_milestone_date">अंतिम चरण तारीख</string>
+    <string name="action_record_milestone">अपडेट दर्ज करें</string>
+    <string name="heading_matter_history">कार्य प्रगति का इतिहास</string>
+    <string name="milestone_moving_to_history">इतिहास में जाने वाली तारीख: %1$s</string>
+    <string name="field_milestone_summary_label">अपडेट / कार्य प्रगति *</string>
+    <string name="action_save_milestone">अपडेट सहेजें</string>
+    <string name="action_copy_filing_id">आईडी कॉपी करें</string>
+    <string name="feedback_filing_id_copied">संदर्भ आईडी क्लिपबोर्ड पर कॉपी हो गई।</string>
+    <string name="brief_matter_title_template">मामले का संक्षेप: %1$s</string>
+    <string name="brief_practice_label">कार्य क्षेत्र: %1$s</string>
+
+    <string name="placeholder_title_corporate">उदा. प्रोजेक्ट ओरियन विलय / ट्रेडमार्क #4421</string>
+    <string name="field_authority_forum_label">नियामक / फ़ोरम / प्रतिपक्ष *</string>
+    <string name="placeholder_forum_corporate">उदा. NCLT / SEBI / USPTO / कॉर्पोरेट रजिस्ट्री</string>
+    <string name="error_authority_forum_required">नियामक, फ़ोरम या प्रतिपक्ष आवश्यक है।</string>
+    <string name="placeholder_number_corporate" tools:ignore="TypographyDashes">उदा. MA-2027-019</string>
+    <string name="placeholder_ref_corporate">उदा. फाइल #98114202</string>
+    <string name="placeholder_room_corporate">उदा. परीक्षक प्रभाग / डील डेस्क बी</string>
+    <string name="placeholder_stage_corporate">उदा. ड्यू डिलिजेंस, क्लोज़िंग</string>
+    <string name="placeholder_client_corporate">उदा. मेरिडियन होल्डिंग्स</string>
+    <string name="placeholder_opposing_corporate">उदा. प्रतिपक्ष सलाहकार फर्म</string>
+    <string name="label_authority_forum">नियामक / फ़ोरम</string>
+    <string name="placeholder_milestone_corporate">उदा. दस्तावेज़ जांच पूर्ण; नियामक मंजूरी शेष</string>
+
+    <string name="placeholder_title_personal">उदा. वीज़ा याचिका / संपत्ति रजिस्ट्री मामला</string>
+    <string name="field_forum_registry_label">न्यायालय / रजिस्ट्री / एजेंसी *</string>
+    <string name="placeholder_forum_personal">उदा. प्रोबेट कोर्ट / उप-पंजीयक / आव्रजन कार्यालय</string>
+    <string name="error_forum_registry_required">न्यायालय, रजिस्ट्री या एजेंसी का नाम आवश्यक है।</string>
+    <string name="field_next_appointment_date_required">अगली तारीख / अपॉइंटमेंट *</string>
+    <string name="placeholder_number_personal" tools:ignore="TypographyDashes">उदा. PR-2027-108</string>
+    <string name="placeholder_ref_personal">उदा. रसीद #IOE092145</string>
+    <string name="placeholder_room_personal">उदा. पारिवारिक कक्ष 3 / काउंटर 4</string>
+    <string name="placeholder_stage_personal">उदा. स्वामित्व जांच, मध्यस्थता</string>
+    <string name="placeholder_opposing_personal">उदा. प्रतिपक्ष अधिवक्ता</string>
+    <string name="label_forum_registry">न्यायालय / रजिस्ट्री / एजेंसी</string>
+    <string name="label_next_appointment_date">अगली तारीख</string>
+    <string name="placeholder_milestone_personal">उदा. स्वामित्व जांच पूर्ण; क्लोज़िंग तय</string>
+
+    <string name="placeholder_title_government">उदा. पर्यावरण परमिट अपील / समुद्री दावा</string>
+    <string name="field_agency_tribunal_label">एजेंसी / अधिकरण / प्राधिकरण *</string>
+    <string name="placeholder_forum_government">उदा. NGT / श्रम अधिकरण / विमानन प्राधिकरण / JAG</string>
+    <string name="error_agency_tribunal_required">एजेंसी, अधिकरण या प्राधिकरण आवश्यक है।</string>
+    <string name="placeholder_number_government" tools:ignore="TypographyDashes">उदा. REG-2027-314</string>
+    <string name="placeholder_ref_government">उदा. डकेट #27-CV-901</string>
+    <string name="placeholder_room_government">उदा. पीठ II / क्षेत्रीय कार्यालय</string>
+    <string name="placeholder_stage_government">उदा. अनुपालन समीक्षा, अधिकरण सुनवाई</string>
+    <string name="placeholder_client_government">उदा. पैसिफिक मैरीटाइम कैरियर्स</string>
+    <string name="field_opposing_agency_label">एजेंसी / विपक्षी वकील (वैकल्पिक)</string>
+    <string name="placeholder_opposing_government">उदा. नियामक प्रवर्तन विभाग</string>
+    <string name="label_agency_tribunal">एजेंसी / अधिकरण</string>
+    <string name="label_opposing_agency">एजेंसी / विपक्षी वकील</string>
+    <string name="placeholder_milestone_government">उदा. अनुपालन उत्तर दाखिल; अधिकरण में सूचीबद्ध</string>
+
+    <!-- गतिशील कार्य चरण चिप्स -->
+    <string name="stage_term_sheet">टर्म शीट</string>
+    <string name="stage_drafting">ड्राफ्टिंग</string>
+    <string name="stage_compliance_review">अनुपालन</string>
+    <string name="stage_board_approval">बोर्ड स्वीकृति</string>
+    <string name="stage_closing">क्लोज़िंग</string>
+    <string name="stage_due_diligence">ड्यू डिलिजेंस</string>
+    <string name="stage_definitive_docs">अंतिम अनुबंध</string>
+    <string name="stage_regulatory_clearance">नियामक मंजूरी</string>
+    <string name="stage_audit_notice">ऑडिट / नोटिस</string>
+    <string name="stage_submission">प्रस्तुति</string>
+    <string name="stage_assessment">निर्धारण</string>
+    <string name="stage_appeal_tribunal">अधिकरण अपील</string>
+    <string name="stage_petition_moratorium">याचिका</string>
+    <string name="stage_claims_committee">दावा समीक्षा</string>
+    <string name="stage_resolution_plan">समाधान योजना</string>
+    <string name="stage_discharge">निस्तारण</string>
+    <string name="stage_clearance_search">खोज जांच</string>
+    <string name="stage_application_filed">दाखिल</string>
+    <string name="stage_office_action">आधिकारिक आपत्ति</string>
+    <string name="stage_opposition">विरोध</string>
+    <string name="stage_grant_registration">पंजीकरण / स्वीकृति</string>
+    <string name="stage_redline_negotiation">संशोधन वार्ता</string>
+    <string name="stage_execution">निष्पादन</string>
+    <string name="stage_renewal">नवीनीकरण</string>
+    <string name="stage_complaint_fir">शिकायत / FIR</string>
+    <string name="stage_bail_remand">जमानत / रिमांड</string>
+    <string name="stage_charges">आरोप तय</string>
+    <string name="stage_leave_notice">अवकाश / नोटिस</string>
+    <string name="stage_record_prep">अभिलेख तैयारी</string>
+    <string name="stage_opening_brief">प्रारंभिक बहस</string>
+    <string name="stage_reply_brief">प्रतिउत्तर</string>
+    <string name="stage_oral_argument">मौखिक बहस</string>
+    <string name="stage_adr_invocation">मध्यस्थता सूचना</string>
+    <string name="stage_claim_statement">दावा विवरण</string>
+    <string name="stage_defence_pleadings">प्रतिवाद</string>
+    <string name="stage_tribunal_hearing">सुनवाई</string>
+    <string name="stage_award_settlement">पंचाट / निर्णय</string>
+    <string name="stage_demand_notice">मांग नोटिस</string>
+    <string name="stage_discovery_records">साक्ष्य प्रकटीकरण</string>
+    <string name="stage_expert_review">विशेषज्ञ समीक्षा</string>
+    <string name="stage_adr_mediation">सुलह / मध्यस्थता</string>
+    <string name="stage_trial_hearing">परीक्षण</string>
+    <string name="stage_intake_filing">फ़ाइलिंग</string>
+    <string name="stage_title_search">स्वामित्व जांच</string>
+    <string name="stage_zoning_permits">परमिट</string>
+    <string name="stage_registration">पंजीकरण</string>
+    <string name="stage_biometrics">बायोमेट्रिक्स</string>
+    <string name="stage_rfe_query">पूछताछ / RFE</string>
+    <string name="stage_interview">साक्षात्कार</string>
+    <string name="stage_decision_approval">निर्णय</string>
+
+    <!-- त्वरित कार्य प्रगति टिप्पणियाँ -->
+    <string name="outcome_snippet_dd_requested">ड्यू डिलिजेंस प्रश्नावली भेजी गई</string>
+    <string name="outcome_snippet_redlines_sent">अनुबंध संशोधन साझा किए गए</string>
+    <string name="outcome_snippet_regulatory_filed">नियामक फ़ाइलिंग जमा की गई</string>
+    <string name="outcome_snippet_closing_cleared">क्लोज़िंग शर्तें पूर्ण हुईं</string>
+    <string name="outcome_snippet_docs_verified">दस्तावेज़ सत्यापित किए गए</string>
+    <string name="outcome_snippet_filing_submitted">आवेदन / याचिका जमा की गई</string>
+    <string name="outcome_snippet_mediation_held">सुलह बैठक संपन्न हुई</string>
+    <string name="outcome_snippet_query_responded">पूछताछ / नोटिस का उत्तर दिया गया</string>
+    <string name="outcome_snippet_compliance_filed">अनुपालन विवरण दाखिल किया गया</string>
+    <string name="outcome_snippet_agency_heard">प्राधिकरण / अधिकरण में सुनवाई हुई</string>
+    <string name="outcome_snippet_permit_reviewed">परमिट / स्वीकृति की समीक्षा हुई</string>
+
+    <!-- प्रारंभिक तैयारी सूची टेम्पलेट -->
+    <string name="tmpl_corp_diligence">विधिक और कॉर्पोरेट ड्यू डिलिजेंस पूर्ण करें</string>
+    <string name="tmpl_corp_schedules">प्रकटीकरण अनुसूची व शर्तें अंतिम करें</string>
+    <string name="tmpl_corp_approvals">बोर्ड व शेयरधारक स्वीकृतियां जांचें</string>
+    <string name="tmpl_corp_closing_set">क्लोज़िंग हस्ताक्षर दस्तावेज़ तैयार करें</string>
+
+    <string name="tmpl_tax_reconcile">खाता बही व कर रिटर्न का मिलान करें</string>
+    <string name="tmpl_tax_statutory">वैधानिक समयसीमा व नोटिस तिथि जांचें</string>
+    <string name="tmpl_tax_precedents">संबंधित कर निर्णय व नज़ीरें संकलित करें</string>
+    <string name="tmpl_tax_submission">लिखित उत्तर व संलग्नक अंतिम करें</string>
+
+    <string name="tmpl_ip_clearance">प्रायर आर्ट / ट्रेडमार्क खोज की समीक्षा करें</string>
+    <string name="tmpl_ip_claims_spec">विवरण, वर्ग और दावों की जांच करें</string>
+    <string name="tmpl_ip_assignments">मुख्तारनामा व स्वामित्व दस्तावेज़ जांचें</string>
+    <string name="tmpl_ip_docket_fees">आधिकारिक शुल्क रसीद व डकेट तिथि जांचें</string>
+
+    <string name="tmpl_crim_disclosure">आरोपपत्र और अभियोजन दस्तावेज़ जांचें</string>
+    <string name="tmpl_crim_bail_surety">जमानत शर्तें व जमानती कागज़ात जांचें</string>
+    <string name="tmpl_crim_witness_cross">गवाह जिरह व विरोधाभास बिंदु तैयार करें</string>
+    <string name="tmpl_crim_exhibits">फ़ोरेंसिक व डिजिटल साक्ष्य सूची जांचें</string>
+
+    <string name="tmpl_app_record">निचली अदालत के प्रमाणित अभिलेख जांचें</string>
+    <string name="tmpl_app_authorities">विधिक नज़ीरों और उद्धरणों की सूची बनाएं</string>
+    <string name="tmpl_app_chronology">तिथिवार विवरण व मुख्य प्रश्न तैयार करें</string>
+    <string name="tmpl_app_oral_notes">मौखिक बहस और प्रतिउत्तर बिंदु लिखें</string>
+
+    <string name="tmpl_adr_clause">मध्यस्थता अनुबंध व नियम की जांच करें</string>
+    <string name="tmpl_adr_pleadings">दावा, प्रतिदावा व मेमोरियल सूचीबद्ध करें</string>
+    <string name="tmpl_adr_bundle">अधिकरण सुनवाई के लिए मुख्य बंडल बनाएं</string>
+    <string name="tmpl_adr_terms">समय-सारणी व मध्यस्थता शुल्क जमा जांचें</string>
+
+    <string name="tmpl_lit_pleadings">अभिवचन, तिथि तालिका व संलग्नक जांचें</string>
+    <string name="tmpl_lit_evidence_bundle">प्रदर्श बंडल व प्रमाणित प्रतियां संकलित करें</string>
+    <string name="tmpl_lit_witness_outline">गवाह परीक्षण रूपरेखा की समीक्षा करें</string>
+    <string name="tmpl_lit_client_briefed">मुवक्किल को प्रक्रिया व उपस्थिति की जानकारी दें</string>
+
+    <string name="tmpl_fam_assets_records">वित्तीय, देखभाल व संपत्ति विवरण एकत्र करें</string>
+    <string name="tmpl_fam_notices">वैधानिक प्रतीक्षा अवधि व तामीला प्रमाण जांचें</string>
+    <string name="tmpl_fam_affidavits">शपथपत्र व सहमति दस्तावेज़ तैयार करें</string>
+    <string name="tmpl_fam_settlement">सहमति शर्तें या देखभाल अनुसूची ड्राफ्ट करें</string>
+
+    <string name="tmpl_prop_title_chain">स्वामित्व श्रृंखला व विक्रय विलेख जांचें</string>
+    <string name="tmpl_prop_encumbrances">भार, बंधक व कर बकाया प्रमाणपत्र जांचें</string>
+    <string name="tmpl_prop_zoning">ज़ोनिंग, सर्वे व स्थानीय परमिट सत्यापित करें</string>
+    <string name="tmpl_prop_closing_stmt">भुगतान व रजिस्ट्री क्लोज़िंग विवरण मिलाएं</string>
+
+    <string name="tmpl_imm_passport">पासपोर्ट, वीज़ा व स्थिति समाप्ति तिथियां जांचें</string>
+    <string name="tmpl_imm_sponsor">प्रायोजक, रोज़गार व नागरिक दस्तावेज़ एकत्र करें</string>
+    <string name="tmpl_imm_translations">प्रमाणित अनुवाद व अपोस्टील की पुष्टि करें</string>
+    <string name="tmpl_imm_packet">आवेदन पैकेट व बायोमेट्रिक सूचना तैयार करें</string>
+
+    <string name="tmpl_reg_statute_rules">संबंधित अधिनियम, नियम व राजपत्र जांचें</string>
+    <string name="tmpl_reg_compliance_log">नियामक परमिट व निरीक्षण अभिलेख जांचें</string>
+    <string name="tmpl_reg_service_notice">वैधानिक नोटिस व तामीला प्रमाण सत्यापित करें</string>
+    <string name="tmpl_reg_hearing_bundle">अनुक्रमित एजेंसी/अधिकरण प्रस्तुति तैयार करें</string>
 </resources>

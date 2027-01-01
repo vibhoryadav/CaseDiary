@@ -119,12 +119,13 @@ class Phase10ReleaseReadinessTest {
         }
         composeRule.onNodeWithTag("add_case_fab").performClick()
         composeRule.onNodeWithTag("field_title").performTextInput("Kulkarni vs. Deshmukh")
-        composeRule.onNodeWithTag("field_case_number").performTextInput("CS/31/2027")
         composeRule.onNodeWithTag("field_court").performTextInput("City Civil Court")
-        composeRule.onNodeWithTag("field_client_name").performTextInput("Asha Kulkarni")
         composeRule.onNodeWithTag("field_next_date").performScrollTo()
         composeRule.onNodeWithText("01 Feb 2027").assertIsDisplayed()
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_case_number").performScrollTo().performTextInput("CS/31/2027")
+        composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("Asha Kulkarni")
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodesWithText("Kulkarni vs. Deshmukh").fetchSemanticsNodes().isNotEmpty()
@@ -137,7 +138,7 @@ class Phase10ReleaseReadinessTest {
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("edit_case_button"))
         composeRule.onNodeWithTag("edit_case_button").performClick()
         composeRule.onNodeWithTag("field_title").performTextReplacement("Kulkarni vs. Deshmukh (Part-Heard)")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_case_button").performClick()
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodesWithText("Kulkarni vs. Deshmukh (Part-Heard)").fetchSemanticsNodes().isNotEmpty()
         }

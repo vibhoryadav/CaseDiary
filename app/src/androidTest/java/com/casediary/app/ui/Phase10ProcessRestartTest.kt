@@ -54,10 +54,11 @@ class Phase10ProcessRestartTest {
 
         composeRule.onNodeWithTag("add_case_fab").performClick()
         composeRule.onNodeWithTag("field_title").performTextInput("Patel vs. State of Gujarat")
-        composeRule.onNodeWithTag("field_case_number").performTextInput("CRLA/909/2026")
         composeRule.onNodeWithTag("field_court").performTextInput("Sessions Court, Surat")
-        composeRule.onNodeWithTag("field_client_name").performTextInput("Neha Patel")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_case_number").performScrollTo().performTextInput("CRLA/909/2026")
+        composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("Neha Patel")
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         composeRule.waitUntil(5_000L) {
             composeRule.onAllNodesWithText("Patel vs. State of Gujarat").fetchSemanticsNodes().isNotEmpty()

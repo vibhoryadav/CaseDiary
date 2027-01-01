@@ -10,14 +10,22 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -25,25 +33,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -52,7 +55,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,18 +73,32 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.BuildConfig
 import com.casediary.app.R
+import com.casediary.app.domain.model.PracticeSector
 import com.casediary.app.localization.AppLanguage
+import com.casediary.app.ui.common.CaseDiaryFilterChip
+import com.casediary.app.ui.common.CaseDiaryOutlinedButton
+import com.casediary.app.ui.common.CaseDiarySubscreenTopBar
+import com.casediary.app.ui.common.PracticeAreaPickerDialog
+import com.casediary.app.ui.common.PracticeAreaSelectorField
 import com.casediary.app.ui.common.dismissOnEscape
+import com.casediary.app.ui.theme.AppDarkModePreference
+import com.casediary.app.ui.theme.AppThemePalette
+import com.casediary.app.ui.theme.CaseDiaryControlShape
 import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.ui.theme.CaseDiarySpacing
+import com.casediary.app.ui.theme.caseDiaryColors
+import com.casediary.app.ui.theme.caseDiarySubtleCardBorder
+import com.casediary.app.ui.theme.paletteSpecFor
+import com.casediary.app.ui.theme.tactilePressScale
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -97,6 +113,7 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     var showDeleteAllDialog by rememberSaveable { mutableStateOf(false) }
+    var showPracticePicker by rememberSaveable { mutableStateOf(false) }
     var cachedErrorRes by rememberSaveable { mutableIntStateOf(0) }
 
     LaunchedEffect(uiState.errorMessageRes) {
@@ -123,29 +140,13 @@ fun SettingsScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.title_settings),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.sizeIn(
-                            minWidth = CaseDiarySpacing.minTouchTarget,
-                            minHeight = CaseDiarySpacing.minTouchTarget,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            CaseDiarySubscreenTopBar(
+                title = stringResource(R.string.title_settings),
+                backContentDescription = stringResource(R.string.action_back),
+                onNavigateBack = onNavigateBack,
             )
         },
     ) { innerPadding ->
@@ -154,10 +155,13 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
-                .padding(CaseDiarySpacing.lg),
+                .padding(
+                    horizontal = CaseDiarySpacing.screenHorizontal,
+                    vertical = CaseDiarySpacing.xl,
+                ),
             verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
         ) {
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            SettingsCard {
                 Column(
                     modifier = Modifier
                         .padding(CaseDiarySpacing.lg)
@@ -190,7 +194,7 @@ fun SettingsScreen(
                 }
             }
 
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            SettingsCard {
                 Column(
                     modifier = Modifier
                         .padding(CaseDiarySpacing.lg)
@@ -232,7 +236,7 @@ fun SettingsScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                            .clip(MaterialTheme.shapes.small)
+                            .clip(CaseDiaryControlShape)
                             .toggleable(
                                 value = uiState.isDailyReminderEnabled,
                                 role = Role.Switch,
@@ -279,7 +283,7 @@ fun SettingsScreen(
                     if (uiState.permissionDeniedFeedback || uiState.notificationsBlockedInSystemSettings) {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant,
-                            shape = MaterialTheme.shapes.small,
+                            shape = CaseDiaryControlShape,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .testTag("notification_permission_notice"),
@@ -299,11 +303,9 @@ fun SettingsScreen(
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                OutlinedButton(
+                                CaseDiaryOutlinedButton(
                                     onClick = { openAppNotificationSettings(context) },
-                                    modifier = Modifier
-                                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                                        .testTag("open_notification_settings_button"),
+                                    modifier = Modifier.testTag("open_notification_settings_button"),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.action_open_notification_settings),
@@ -316,7 +318,141 @@ fun SettingsScreen(
                 }
             }
 
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            SettingsCard {
+                Column(
+                    modifier = Modifier.padding(CaseDiarySpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
+                ) {
+                    Text(
+                        text = stringResource(R.string.heading_appearance),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = stringResource(R.string.subtitle_appearance),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    Text(
+                        text = stringResource(R.string.label_reading_mode),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                    ) {
+                        CaseDiaryFilterChip(
+                            label = stringResource(R.string.mode_system),
+                            selected = uiState.darkModePreference == AppDarkModePreference.SYSTEM,
+                            onClick = { viewModel.onDarkModeSelected(AppDarkModePreference.SYSTEM) },
+                            modifier = Modifier.testTag("mode_option_system"),
+                        )
+                        CaseDiaryFilterChip(
+                            label = stringResource(R.string.mode_light),
+                            selected = uiState.darkModePreference == AppDarkModePreference.LIGHT,
+                            onClick = { viewModel.onDarkModeSelected(AppDarkModePreference.LIGHT) },
+                            modifier = Modifier.testTag("mode_option_light"),
+                        )
+                        CaseDiaryFilterChip(
+                            label = stringResource(R.string.mode_dark),
+                            selected = uiState.darkModePreference == AppDarkModePreference.DARK,
+                            onClick = { viewModel.onDarkModeSelected(AppDarkModePreference.DARK) },
+                            modifier = Modifier.testTag("mode_option_dark"),
+                        )
+                    }
+
+                    Text(
+                        text = stringResource(R.string.label_color_palette),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .selectableGroup(),
+                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                    ) {
+                        val isDarkUi = MaterialTheme.caseDiaryColors.isDark
+                        AppThemePalette.entries.forEach { palette ->
+                            val (titleRes, subtitleRes) = when (palette) {
+                                AppThemePalette.HERITAGE_CHAMBERS ->
+                                    R.string.palette_heritage_title to R.string.palette_heritage_subtitle
+                                AppThemePalette.MODERN_CORPORATE ->
+                                    R.string.palette_corporate_title to R.string.palette_corporate_subtitle
+                                AppThemePalette.CLEAN_LEGAL_TECH ->
+                                    R.string.palette_legaltech_title to R.string.palette_legaltech_subtitle
+                                AppThemePalette.BRUTALIST_MONOCHROME ->
+                                    R.string.palette_monochrome_title to R.string.palette_monochrome_subtitle
+                            }
+                            PaletteSwatchOptionCard(
+                                palette = palette,
+                                isDarkPreview = isDarkUi,
+                                title = stringResource(titleRes),
+                                subtitle = stringResource(subtitleRes),
+                                selected = uiState.selectedPalette == palette,
+                                onSelect = { viewModel.onThemePaletteSelected(palette) },
+                                modifier = Modifier.testTag("palette_option_${palette.storageKey}"),
+                            )
+                        }
+                    }
+                }
+            }
+
+            SettingsCard {
+                Column(
+                    modifier = Modifier.padding(CaseDiarySpacing.lg),
+                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
+                ) {
+                    Text(
+                        text = stringResource(R.string.heading_practice_profile),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(
+                        text = stringResource(R.string.subtitle_practice_profile),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                    ) {
+                        CaseDiaryFilterChip(
+                            label = stringResource(R.string.practice_general_short),
+                            selected = uiState.practiceProfile.resolvedSector == null &&
+                                uiState.practiceProfile.area == null,
+                            onClick = { viewModel.onPracticeProfileSelected(null, null) },
+                            modifier = Modifier.testTag("settings_sector_all"),
+                        )
+                        PracticeSector.entries.forEach { sector ->
+                            CaseDiaryFilterChip(
+                                label = stringResource(sector.shortTitleRes),
+                                selected = uiState.practiceProfile.resolvedSector == sector &&
+                                    uiState.practiceProfile.area == null,
+                                onClick = { viewModel.onPracticeProfileSelected(sector, null) },
+                                modifier = Modifier.testTag("settings_sector_${sector.storageKey}"),
+                            )
+                        }
+                    }
+
+                    PracticeAreaSelectorField(
+                        label = stringResource(R.string.label_selected_practice_area),
+                        sector = uiState.practiceProfile.resolvedSector,
+                        area = uiState.practiceProfile.area,
+                        onClick = { showPracticePicker = true },
+                        fieldModifier = Modifier.testTag("settings_practice_picker_button"),
+                    )
+                }
+            }
+
+            SettingsCard {
                 Column(
                     modifier = Modifier.padding(CaseDiarySpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
@@ -333,16 +469,12 @@ fun SettingsScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
-                    Button(
+                    CaseDiaryOutlinedButton(
                         onClick = { showDeleteAllDialog = true },
                         enabled = !uiState.isDeletingAll,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
+                        isDestructive = true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
                             .testTag("delete_all_data_button"),
                     ) {
                         Text(
@@ -353,7 +485,7 @@ fun SettingsScreen(
                 }
             }
 
-            OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+            SettingsCard {
                 Column(
                     modifier = Modifier.padding(CaseDiarySpacing.lg),
                     verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
@@ -404,7 +536,7 @@ fun SettingsScreen(
                 if (activeErrorRes != 0) {
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
-                        shape = MaterialTheme.shapes.small,
+                        shape = CaseDiaryControlShape,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
@@ -475,6 +607,133 @@ fun SettingsScreen(
             },
         )
     }
+
+    if (showPracticePicker) {
+        PracticeAreaPickerDialog(
+            selectedSector = uiState.practiceProfile.resolvedSector,
+            selectedArea = uiState.practiceProfile.area,
+            onSelectProfile = viewModel::onPracticeProfileSelected,
+            onDismiss = { showPracticePicker = false },
+        )
+    }
+}
+
+@Composable
+private fun PaletteSwatchOptionCard(
+    palette: AppThemePalette,
+    isDarkPreview: Boolean,
+    title: String,
+    subtitle: String,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val extended = MaterialTheme.caseDiaryColors
+    val spec = remember(palette, isDarkPreview) { paletteSpecFor(palette, isDarkPreview) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val containerColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer else extended.fieldContainer,
+        animationSpec = CaseDiaryMotion.shortTween(),
+        label = "paletteOptionBg",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else extended.fieldBorder,
+        animationSpec = CaseDiaryMotion.shortTween(),
+        label = "paletteOptionBorder",
+    )
+    Surface(
+        color = containerColor,
+        shape = CaseDiaryControlShape,
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
+        modifier = modifier
+            .fillMaxWidth()
+            .tactilePressScale(interactionSource)
+            .heightIn(min = CaseDiarySpacing.minTouchTarget)
+            .clip(CaseDiaryControlShape)
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                role = Role.RadioButton,
+                onClick = onSelect,
+            ),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CaseDiarySpacing.md,
+                    vertical = CaseDiarySpacing.md,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy((-6).dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(spec.swatchBackground)
+                        .border(1.dp, extended.fieldBorder, CircleShape),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(spec.swatchPrimary)
+                        .border(1.dp, extended.fieldContainer, CircleShape),
+                )
+                Box(
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clip(CircleShape)
+                        .background(spec.swatchAccent)
+                        .border(1.dp, extended.fieldContainer, CircleShape),
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            if (selected) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsCard(
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        shape = CaseDiaryControlShape,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        border = caseDiarySubtleCardBorder(),
+        modifier = Modifier.fillMaxWidth(),
+        content = content,
+    )
 }
 
 @Composable
@@ -488,6 +747,7 @@ private fun LanguageOptionRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = CaseDiarySpacing.minTouchTarget)
+            .clip(CaseDiaryControlShape)
             .selectable(
                 selected = selected,
                 role = Role.RadioButton,
@@ -524,7 +784,7 @@ private fun SettingsNavigationRow(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = CaseDiarySpacing.minTouchTarget)
-            .clip(MaterialTheme.shapes.small)
+            .clip(CaseDiaryControlShape)
             .clickable(
                 role = Role.Button,
                 onClick = onClick,
@@ -552,7 +812,7 @@ private fun SettingsNavigationRow(
         Icon(
             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.primary,
         )
     }
 }

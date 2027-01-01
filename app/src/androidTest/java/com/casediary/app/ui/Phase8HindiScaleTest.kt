@@ -8,12 +8,12 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
@@ -100,6 +100,10 @@ class Phase8HindiScaleTest {
             composeRule.onAllNodesWithText("सेटिंग्स").fetchSemanticsNodes().isNotEmpty()
         }
         assertUnmergedHindiTextFits()
+        composeRule.onNodeWithTag("settings_practice_picker_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("practice_picker_dialog").assertIsDisplayed()
+        assertUnmergedHindiTextFits()
+        composeRule.onNodeWithTag("practice_picker_close").performClick()
         composeRule.onNodeWithTag("delete_all_data_button").performScrollTo().assertIsDisplayed()
         assertUnmergedHindiTextFits()
 
@@ -111,13 +115,14 @@ class Phase8HindiScaleTest {
         composeRule.onNodeWithText("शर्मा बनाम वर्मा सिविल अपील संख्या 218").assertIsDisplayed()
         assertUnmergedHindiTextFits()
 
-        // Add Case screen in Hindi at 2.0x font scale
+        // Add Case screen in Hindi at 2.0x font scale (collapsed and expanded More details)
         composeRule.onNodeWithTag("add_case_fab").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             composeRule.onAllNodesWithText("मुकदमा जोड़ें").fetchSemanticsNodes().isNotEmpty()
         }
         assertUnmergedHindiTextFits()
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_case_button").assertIsDisplayed()
         assertUnmergedHindiTextFits()
         composeRule.onNodeWithContentDescription("वापस").performClick()
 
@@ -168,47 +173,48 @@ class Phase8HindiScaleTest {
     }
 
     private fun assertUnmergedHindiTextFits() {
-        val rootNode = composeRule.onRoot(useUnmergedTree = true).fetchSemanticsNode()
-        val rootBounds = rootNode.boundsInRoot
-        fun walk(node: SemanticsNode) {
-            val texts = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }
-            if (texts.isNotEmpty() && SemanticsProperties.EditableText !in node.config) {
-                val b = node.boundsInRoot
-                if (b.height > 0f && b.width > 0f && b.top < rootBounds.bottom && b.bottom > rootBounds.top) {
-                    assertTrue(
-                        "Hindi text '${texts.joinToString { it.text }}' overflows horizontal bounds at 2.0x: $b vs $rootBounds",
-                        b.left >= rootBounds.left - 1f && b.right <= rootBounds.right + 1f,
-                    )
-                    val parentBounds = node.parent?.boundsInRoot
-                    if (parentBounds != null && parentBounds.width > 0f) {
+        composeRule.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().forEach { rootNode ->
+            val rootBounds = rootNode.boundsInRoot
+            fun walk(node: SemanticsNode) {
+                val texts = node.config.getOrElse(SemanticsProperties.Text) { emptyList() }
+                if (texts.isNotEmpty() && SemanticsProperties.EditableText !in node.config) {
+                    val b = node.boundsInRoot
+                    if (b.height > 0f && b.width > 0f && b.top < rootBounds.bottom && b.bottom > rootBounds.top) {
                         assertTrue(
-                            "Hindi text '${texts.joinToString { it.text }}' exceeds parent bounds at 2.0x: $b vs $parentBounds",
-                            b.left >= parentBounds.left - 1f && b.right <= parentBounds.right + 1f,
+                            "Hindi text '${texts.joinToString { it.text }}' overflows horizontal bounds at 2.0x: $b vs $rootBounds",
+                            b.left >= rootBounds.left - 1f && b.right <= rootBounds.right + 1f,
                         )
-                    }
-                    val layoutResults = mutableListOf<TextLayoutResult>()
-                    node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layoutResults)
-                    layoutResults.forEach { layout ->
-                        val hasTrueOverflow = layout.multiParagraph.didExceedMaxLines ||
-                            layout.didOverflowHeight ||
-                            (0 until layout.lineCount).any { line ->
-                                layout.isLineEllipsized(line) ||
-                                    (layout.getLineRight(line) - layout.getLineLeft(line)) > layout.size.width + 1f
-                            }
-                        assertFalse(
-                            "Hindi text '${texts.joinToString { it.text }}' visually overflows at 2.0x " +
-                                "(didExceedMaxLines=${layout.multiParagraph.didExceedMaxLines}, " +
-                                "hOverflow=${layout.didOverflowHeight}, size=${layout.size}, " +
-                                "para=${layout.multiParagraph.width}x${layout.multiParagraph.height}, " +
-                                "lines=${layout.lineCount}, bounds=$b)",
-                            hasTrueOverflow,
-                        )
+                        val parentBounds = node.parent?.boundsInRoot
+                        if (parentBounds != null && parentBounds.width > 0f) {
+                            assertTrue(
+                                "Hindi text '${texts.joinToString { it.text }}' exceeds parent bounds at 2.0x: $b vs $parentBounds",
+                                b.left >= parentBounds.left - 1f && b.right <= parentBounds.right + 1f,
+                            )
+                        }
+                        val layoutResults = mutableListOf<TextLayoutResult>()
+                        node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action?.invoke(layoutResults)
+                        layoutResults.forEach { layout ->
+                            val hasTrueOverflow = layout.multiParagraph.didExceedMaxLines ||
+                                layout.didOverflowHeight ||
+                                (0 until layout.lineCount).any { line ->
+                                    layout.isLineEllipsized(line) ||
+                                        (layout.getLineRight(line) - layout.getLineLeft(line)) > layout.size.width + 1f
+                                }
+                            assertFalse(
+                                "Hindi text '${texts.joinToString { it.text }}' visually overflows at 2.0x " +
+                                    "(didExceedMaxLines=${layout.multiParagraph.didExceedMaxLines}, " +
+                                    "hOverflow=${layout.didOverflowHeight}, size=${layout.size}, " +
+                                    "para=${layout.multiParagraph.width}x${layout.multiParagraph.height}, " +
+                                    "lines=${layout.lineCount}, bounds=$b)",
+                                hasTrueOverflow,
+                            )
+                        }
                     }
                 }
+                node.children.forEach(::walk)
             }
-            node.children.forEach(::walk)
+            walk(rootNode)
         }
-        walk(rootNode)
     }
 
     private fun runShell(command: String): String {

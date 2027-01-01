@@ -82,25 +82,25 @@ class Phase1CasesUiTest {
         }
         composeRule.onNodeWithTag("add_case_fab").performClick()
 
-        // Verify validation errors appear when required fields are empty
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        // Verify validation errors appear only for required fields (title and court)
+        composeRule.onNodeWithTag("save_case_button").assertIsDisplayed().performClick()
         composeRule.onNodeWithText("Case title is required.").assertIsDisplayed()
-        composeRule.onNodeWithText("Case number is required.").assertIsDisplayed()
         composeRule.onNodeWithText("Court name is required.").assertIsDisplayed()
-        composeRule.onNodeWithText("Client name is required.").assertIsDisplayed()
 
-        // Fill valid case and choose 28 Dec 2026 via DatePicker
+        // Fill required fields first, then expand More details for optional fields
         composeRule.onNodeWithTag("field_title").performTextInput("Sharma vs. Verma")
-        composeRule.onNodeWithTag("field_case_number").performTextInput("CS/218/2026")
-        composeRule.onNodeWithTag("field_cnr").performTextInput("DLST010012342026")
         composeRule.onNodeWithTag("field_court").performTextInput("District Court, Saket")
-        composeRule.onNodeWithTag("field_client_name").performTextInput("Rajesh Sharma")
-        composeRule.onNodeWithTag("field_phone").performTextInput("9810012345")
         composeRule.onNodeWithTag("field_next_date").performScrollTo().performClick()
         composeRule.onNodeWithText("Monday, December 28, 2026").performClick()
         composeRule.onNodeWithTag("date_picker_confirm").performClick()
+
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_case_number").performScrollTo().performTextInput("CS/218/2026")
+        composeRule.onNodeWithTag("field_cnr").performScrollTo().performTextInput("DLST010012342026")
+        composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("Rajesh Sharma")
+        composeRule.onNodeWithTag("field_phone").performScrollTo().performTextInput("9810012345")
         composeRule.onNodeWithTag("field_notes").performScrollTo().performTextInput("Bring sale deed")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         composeRule.onNodeWithText("Sharma vs. Verma").assertIsDisplayed()
         composeRule.onNodeWithText("28 Dec 2026").assertIsDisplayed()
@@ -109,7 +109,7 @@ class Phase1CasesUiTest {
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("edit_case_button"))
         composeRule.onNodeWithTag("edit_case_button").performClick()
         composeRule.onNodeWithTag("field_court").performTextReplacement("High Court of Delhi")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("delete_case_button"))
@@ -186,5 +186,49 @@ class Phase1CasesUiTest {
         val secondTop = composeRule.onNodeWithText("Second Date Case").fetchSemanticsNode().boundsInRoot.top
         val thirdTop = composeRule.onNodeWithText("Third Date Case").fetchSemanticsNode().boundsInRoot.top
         assertTrue(firstTop < secondTop && secondTop < thirdTop)
+    }
+
+    @Test
+    fun addMinimalCaseWithoutMoreDetailsRendersDetailAndDeleteSafely() {
+        dbFile.delete()
+        val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name).build()
+        openDb = db
+        val fixedClock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)
+        val container = AppContainer(
+            context = context,
+            clock = fixedClock,
+            customCaseRepository = OfflineCaseRepository(db.caseDao(), fixedClock),
+        )
+
+        composeRule.setContent {
+            CaseDiaryTheme {
+                CaseDiaryApp(appContainer = container)
+            }
+        }
+
+        composeRule.waitUntil(timeoutMillis = 5_000L) {
+            runCatching {
+                composeRule.onNodeWithTag("add_case_fab").assertIsDisplayed()
+                true
+            }.getOrDefault(false)
+        }
+        composeRule.onNodeWithTag("add_case_fab").performClick()
+
+        // More details starts collapsed; only title, court, and date are shown first with fixed bottom Save button
+        composeRule.onNodeWithTag("more_details_toggle").assertIsDisplayed()
+        composeRule.onNodeWithTag("save_case_button").assertIsDisplayed()
+        composeRule.onNodeWithTag("field_title").performTextInput("Urgent Bail Matter")
+        composeRule.onNodeWithTag("field_court").performTextInput("High Court of Delhi")
+        composeRule.onNodeWithTag("save_case_button").performClick()
+
+        composeRule.onNodeWithText("Urgent Bail Matter").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("High Court of Delhi").assertIsDisplayed()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("delete_case_button"))
+        composeRule.onNodeWithTag("delete_case_button").performClick()
+        composeRule.onNodeWithText(
+            "This will permanently remove \"Urgent Bail Matter\" and its hearing history from this device.",
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("confirm_delete_button").performClick()
+        composeRule.onNodeWithText("No cases saved yet").assertIsDisplayed()
     }
 }

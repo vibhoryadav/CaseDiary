@@ -19,37 +19,55 @@ object WhatsAppHelper {
 
     private val WHATSAPP_PACKAGES = listOf("com.whatsapp", "com.whatsapp.w4b")
 
+    private const val DEFAULT_GREETING_NAMED = "Hello %1\$s"
+    private const val DEFAULT_GREETING_GENERIC = "Hello"
+    private const val DEFAULT_CASE_REF_WITH_NUMBER = "%1\$s (%2\$s)"
     private const val DEFAULT_ACTIVE_TEMPLATE =
-        "Hello %1\$s, reminder for your hearing in %2\$s (%3\$s) before %4\$s on %5\$s."
+        "%1\$s, reminder for your hearing in %2\$s before %3\$s on %4\$s."
     private const val DEFAULT_CLOSED_TEMPLATE =
-        "Hello %1\$s, update regarding your case %2\$s (%3\$s) before %4\$s."
+        "%1\$s, update regarding your case %2\$s before %3\$s."
 
     /**
-     * Pure JVM draft formatter excluding advocate-only internal case notes.
+     * Pure JVM draft formatter excluding advocate-only internal case notes and handling blank optional fields.
      */
     fun formatHearingDraft(
         legalCase: LegalCase,
         locale: Locale = Locale.ENGLISH,
         activeTemplate: String = DEFAULT_ACTIVE_TEMPLATE,
         closedTemplate: String = DEFAULT_CLOSED_TEMPLATE,
+        greetingNamedTemplate: String = DEFAULT_GREETING_NAMED,
+        greetingGeneric: String = DEFAULT_GREETING_GENERIC,
+        caseRefWithNumberTemplate: String = DEFAULT_CASE_REF_WITH_NUMBER,
     ): String {
         val dateText = DateFormatters.formatDisplayDate(legalCase.nextDate, locale)
+        val greeting = legalCase.clientName.trim().let { name ->
+            if (name.isNotEmpty()) {
+                String.format(locale, greetingNamedTemplate, name)
+            } else {
+                greetingGeneric
+            }
+        }
+        val caseReference = legalCase.caseNumber.trim().let { number ->
+            if (number.isNotEmpty()) {
+                String.format(locale, caseRefWithNumberTemplate, legalCase.title, number)
+            } else {
+                legalCase.title
+            }
+        }
         return if (legalCase.isClosed) {
             String.format(
                 locale,
                 closedTemplate,
-                legalCase.clientName,
-                legalCase.title,
-                legalCase.caseNumber,
+                greeting,
+                caseReference,
                 legalCase.court,
             )
         } else {
             String.format(
                 locale,
                 activeTemplate,
-                legalCase.clientName,
-                legalCase.title,
-                legalCase.caseNumber,
+                greeting,
+                caseReference,
                 legalCase.court,
                 dateText,
             )
@@ -66,6 +84,9 @@ object WhatsAppHelper {
             locale = locale,
             activeTemplate = context.getString(R.string.whatsapp_draft_active),
             closedTemplate = context.getString(R.string.whatsapp_draft_closed),
+            greetingNamedTemplate = context.getString(R.string.whatsapp_greeting_named),
+            greetingGeneric = context.getString(R.string.whatsapp_greeting_generic),
+            caseRefWithNumberTemplate = context.getString(R.string.whatsapp_case_ref_with_number),
         )
     }
 

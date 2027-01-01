@@ -1,39 +1,45 @@
 package com.casediary.app.ui.cases
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.CalendarToday
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,24 +49,36 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.casediary.app.R
+import com.casediary.app.domain.model.PracticeCatalog
 import com.casediary.app.ui.common.AdaptiveActionPair
+import com.casediary.app.ui.common.CaseDiaryDateField
+import com.casediary.app.ui.common.CaseDiaryOutlinedButton
+import com.casediary.app.ui.common.CaseDiaryPrimaryButton
+import com.casediary.app.ui.common.CaseDiarySubscreenTopBar
+import com.casediary.app.ui.common.CaseDiaryTextField
+import com.casediary.app.ui.common.PracticeAreaPickerDialog
+import com.casediary.app.ui.common.PracticeAreaSelectorField
+import com.casediary.app.ui.common.StageChipSelectorRow
 import com.casediary.app.ui.common.dismissOnEscape
-import com.casediary.app.ui.common.displayDate
 import com.casediary.app.ui.common.moveFocusOnTab
+import com.casediary.app.ui.theme.CaseDiaryControlShape
 import com.casediary.app.ui.theme.CaseDiaryMotion
 import com.casediary.app.ui.theme.CaseDiarySpacing
-import com.casediary.app.ui.theme.caseDiaryInteractiveCardBorder
+import com.casediary.app.ui.theme.caseDiaryColors
 import com.casediary.app.util.DateFormatters
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,6 +91,18 @@ fun CaseFormScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showMoreDetails by rememberSaveable { mutableStateOf(false) }
+    var showPracticePicker by rememberSaveable { mutableStateOf(false) }
+    var initializedEditExpansion by rememberSaveable { mutableStateOf(false) }
+
+    val textSpec = PracticeCatalog.formTextSpecFor(
+        sector = uiState.practiceSector,
+        area = uiState.practiceArea,
+    )
+    val stageLabels = PracticeCatalog.stageResIdsFor(
+        sector = uiState.practiceSector,
+        area = uiState.practiceArea,
+    ).map { stringResource(it) }
 
     LaunchedEffect(uiState.savedCaseId) {
         val savedId = uiState.savedCaseId
@@ -81,43 +111,47 @@ fun CaseFormScreen(
         }
     }
 
+    LaunchedEffect(uiState.isLoading, uiState.isEditMode) {
+        if (!initializedEditExpansion && !uiState.isLoading && uiState.isEditMode) {
+            initializedEditExpansion = true
+            if (uiState.hasOptionalDetails) {
+                showMoreDetails = true
+            }
+        }
+    }
+
+    LaunchedEffect(uiState.phoneErrorRes) {
+        if (uiState.phoneErrorRes != null) {
+            showMoreDetails = true
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(
-                            if (uiState.isEditMode) R.string.title_edit_case else R.string.title_add_case,
-                        ),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.sizeIn(
-                            minWidth = CaseDiarySpacing.minTouchTarget,
-                            minHeight = CaseDiarySpacing.minTouchTarget,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            CaseDiarySubscreenTopBar(
+                title = stringResource(
+                    if (uiState.isEditMode) textSpec.editHeaderRes else textSpec.addHeaderRes,
+                ),
+                backContentDescription = stringResource(R.string.action_back),
+                onNavigateBack = onNavigateBack,
             )
         },
     ) { innerPadding ->
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(innerPadding)
+                .consumeWindowInsets(innerPadding)
+                .imePadding(),
         ) {
             when {
                 uiState.isLoading -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
+                    CircularProgressIndicator(
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.align(Alignment.Center),
+                    )
                 }
 
                 uiState.loadErrorRes != null -> {
@@ -136,9 +170,9 @@ fun CaseFormScreen(
                         Spacer(modifier = Modifier.height(CaseDiarySpacing.lg))
                         AdaptiveActionPair(
                             secondaryButton = { btnModifier ->
-                                OutlinedButton(
+                                CaseDiaryOutlinedButton(
                                     onClick = onNavigateBack,
-                                    modifier = btnModifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
+                                    modifier = btnModifier,
                                 ) {
                                     Text(
                                         text = stringResource(R.string.action_go_back),
@@ -147,11 +181,9 @@ fun CaseFormScreen(
                                 }
                             },
                             primaryButton = { btnModifier ->
-                                Button(
+                                CaseDiaryPrimaryButton(
                                     onClick = viewModel::retryLoad,
-                                    modifier = btnModifier
-                                        .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                                        .testTag("retry_load_button"),
+                                    modifier = btnModifier.testTag("retry_load_button"),
                                 ) {
                                     Text(
                                         text = stringResource(R.string.action_retry),
@@ -175,233 +207,372 @@ fun CaseFormScreen(
                             style = MaterialTheme.typography.titleMedium,
                         )
                         Spacer(modifier = Modifier.height(CaseDiarySpacing.md))
-                        OutlinedButton(
-                            onClick = onNavigateBack,
-                            modifier = Modifier.heightIn(min = CaseDiarySpacing.minTouchTarget),
-                        ) {
+                        CaseDiaryOutlinedButton(onClick = onNavigateBack) {
                             Text(text = stringResource(R.string.action_go_back))
                         }
                     }
                 }
 
                 else -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .imePadding()
-                            .padding(CaseDiarySpacing.lg)
-                            .animateContentSize(CaseDiaryMotion.shortTween()),
-                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
-                    ) {
-                        OutlinedTextField(
-                            value = uiState.title,
-                            onValueChange = viewModel::onTitleChange,
-                            label = { Text(text = stringResource(R.string.field_case_title_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_case_title_placeholder)) },
-                            isError = uiState.titleErrorRes != null,
-                            supportingText = uiState.titleErrorRes?.let { errorRes ->
-                                { Text(text = stringResource(errorRes)) }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Next,
-                            ),
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Column(
                             modifier = Modifier
+                                .weight(1f)
                                 .fillMaxWidth()
-                                .testTag("field_title"),
-                        )
-
-                        OutlinedTextField(
-                            value = uiState.caseNumber,
-                            onValueChange = viewModel::onCaseNumberChange,
-                            label = { Text(text = stringResource(R.string.field_case_number_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_case_number_placeholder)) },
-                            isError = uiState.caseNumberErrorRes != null,
-                            supportingText = uiState.caseNumberErrorRes?.let { errorRes ->
-                                { Text(text = stringResource(errorRes)) }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                imeAction = ImeAction.Next,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("field_case_number"),
-                        )
-
-                        OutlinedTextField(
-                            value = uiState.cnr,
-                            onValueChange = viewModel::onCnrChange,
-                            label = { Text(text = stringResource(R.string.field_cnr_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_cnr_placeholder)) },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Characters,
-                                imeAction = ImeAction.Next,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("field_cnr"),
-                        )
-
-                        OutlinedTextField(
-                            value = uiState.court,
-                            onValueChange = viewModel::onCourtChange,
-                            label = { Text(text = stringResource(R.string.field_court_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_court_placeholder)) },
-                            isError = uiState.courtErrorRes != null,
-                            supportingText = uiState.courtErrorRes?.let { errorRes ->
-                                { Text(text = stringResource(errorRes)) }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Next,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("field_court"),
-                        )
-
-                        OutlinedTextField(
-                            value = uiState.clientName,
-                            onValueChange = viewModel::onClientNameChange,
-                            label = { Text(text = stringResource(R.string.field_client_name_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_client_name_placeholder)) },
-                            isError = uiState.clientNameErrorRes != null,
-                            supportingText = uiState.clientNameErrorRes?.let { errorRes ->
-                                { Text(text = stringResource(errorRes)) }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Words,
-                                imeAction = ImeAction.Next,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("field_client_name"),
-                        )
-
-                        OutlinedTextField(
-                            value = uiState.phone,
-                            onValueChange = viewModel::onPhoneChange,
-                            label = { Text(text = stringResource(R.string.field_phone_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_phone_placeholder)) },
-                            isError = uiState.phoneErrorRes != null,
-                            supportingText = uiState.phoneErrorRes?.let { errorRes ->
-                                { Text(text = stringResource(errorRes)) }
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Phone,
-                                imeAction = ImeAction.Next,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("field_phone"),
-                        )
-
-                        val chooseDateLabel = stringResource(
-                            if (uiState.isClosed) {
-                                R.string.a11y_choose_last_hearing_date
-                            } else {
-                                R.string.a11y_choose_next_hearing_date
-                            },
-                        )
-                        OutlinedCard(
-                            onClick = { showDatePicker = true },
-                            border = caseDiaryInteractiveCardBorder(),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .semantics {
-                                    onClick(label = chooseDateLabel, action = null)
-                                }
-                                .testTag("field_next_date"),
+                                .verticalScroll(rememberScrollState())
+                                .padding(
+                                    horizontal = CaseDiarySpacing.screenHorizontal,
+                                    vertical = CaseDiarySpacing.xl,
+                                )
+                                .animateContentSize(CaseDiaryMotion.shortTween()),
+                            verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
                         ) {
-                            Row(
+                            CaseDiaryTextField(
+                                value = uiState.title,
+                                onValueChange = viewModel::onTitleChange,
+                                label = stringResource(textSpec.titleLabelRes),
+                                placeholder = stringResource(textSpec.titlePlaceholderRes),
+                                errorText = uiState.titleErrorRes?.let { stringResource(it) },
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Words,
+                                    imeAction = ImeAction.Next,
+                                ),
+                                fieldModifier = Modifier.testTag("field_title"),
+                            )
+
+                            CaseDiaryTextField(
+                                value = uiState.court,
+                                onValueChange = viewModel::onCourtChange,
+                                label = stringResource(textSpec.forumLabelRes),
+                                placeholder = stringResource(textSpec.forumPlaceholderRes),
+                                errorText = uiState.courtErrorRes?.let { stringResource(it) },
+                                keyboardOptions = KeyboardOptions(
+                                    capitalization = KeyboardCapitalization.Words,
+                                    imeAction = if (showMoreDetails) ImeAction.Next else ImeAction.Done,
+                                ),
+                                fieldModifier = Modifier.testTag("field_court"),
+                            )
+
+                            val chooseDateLabel = stringResource(
+                                if (uiState.isClosed) {
+                                    R.string.a11y_choose_last_hearing_date
+                                } else {
+                                    R.string.a11y_choose_next_hearing_date
+                                },
+                            )
+                            CaseDiaryDateField(
+                                label = stringResource(
+                                    if (uiState.isClosed) {
+                                        textSpec.closedDateLabelRes
+                                    } else {
+                                        textSpec.activeDateLabelRes
+                                    },
+                                ),
+                                date = uiState.nextDate,
+                                accessibilityClickLabel = chooseDateLabel,
+                                onClick = { showDatePicker = true },
+                                fieldModifier = Modifier.testTag("field_next_date"),
+                            )
+
+                            val extended = MaterialTheme.caseDiaryColors
+                            val toggleClickLabel = stringResource(
+                                if (showMoreDetails) {
+                                    R.string.a11y_collapse_more_details
+                                } else {
+                                    R.string.a11y_expand_more_details
+                                },
+                            )
+                            val chevronRotation by animateFloatAsState(
+                                targetValue = if (showMoreDetails) 180f else 0f,
+                                animationSpec = CaseDiaryMotion.tactileSpring(),
+                                label = "moreDetailsChevronRotation",
+                            )
+
+                            Surface(
+                                color = extended.fieldContainer,
+                                shape = CaseDiaryControlShape,
+                                border = BorderStroke(1.dp, extended.fieldBorder),
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = CaseDiarySpacing.dateCardMinHeight)
-                                    .padding(
-                                        horizontal = CaseDiarySpacing.lg,
-                                        vertical = CaseDiarySpacing.md,
-                                    ),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = stringResource(
-                                            if (uiState.isClosed) {
-                                                R.string.field_last_hearing_date_required
-                                            } else {
-                                                R.string.field_next_hearing_date_required
-                                            },
-                                        ),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                                    .clip(CaseDiaryControlShape)
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClick = { showMoreDetails = !showMoreDetails },
                                     )
-                                    Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
-                                    Text(
-                                        text = displayDate(uiState.nextDate),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
+                                    .semantics {
+                                        onClick(label = toggleClickLabel, action = null)
+                                    }
+                                    .testTag("more_details_toggle"),
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            horizontal = CaseDiarySpacing.lg,
+                                            vertical = CaseDiarySpacing.md,
+                                        ),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Column(
+                                        modifier = Modifier.weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.section_more_details),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                        Text(
+                                            text = stringResource(R.string.subtitle_more_details),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    Icon(
+                                        imageVector = Icons.Default.ExpandMore,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.graphicsLayer {
+                                            rotationZ = chevronRotation
+                                        },
                                     )
                                 }
-                                Icon(
-                                    imageVector = Icons.Default.CalendarToday,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                            }
+
+                            AnimatedVisibility(
+                                visible = showMoreDetails,
+                                enter = fadeIn(CaseDiaryMotion.shortTween()) +
+                                    expandVertically(CaseDiaryMotion.shortTween()),
+                                exit = fadeOut(CaseDiaryMotion.exitTween()) +
+                                    shrinkVertically(CaseDiaryMotion.exitTween()),
+                            ) {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.lg),
+                                ) {
+                                    CaseDiaryTextField(
+                                        value = uiState.caseNumber,
+                                        onValueChange = viewModel::onCaseNumberChange,
+                                        label = stringResource(textSpec.numberLabelRes),
+                                        placeholder = stringResource(textSpec.numberPlaceholderRes),
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Characters,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                        fieldModifier = Modifier.testTag("field_case_number"),
+                                    )
+
+                                    CaseDiaryTextField(
+                                        value = uiState.cnr,
+                                        onValueChange = viewModel::onCnrChange,
+                                        label = stringResource(textSpec.refIdLabelRes),
+                                        placeholder = stringResource(textSpec.refIdPlaceholderRes),
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Characters,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                        fieldModifier = Modifier.testTag("field_cnr"),
+                                    )
+
+                                    CaseDiaryTextField(
+                                        value = uiState.courtRoom,
+                                        onValueChange = viewModel::onCourtRoomChange,
+                                        label = stringResource(textSpec.roomLabelRes),
+                                        placeholder = stringResource(textSpec.roomPlaceholderRes),
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Words,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                        fieldModifier = Modifier.testTag("field_court_room"),
+                                    )
+
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),
+                                    ) {
+                                        CaseDiaryTextField(
+                                            value = uiState.stage,
+                                            onValueChange = viewModel::onStageChange,
+                                            label = stringResource(textSpec.stageLabelRes),
+                                            placeholder = stringResource(textSpec.stagePlaceholderRes),
+                                            keyboardOptions = KeyboardOptions(
+                                                capitalization = KeyboardCapitalization.Words,
+                                                imeAction = ImeAction.Next,
+                                            ),
+                                            fieldModifier = Modifier.testTag("field_stage"),
+                                        )
+                                        StageChipSelectorRow(
+                                            selectedStage = uiState.stage,
+                                            onSelectStage = viewModel::onStageChange,
+                                            stageLabels = stageLabels,
+                                        )
+                                    }
+
+                                    CaseDiaryTextField(
+                                        value = uiState.clientName,
+                                        onValueChange = viewModel::onClientNameChange,
+                                        label = stringResource(textSpec.clientLabelRes),
+                                        placeholder = stringResource(textSpec.clientPlaceholderRes),
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Words,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                        fieldModifier = Modifier.testTag("field_client_name"),
+                                    )
+
+                                    CaseDiaryTextField(
+                                        value = uiState.opposingCounsel,
+                                        onValueChange = viewModel::onOpposingCounselChange,
+                                        label = stringResource(textSpec.opposingLabelRes),
+                                        placeholder = stringResource(textSpec.opposingPlaceholderRes),
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Words,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                        fieldModifier = Modifier.testTag("field_opposing_counsel"),
+                                    )
+
+                                    PracticeAreaSelectorField(
+                                        label = stringResource(R.string.field_practice_area_label),
+                                        sector = uiState.practiceSector,
+                                        area = uiState.practiceArea,
+                                        onClick = { showPracticePicker = true },
+                                        fieldModifier = Modifier.testTag("field_practice_area"),
+                                    )
+
+                                    CaseDiaryTextField(
+                                        value = uiState.phone,
+                                        onValueChange = viewModel::onPhoneChange,
+                                        label = stringResource(R.string.field_phone_label),
+                                        placeholder = stringResource(R.string.field_phone_placeholder),
+                                        errorText = uiState.phoneErrorRes?.let { stringResource(it) },
+                                        keyboardOptions = KeyboardOptions(
+                                            keyboardType = KeyboardType.Phone,
+                                            imeAction = ImeAction.Next,
+                                        ),
+                                        fieldModifier = Modifier.testTag("field_phone"),
+                                    )
+
+                                    val urgentContainer by animateColorAsState(
+                                        targetValue = if (uiState.isUrgent) extended.overdueContainer else extended.fieldContainer,
+                                        animationSpec = CaseDiaryMotion.shortTween(),
+                                        label = "urgentRowContainer",
+                                    )
+                                    val urgentBorder by animateColorAsState(
+                                        targetValue = if (uiState.isUrgent) extended.overdueBorder else extended.fieldBorder,
+                                        animationSpec = CaseDiaryMotion.shortTween(),
+                                        label = "urgentRowBorder",
+                                    )
+                                    Surface(
+                                        color = urgentContainer,
+                                        shape = CaseDiaryControlShape,
+                                        border = BorderStroke(1.dp, urgentBorder),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = CaseDiarySpacing.minTouchTarget)
+                                            .clip(CaseDiaryControlShape)
+                                            .toggleable(
+                                                value = uiState.isUrgent,
+                                                role = Role.Switch,
+                                                onValueChange = viewModel::onUrgentChanged,
+                                            )
+                                            .testTag("field_urgent_toggle"),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(
+                                                    horizontal = CaseDiarySpacing.lg,
+                                                    vertical = CaseDiarySpacing.md,
+                                                ),
+                                            horizontalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.xs),
+                                            ) {
+                                                Text(
+                                                    text = stringResource(R.string.field_mark_urgent_label),
+                                                    style = MaterialTheme.typography.titleSmall,
+                                                    color = if (uiState.isUrgent) extended.overdueContent else MaterialTheme.colorScheme.onSurface,
+                                                )
+                                                Text(
+                                                    text = stringResource(R.string.field_mark_urgent_subtitle),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                            Switch(
+                                                checked = uiState.isUrgent,
+                                                onCheckedChange = null,
+                                            )
+                                        }
+                                    }
+
+                                    CaseDiaryTextField(
+                                        value = uiState.notes,
+                                        onValueChange = viewModel::onNotesChange,
+                                        label = stringResource(R.string.field_notes_label),
+                                        placeholder = stringResource(R.string.field_notes_placeholder),
+                                        singleLine = false,
+                                        minLines = 3,
+                                        maxLines = 6,
+                                        keyboardOptions = KeyboardOptions(
+                                            capitalization = KeyboardCapitalization.Sentences,
+                                        ),
+                                        fieldModifier = Modifier
+                                            .moveFocusOnTab()
+                                            .testTag("field_notes"),
+                                    )
+                                }
+                            }
+
+                            if (uiState.saveErrorRes != null) {
+                                Text(
+                                    text = stringResource(uiState.saveErrorRes!!),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.error,
                                 )
                             }
                         }
 
-                        OutlinedTextField(
-                            value = uiState.notes,
-                            onValueChange = viewModel::onNotesChange,
-                            label = { Text(text = stringResource(R.string.field_notes_label)) },
-                            placeholder = { Text(text = stringResource(R.string.field_notes_placeholder)) },
-                            minLines = 3,
-                            maxLines = 6,
-                            keyboardOptions = KeyboardOptions(
-                                capitalization = KeyboardCapitalization.Sentences,
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .moveFocusOnTab()
-                                .testTag("field_notes"),
-                        )
-
-                        if (uiState.saveErrorRes != null) {
-                            Text(
-                                text = stringResource(uiState.saveErrorRes!!),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.height(CaseDiarySpacing.xs))
-
-                        Button(
-                            onClick = viewModel::saveCase,
-                            enabled = !uiState.isSaving && uiState.savedCaseId == null,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = CaseDiarySpacing.minTouchTarget)
-                                .testTag("save_case_button"),
+                        Surface(
+                            color = MaterialTheme.colorScheme.background,
+                            shadowElevation = 0.dp,
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(
-                                text = stringResource(
-                                    if (uiState.isEditMode) {
-                                        R.string.action_update_case
-                                    } else {
-                                        R.string.action_save_case
-                                    },
-                                ),
-                            )
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(
+                                            horizontal = CaseDiarySpacing.screenHorizontal,
+                                            vertical = CaseDiarySpacing.lg,
+                                        ),
+                                ) {
+                                    CaseDiaryPrimaryButton(
+                                        onClick = viewModel::saveCase,
+                                        enabled = !uiState.isSaving && uiState.savedCaseId == null,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .testTag("save_case_button"),
+                                    ) {
+                                        Text(
+                                            text = stringResource(
+                                                if (uiState.isEditMode) {
+                                                    textSpec.updateButtonRes
+                                                } else {
+                                                    textSpec.saveButtonRes
+                                                },
+                                            ),
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -445,5 +616,14 @@ fun CaseFormScreen(
                 DatePicker(state = datePickerState)
             }
         }
+    }
+
+    if (showPracticePicker) {
+        PracticeAreaPickerDialog(
+            selectedSector = uiState.practiceSector,
+            selectedArea = uiState.practiceArea,
+            onSelectProfile = viewModel::onPracticeSelected,
+            onDismiss = { showPracticePicker = false },
+        )
     }
 }

@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import java.util.Locale
 
 @Dao
 interface CaseDao {
@@ -25,6 +26,15 @@ interface CaseDao {
     @Query("SELECT * FROM hearings WHERE case_id = :caseId ORDER BY recorded_at_epoch_millis DESC, id DESC")
     fun observeHearingsForCase(caseId: Long): Flow<List<HearingEntity>>
 
+    @Query("SELECT * FROM case_tasks WHERE case_id = :caseId ORDER BY is_completed ASC, created_at_epoch_millis ASC, id ASC")
+    fun observeTasksForCase(caseId: Long): Flow<List<CaseTaskEntity>>
+
+    @Query("SELECT title FROM case_tasks WHERE case_id = :caseId")
+    suspend fun getTaskTitlesForCase(caseId: Long): List<String>
+
+    @Query("SELECT * FROM case_tasks ORDER BY is_completed ASC, created_at_epoch_millis ASC, id ASC")
+    fun observeAllCaseTasks(): Flow<List<CaseTaskEntity>>
+
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertCase(entity: CaseEntity): Long
 
@@ -33,6 +43,57 @@ interface CaseDao {
 
     @Insert(onConflict = OnConflictStrategy.ABORT)
     suspend fun insertHearing(entity: HearingEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertTask(entity: CaseTaskEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertTasks(entities: List<CaseTaskEntity>): List<Long>
+
+    @Transaction
+    suspend fun insertMissingTasksForCase(
+        caseId: Long,
+        cleanTitles: List<String>,
+        createdAtEpochMillis: Long,
+    ): Int {
+        getCaseById(caseId) ?: return -1
+        val existingLower = getTaskTitlesForCase(caseId)
+            .map { it.trim().lowercase(Locale.ROOT) }
+            .toMutableSet()
+        val toInsert = mutableListOf<CaseTaskEntity>()
+        cleanTitles.forEach { rawTitle ->
+            val title = rawTitle.trim()
+            val key = title.lowercase(Locale.ROOT)
+            if (title.isNotEmpty() && key !in existingLower) {
+                existingLower.add(key)
+                toInsert.add(
+                    CaseTaskEntity(
+                        caseId = caseId,
+                        title = title,
+                        isCompleted = false,
+                        createdAtEpochMillis = createdAtEpochMillis + toInsert.size,
+                    ),
+                )
+            }
+        }
+        if (toInsert.isNotEmpty()) {
+            insertTasks(toInsert)
+        }
+        return toInsert.size
+    }
+
+    @Query("UPDATE case_tasks SET is_completed = :completed WHERE id = :taskId")
+    suspend fun setTaskCompleted(taskId: Long, completed: Boolean): Int
+
+    @Query("DELETE FROM case_tasks WHERE id = :taskId")
+    suspend fun deleteTaskById(taskId: Long): Int
+
+    @Query("UPDATE cases SET is_urgent = :isUrgent, updated_at_epoch_millis = :updatedAtEpochMillis WHERE id = :caseId")
+    suspend fun setCaseUrgent(
+        caseId: Long,
+        isUrgent: Boolean,
+        updatedAtEpochMillis: Long,
+    ): Int
 
     @Transaction
     suspend fun updatePreservingState(
@@ -56,22 +117,43 @@ interface CaseDao {
         summary: String,
         nextDateEpochDay: Long,
         recordedAtEpochMillis: Long,
+    ): Boolean = recordHearingAndUpdateCaseWithStage(
+        caseId = caseId,
+        summary = summary,
+        nextDateEpochDay = nextDateEpochDay,
+        stage = "",
+        updateCaseStage = false,
+        recordedAtEpochMillis = recordedAtEpochMillis,
+    )
+
+    @Transaction
+    suspend fun recordHearingAndUpdateCaseWithStage(
+        caseId: Long,
+        summary: String,
+        nextDateEpochDay: Long,
+        stage: String,
+        updateCaseStage: Boolean,
+        recordedAtEpochMillis: Long,
     ): Boolean {
         val existing = getCaseById(caseId) ?: return false
         if (existing.isClosed) return false
 
+        val cleanStage = stage.trim()
+        val effectiveStage = if (updateCaseStage) cleanStage else existing.stage
         insertHearing(
             HearingEntity(
                 caseId = caseId,
                 hearingDateEpochDay = existing.nextDateEpochDay,
                 summary = summary,
                 nextDateEpochDay = nextDateEpochDay,
+                stage = cleanStage,
                 recordedAtEpochMillis = recordedAtEpochMillis,
             ),
         )
         return updateCase(
             existing.copy(
                 nextDateEpochDay = nextDateEpochDay,
+                stage = effectiveStage,
                 updatedAtEpochMillis = recordedAtEpochMillis,
             ),
         ) > 0
@@ -93,6 +175,7 @@ interface CaseDao {
                 hearingDateEpochDay = existing.nextDateEpochDay,
                 summary = noteText,
                 nextDateEpochDay = null,
+                stage = existing.stage,
                 recordedAtEpochMillis = closedAtEpochMillis,
             ),
         )
@@ -127,6 +210,9 @@ interface CaseDao {
     @Query("DELETE FROM cases WHERE id = :caseId")
     suspend fun deleteCaseById(caseId: Long): Int
 
+    @Query("DELETE FROM case_tasks")
+    suspend fun deleteAllTasks(): Int
+
     @Query("DELETE FROM hearings")
     suspend fun deleteAllHearings(): Int
 
@@ -135,6 +221,7 @@ interface CaseDao {
 
     @Transaction
     suspend fun deleteAllData() {
+        deleteAllTasks()
         deleteAllHearings()
         deleteAllCases()
     }

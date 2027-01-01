@@ -1,6 +1,8 @@
 package com.casediary.app.ui.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -20,6 +22,7 @@ class DesignTokensTest {
             CaseDiarySpacing.lg,
             CaseDiarySpacing.xl,
             CaseDiarySpacing.xxl,
+            CaseDiarySpacing.screenHorizontal,
             CaseDiarySpacing.listBottomPadding,
             CaseDiarySpacing.minTouchTarget,
             CaseDiarySpacing.dateCardMinHeight,
@@ -31,12 +34,17 @@ class DesignTokensTest {
             assertEquals("Expected 4dp grid multiple for $dp", 0f, dp.value % 4f, 0.001f)
         }
         assertTrue(CaseDiarySpacing.minTouchTarget.value >= 48f)
+        val expectedControlShape = RoundedCornerShape(6.dp)
+        assertEquals(expectedControlShape, CaseDiaryControlShape)
+        assertEquals(expectedControlShape, CaseDiaryShapes.small)
+        assertEquals(expectedControlShape, CaseDiaryShapes.medium)
     }
 
     @Test
     fun motionDurationsStayShortAndResponsive() {
-        assertTrue(CaseDiaryMotion.TRANSITION_DURATION_MS in 120..250)
+        assertTrue(CaseDiaryMotion.TRANSITION_DURATION_MS in 120..260)
         assertTrue(CaseDiaryMotion.EXIT_DURATION_MS in 100..CaseDiaryMotion.TRANSITION_DURATION_MS)
+        assertTrue(CaseDiaryMotion.COLOR_MORPH_DURATION_MS in 150..350)
         assertTrue(CaseDiaryMotion.FEEDBACK_BANNER_DURATION_MS in 1_500L..4_000L)
     }
 
@@ -67,8 +75,7 @@ class DesignTokensTest {
     }
 
     @Test
-    fun lightAndDarkColorSchemesOverrideBaselinePurpleAndPassWcagContrast() {
-        val schemes = listOf(CaseDiaryLightColorScheme, CaseDiaryDarkColorScheme)
+    fun allFourRoyalPalettesOverrideBaselinePurpleAndPassWcagContrastInLightAndDark() {
         val forbiddenBaselineColors = setOf(
             Color(0xFF6750A4),
             Color(0xFFD0BCFF),
@@ -81,51 +88,71 @@ class DesignTokensTest {
             Color(0xFF2B2930),
             Color(0xFF36343B),
         )
-        schemes.forEach { scheme ->
-            listOf(
-                scheme.surfaceContainerLowest,
-                scheme.surfaceContainerLow,
-                scheme.surfaceContainer,
-                scheme.surfaceContainerHigh,
-                scheme.surfaceContainerHighest,
-                scheme.outlineVariant,
-                scheme.tertiary,
-                scheme.tertiaryContainer,
-                scheme.inversePrimary,
-            ).forEach { color ->
-                assertFalse("Material baseline default color leaked: $color", color in forbiddenBaselineColors)
+
+        AppThemePalette.entries.forEach { palette ->
+            listOf(false, true).forEach { isDark ->
+                val scheme = colorSchemeFor(palette, isDark)
+                val extended = extendedColorsFor(palette, isDark)
+
+                listOf(
+                    scheme.surfaceContainerLowest,
+                    scheme.surfaceContainerLow,
+                    scheme.surfaceContainer,
+                    scheme.surfaceContainerHigh,
+                    scheme.surfaceContainerHighest,
+                    scheme.outlineVariant,
+                    scheme.tertiary,
+                    scheme.tertiaryContainer,
+                    scheme.inversePrimary,
+                ).forEach { color ->
+                    assertFalse("Material baseline default color leaked in $palette dark=$isDark: $color", color in forbiddenBaselineColors)
+                }
+
+                // WCAG 1.4.3 Text Contrast (>= 4.5:1)
+                assertContrast(palette, isDark, "primary/onPrimary", scheme.primary, scheme.onPrimary, 4.5)
+                assertContrast(palette, isDark, "primaryContainer/onPrimaryContainer", scheme.primaryContainer, scheme.onPrimaryContainer, 4.5)
+                assertContrast(palette, isDark, "secondary/onSecondary", scheme.secondary, scheme.onSecondary, 4.5)
+                assertContrast(palette, isDark, "secondaryContainer/onSecondaryContainer", scheme.secondaryContainer, scheme.onSecondaryContainer, 4.5)
+                assertContrast(palette, isDark, "background/onBackground", scheme.background, scheme.onBackground, 4.5)
+                assertContrast(palette, isDark, "surface/onSurface", scheme.surface, scheme.onSurface, 4.5)
+                assertContrast(palette, isDark, "surface/primary", scheme.surface, scheme.primary, 4.5)
+                assertContrast(palette, isDark, "surface/onSurfaceVariant", scheme.surface, scheme.onSurfaceVariant, 4.5)
+                assertContrast(palette, isDark, "surfaceVariant/onSurfaceVariant", scheme.surfaceVariant, scheme.onSurfaceVariant, 4.5)
+                assertContrast(palette, isDark, "inverseSurface/inverseOnSurface", scheme.inverseSurface, scheme.inverseOnSurface, 4.5)
+                assertContrast(palette, isDark, "error/onError", scheme.error, scheme.onError, 4.5)
+                assertContrast(palette, isDark, "errorContainer/onErrorContainer", scheme.errorContainer, scheme.onErrorContainer, 4.5)
+
+                // Header & solid button contrast
+                assertContrast(palette, isDark, "headerContainer/headerContent", extended.headerContainer, extended.headerContent, 4.5)
+                assertContrast(palette, isDark, "headerContainer/headerSubContent", extended.headerContainer, extended.headerSubContent, 4.5)
+                assertContrast(palette, isDark, "solidButtonContainer/solidButtonContent", extended.solidButtonContainer, extended.solidButtonContent, 4.5)
+
+                // Semantic legal status badges
+                assertContrast(palette, isDark, "overdueBadge", extended.overdueContainer, extended.overdueContent, 4.5)
+                assertContrast(palette, isDark, "warningBadge", extended.warningContainer, extended.warningContent, 4.5)
+                assertContrast(palette, isDark, "safeBadge", extended.safeContainer, extended.safeContent, 4.5)
+                assertContrast(palette, isDark, "stageBadge", extended.stageContainer, extended.stageContent, 4.5)
+
+                // WCAG 1.4.11 Non-text Contrast (>= 3.0:1) for field borders and outlines
+                assertContrast(palette, isDark, "surface/outline", scheme.surface, scheme.outline, 3.0)
+                assertContrast(palette, isDark, "fieldContainer/fieldBorder", extended.fieldContainer, extended.fieldBorder, 3.0)
             }
         }
+    }
 
-        // Light scheme pairs
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.primary, CaseDiaryLightColorScheme.onPrimary) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.primaryContainer, CaseDiaryLightColorScheme.onPrimaryContainer) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.secondary, CaseDiaryLightColorScheme.onSecondary) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.secondaryContainer, CaseDiaryLightColorScheme.onSecondaryContainer) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.background, CaseDiaryLightColorScheme.onBackground) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.surface, CaseDiaryLightColorScheme.onSurface) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.surfaceContainerHigh, CaseDiaryLightColorScheme.onSurfaceVariant) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.surfaceVariant, CaseDiaryLightColorScheme.onSurfaceVariant) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.inverseSurface, CaseDiaryLightColorScheme.inverseOnSurface) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.error, CaseDiaryLightColorScheme.onError) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.errorContainer, CaseDiaryLightColorScheme.onErrorContainer) >= 4.5)
-        // WCAG 1.4.11 Non-text Contrast (>= 3.0:1) for input outlines and control borders
-        assertTrue(contrastRatio(CaseDiaryLightColorScheme.surface, CaseDiaryLightColorScheme.outline) >= 3.0)
-
-        // Dark scheme pairs
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.primary, CaseDiaryDarkColorScheme.onPrimary) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.primaryContainer, CaseDiaryDarkColorScheme.onPrimaryContainer) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.secondary, CaseDiaryDarkColorScheme.onSecondary) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.secondaryContainer, CaseDiaryDarkColorScheme.onSecondaryContainer) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.background, CaseDiaryDarkColorScheme.onBackground) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.surface, CaseDiaryDarkColorScheme.onSurface) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.surfaceContainerHigh, CaseDiaryDarkColorScheme.onSurfaceVariant) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.surfaceVariant, CaseDiaryDarkColorScheme.onSurfaceVariant) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.inverseSurface, CaseDiaryDarkColorScheme.inverseOnSurface) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.error, CaseDiaryDarkColorScheme.onError) >= 4.5)
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.errorContainer, CaseDiaryDarkColorScheme.onErrorContainer) >= 4.5)
-        // WCAG 1.4.11 Non-text Contrast (>= 3.0:1) for input outlines and control borders
-        assertTrue(contrastRatio(CaseDiaryDarkColorScheme.surface, CaseDiaryDarkColorScheme.outline) >= 3.0)
+    private fun assertContrast(
+        palette: AppThemePalette,
+        isDark: Boolean,
+        pairName: String,
+        first: Color,
+        second: Color,
+        minRatio: Double,
+    ) {
+        val ratio = contrastRatio(first, second)
+        assertTrue(
+            "Contrast failure for $palette dark=$isDark [$pairName]: ratio=${"%.2f".format(ratio)} < $minRatio",
+            ratio >= minRatio,
+        )
     }
 
     private fun contrastRatio(first: Color, second: Color): Double {

@@ -3,12 +3,16 @@ package com.casediary.app.ui
 import android.content.Context
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -123,30 +127,40 @@ class Phase2HomeUiTest {
         // Only one main Add case button on Home
         composeRule.onAllNodesWithText("Add case").assertCountEquals(1)
 
-        // Verify each card sits strictly below its own section header and before the next section header
+        // Verify each card sits strictly below its own section header and overdue card displays text label
         composeRule.onNodeWithTag("section_overdue").assertIsDisplayed()
+        composeRule.onNode(
+            hasText("Overdue") and hasAnyAncestor(hasTestTag("case_card_1")),
+            useUnmergedTree = true,
+        ).assertIsDisplayed()
+        composeRule.onNodeWithTag("overdue_badge_1", useUnmergedTree = true).assertIsDisplayed()
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasTestTag("section_today"))
         composeRule.onNodeWithTag("section_today").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasTestTag("section_tomorrow"))
         composeRule.onNodeWithTag("section_tomorrow").assertIsDisplayed()
-        composeRule.onNodeWithTag("section_upcoming").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Rao vs. Gupta").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasText("Mehta vs. Jal Board"))
+        composeRule.onNodeWithText("Mehta vs. Jal Board").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasTestTag("section_upcoming"))
+        composeRule.onNodeWithTag("section_upcoming").assertIsDisplayed()
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasText("Rao vs. Gupta"))
+        composeRule.onNodeWithText("Rao vs. Gupta").assertIsDisplayed()
 
-        // Scroll back to top so Overdue & Today cards are back in bounds for full hierarchy check
-        composeRule.onNodeWithTag("section_overdue").performScrollTo()
-
+        // Scroll back to top so Overdue & Today cards are verified in hierarchy, then Tomorrow
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasTestTag("section_overdue"))
         val overdueHeaderTop = composeRule.onNodeWithTag("section_overdue").fetchSemanticsNode().boundsInRoot.top
         val overdueCardTop = composeRule.onNodeWithText("State vs. Ajay Kumar").fetchSemanticsNode().boundsInRoot.top
         val todayHeaderTop = composeRule.onNodeWithTag("section_today").fetchSemanticsNode().boundsInRoot.top
         val todayCardTop = composeRule.onNodeWithText("Sharma vs. Verma").fetchSemanticsNode().boundsInRoot.top
-        val tomorrowHeaderTop = composeRule.onNodeWithTag("section_tomorrow").fetchSemanticsNode().boundsInRoot.top
-        val tomorrowCardTop = composeRule.onNodeWithText("Mehta vs. Jal Board").fetchSemanticsNode().boundsInRoot.top
-
         assertTrue(
             overdueHeaderTop < overdueCardTop &&
                 overdueCardTop < todayHeaderTop &&
-                todayHeaderTop < todayCardTop &&
-                todayCardTop < tomorrowHeaderTop &&
-                tomorrowHeaderTop < tomorrowCardTop,
+                todayHeaderTop < todayCardTop,
         )
+
+        composeRule.onNodeWithTag("home_case_list").performScrollToNode(hasText("Mehta vs. Jal Board"))
+        val tomorrowHeaderTop = composeRule.onNodeWithTag("section_tomorrow").fetchSemanticsNode().boundsInRoot.top
+        val tomorrowCardTop = composeRule.onNodeWithText("Mehta vs. Jal Board").fetchSemanticsNode().boundsInRoot.top
+        assertTrue(tomorrowHeaderTop < tomorrowCardTop)
 
         // Search by title
         composeRule.onNodeWithTag("search_field").performTextInput("Jal Board")
@@ -205,10 +219,11 @@ class Phase2HomeUiTest {
 
         composeRule.onNodeWithTag("add_case_fab").performClick()
         composeRule.onNodeWithTag("field_title").performTextInput("Kapoor vs. State")
-        composeRule.onNodeWithTag("field_case_number").performTextInput("CR/99/2026")
         composeRule.onNodeWithTag("field_court").performTextInput("Saket Court")
-        composeRule.onNodeWithTag("field_client_name").performTextInput("Vikram Kapoor")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_case_number").performScrollTo().performTextInput("CR/99/2026")
+        composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("Vikram Kapoor")
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         // Wait for async Room save + NavHost pop transition to settle before asserting display
         composeRule.waitUntil(timeoutMillis = 5_000L) {

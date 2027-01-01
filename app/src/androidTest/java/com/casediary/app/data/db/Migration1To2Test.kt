@@ -70,7 +70,11 @@ class Migration1To2Test {
             CaseDiaryDatabase::class.java,
             dbName,
         )
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(
+                CaseDiaryDatabase.MIGRATION_1_2,
+                CaseDiaryDatabase.MIGRATION_2_3,
+                CaseDiaryDatabase.MIGRATION_3_4,
+            )
             .build()
         val dao = roomDb.caseDao()
         assertTrue(

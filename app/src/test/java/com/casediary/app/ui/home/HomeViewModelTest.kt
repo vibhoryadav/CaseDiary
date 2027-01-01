@@ -3,7 +3,10 @@ package com.casediary.app.ui.home
 import androidx.lifecycle.SavedStateHandle
 import com.casediary.app.data.repository.FakeCaseDao
 import com.casediary.app.data.repository.OfflineCaseRepository
+import com.casediary.app.domain.model.HomeFilterMode
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.domain.model.PracticeArea
+import com.casediary.app.domain.model.PracticeSector
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -218,5 +221,66 @@ class HomeViewModelTest {
 
         assertNull(viewModel.uiState.value.errorMessageRes)
         assertEquals(0, viewModel.uiState.value.totalCaseCount)
+    }
+
+    @Test
+    fun savedStatePersistsSectorCourtDateAndModeFiltersAcrossRecreation() = runTest {
+        val clock = MutableTestZoneClock(Instant.parse("2027-01-01T10:00:00Z"), ZoneOffset.UTC)
+        val repository = OfflineCaseRepository(FakeCaseDao(), clock)
+        repository.saveCase(
+            LegalCase(
+                title = "Orion Merger",
+                caseNumber = "MA-1",
+                court = "Delaware Chancery",
+                clientName = "Meridian",
+                practiceSector = PracticeSector.BUSINESS_FINANCE_TECH,
+                practiceArea = PracticeArea.MERGERS_ACQUISITIONS,
+                nextDate = LocalDate.of(2027, 1, 2),
+            ),
+        )
+        repository.saveCase(
+            LegalCase(
+                title = "State vs. Arora",
+                caseNumber = "CR-2",
+                court = "Saket",
+                clientName = "Arora",
+                practiceSector = PracticeSector.LITIGATION_DISPUTES,
+                practiceArea = PracticeArea.CRIMINAL_DEFENSE,
+                nextDate = LocalDate.of(2027, 1, 1),
+            ),
+        )
+
+        val handle = SavedStateHandle()
+        val viewModel = HomeViewModel(repository, handle, clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            viewModel.uiState.collect {}
+        }
+        viewModel.uiState.first { !it.isLoading }
+
+        viewModel.onSectorFilterSelected(PracticeSector.BUSINESS_FINANCE_TECH)
+        viewModel.onCourtFilterSelected("Delaware Chancery")
+        viewModel.onDateFilterSelected(LocalDate.of(2027, 1, 2))
+        advanceUntilIdle()
+
+        val recreated = HomeViewModel(repository, handle, clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            recreated.uiState.collect {}
+        }
+        val restored = recreated.uiState.first { !it.isLoading }
+        assertEquals(PracticeSector.BUSINESS_FINANCE_TECH, restored.selectedSector)
+        assertEquals("Delaware Chancery", restored.selectedCourt)
+        assertEquals(LocalDate.of(2027, 1, 2), restored.selectedDate)
+        assertEquals(listOf("Orion Merger"), restored.groupedCases.tomorrow.map { it.title })
+        assertTrue(restored.groupedCases.today.isEmpty())
+
+        recreated.onFilterModeSelected(HomeFilterMode.TODAY)
+        advanceUntilIdle()
+        val todayVm = HomeViewModel(repository, handle, clock)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            todayVm.uiState.collect {}
+        }
+        val restoredToday = todayVm.uiState.first { !it.isLoading }
+        assertEquals(HomeFilterMode.TODAY, restoredToday.filterMode)
+        assertNull(restoredToday.selectedDate)
     }
 }

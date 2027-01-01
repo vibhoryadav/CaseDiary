@@ -156,11 +156,13 @@ class Phase8AccessibilityTest {
         assertEveryClickableNodeHasLabel()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        // Add Case heading & next-hearing click label
+        // Add Case heading, next-hearing click label & More details toggle click label
         composeRule.onNodeWithTag("add_case_fab").performClick()
         assertTrue(SemanticsProperties.Heading in composeRule.onNodeWithText("Add case").fetchSemanticsNode().config)
         val formDateNode = composeRule.onNodeWithTag("field_next_date").performScrollTo().fetchSemanticsNode()
         assertEquals("Choose next hearing date", formDateNode.config[SemanticsActions.OnClick].label)
+        val moreDetailsNode = composeRule.onNodeWithTag("more_details_toggle").performScrollTo().fetchSemanticsNode()
+        assertEquals("Show more details", moreDetailsNode.config[SemanticsActions.OnClick].label)
         assertEveryClickableNodeHasLabel()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
@@ -240,20 +242,27 @@ class Phase8AccessibilityTest {
         }
         assertAllUnmergedTextFitsCleanly()
 
-        // Settings & Delete All dialog at 2.0x font scale
+        // Settings Appearance palettes, Practice Profile picker dialog, & Delete All at 2.0x font scale
         composeRule.onNodeWithTag("settings_button").performClick()
         assertAllUnmergedTextFitsCleanly()
+        composeRule.onNodeWithTag("palette_option_modern_corporate").performScrollTo().assertIsDisplayed()
+        assertAllUnmergedTextFitsCleanly()
+        composeRule.onNodeWithTag("settings_practice_picker_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("practice_picker_dialog").assertIsDisplayed()
+        assertAllUnmergedTextFitsCleanly()
+        composeRule.onNodeWithTag("practice_picker_close").performClick()
         composeRule.onNodeWithTag("delete_all_data_button").performScrollTo().assertIsDisplayed()
         assertAllUnmergedTextFitsCleanly()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
-        // Add Case & DatePickerDialog at 2.0x font scale
+        // Add Case & DatePickerDialog at 2.0x font scale (both collapsed and expanded More details)
         composeRule.onNodeWithTag("add_case_fab").performClick()
         assertAllUnmergedTextFitsCleanly()
         composeRule.onNodeWithTag("field_next_date").performScrollTo().performClick()
         composeRule.onNodeWithTag("date_picker_confirm").assertIsDisplayed()
         composeRule.onNodeWithText("Cancel").performClick()
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_case_button").assertIsDisplayed()
         assertAllUnmergedTextFitsCleanly()
         composeRule.onNodeWithContentDescription("Back").performClick()
 
@@ -266,6 +275,9 @@ class Phase8AccessibilityTest {
         composeRule.onNodeWithTag("delete_case_button").assertIsDisplayed()
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasText("Interim relief extended"))
         composeRule.onNodeWithText("Interim relief extended").assertIsDisplayed()
+        assertAllUnmergedTextFitsCleanly()
+        composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("prep_checklist_section"))
+        composeRule.onNodeWithTag("prep_checklist_section").assertIsDisplayed()
         assertAllUnmergedTextFitsCleanly()
 
         // Record Hearing at 2.0x font scale
@@ -324,14 +336,15 @@ class Phase8AccessibilityTest {
             composeRule.onAllNodesWithText("Verma vs. Kapoor").fetchSemanticsNodes().isNotEmpty()
         }
 
-        // CaseForm: plain Tab moves focus to Save case without inserting '\t'; Shift+Tab returns; Alt+Tab stays ignored
+        // CaseForm: plain Tab moves focus from expanded Notes to fixed Save case without inserting '\t'; Shift+Tab returns; Alt+Tab stays ignored
         composeRule.onNodeWithTag("add_case_fab").performClick()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
         composeRule.onNodeWithTag("field_notes").performScrollTo().performClick()
         composeRule.onNodeWithTag("field_notes").performTextInput("Bring affidavit")
         composeRule.onNodeWithTag("field_notes").performKeyInput {
             pressKey(Key.Tab)
         }
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().assertIsFocused()
+        composeRule.onNodeWithTag("save_case_button").assertIsFocused()
         composeRule.onNodeWithTag("field_notes").assertTextContains("Bring affidavit")
 
         composeRule.onNodeWithTag("save_case_button").performKeyInput {

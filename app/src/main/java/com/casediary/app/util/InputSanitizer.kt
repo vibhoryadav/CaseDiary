@@ -7,11 +7,15 @@ object InputLimits {
     const val CASE_NUMBER_MAX = 80
     const val CNR_MAX = 32
     const val COURT_MAX = 160
+    const val COURT_ROOM_MAX = 80
     const val CLIENT_NAME_MAX = 120
+    const val OPPOSING_COUNSEL_MAX = 120
+    const val STAGE_MAX = 48
     const val PHONE_RAW_MAX = 32
     const val NOTES_MAX = 2000
     const val HEARING_SUMMARY_MAX = 2000
     const val CLOSING_NOTE_MAX = 500
+    const val TASK_TITLE_MAX = 120
     const val SEARCH_QUERY_MAX = 120
 }
 

@@ -2,8 +2,12 @@ package com.casediary.app.data.repository
 
 import com.casediary.app.data.db.CaseDao
 import com.casediary.app.data.db.CaseEntity
+import com.casediary.app.data.db.CaseTaskEntity
 import com.casediary.app.data.db.HearingEntity
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.domain.model.PracticeArea
+import com.casediary.app.domain.model.PracticeSector
+import com.casediary.app.domain.model.TaskProgress
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -22,8 +26,10 @@ import java.time.ZoneOffset
 class FakeCaseDao : CaseDao {
     private val rows = MutableStateFlow<List<CaseEntity>>(emptyList())
     private val hearings = MutableStateFlow<List<HearingEntity>>(emptyList())
+    private val tasks = MutableStateFlow<List<CaseTaskEntity>>(emptyList())
     private var nextId = 1L
     private var nextHearingId = 1L
+    private var nextTaskId = 1L
     var failOnRead: Boolean = false
     var failOnSave: Boolean = false
     var failOnDelete: Boolean = false
@@ -60,6 +66,28 @@ class FakeCaseDao : CaseDao {
                 .sortedWith(compareByDescending<HearingEntity> { it.recordedAtEpochMillis }.thenByDescending { it.id })
         }
 
+    override fun observeTasksForCase(caseId: Long): Flow<List<CaseTaskEntity>> =
+        tasks.map { list ->
+            if (failOnRead) throw IllegalStateException("Simulated task read error")
+            list.filter { it.caseId == caseId }
+                .sortedWith(
+                    compareBy<CaseTaskEntity> { it.isCompleted }
+                        .thenBy { it.createdAtEpochMillis }
+                        .thenBy { it.id },
+                )
+        }
+
+    override fun observeAllCaseTasks(): Flow<List<CaseTaskEntity>> =
+        tasks.map { list ->
+            if (failOnRead) throw IllegalStateException("Simulated task read error")
+            list
+        }
+
+    override suspend fun getTaskTitlesForCase(caseId: Long): List<String> {
+        if (failOnRead) throw IllegalStateException("Simulated task read error")
+        return tasks.value.filter { it.caseId == caseId }.map { it.title }
+    }
+
     override suspend fun insertCase(entity: CaseEntity): Long {
         if (failOnSave) throw IllegalStateException("Simulated insert error")
         insertCalls++
@@ -87,12 +115,60 @@ class FakeCaseDao : CaseDao {
         return assignedId
     }
 
+    override suspend fun insertTask(entity: CaseTaskEntity): Long {
+        if (failOnSave) throw IllegalStateException("Simulated task insert error")
+        val assignedId = if (entity.id == 0L) nextTaskId++ else entity.id
+        val saved = entity.copy(id = assignedId)
+        tasks.value = tasks.value + saved
+        return assignedId
+    }
+
+    override suspend fun insertTasks(entities: List<CaseTaskEntity>): List<Long> {
+        if (failOnSave) throw IllegalStateException("Simulated task insert error")
+        return entities.map { insertTask(it) }
+    }
+
+    override suspend fun setTaskCompleted(taskId: Long, completed: Boolean): Int {
+        if (failOnSave) throw IllegalStateException("Simulated task update error")
+        val index = tasks.value.indexOfFirst { it.id == taskId }
+        if (index < 0) return 0
+        val mutable = tasks.value.toMutableList()
+        mutable[index] = mutable[index].copy(isCompleted = completed)
+        tasks.value = mutable
+        return 1
+    }
+
+    override suspend fun deleteTaskById(taskId: Long): Int {
+        if (failOnDelete) throw IllegalStateException("Simulated task delete error")
+        val before = tasks.value.size
+        tasks.value = tasks.value.filterNot { it.id == taskId }
+        return if (tasks.value.size < before) 1 else 0
+    }
+
+    override suspend fun setCaseUrgent(caseId: Long, isUrgent: Boolean, updatedAtEpochMillis: Long): Int {
+        if (failOnSave) throw IllegalStateException("Simulated urgent toggle error")
+        val index = rows.value.indexOfFirst { it.id == caseId }
+        if (index < 0) return 0
+        val mutable = rows.value.toMutableList()
+        mutable[index] = mutable[index].copy(isUrgent = isUrgent, updatedAtEpochMillis = updatedAtEpochMillis)
+        rows.value = mutable
+        return 1
+    }
+
     override suspend fun deleteCaseById(caseId: Long): Int {
         if (failOnDelete) throw IllegalStateException("Simulated delete error")
         val before = rows.value.size
         rows.value = rows.value.filterNot { it.id == caseId }
         hearings.value = hearings.value.filterNot { it.caseId == caseId }
+        tasks.value = tasks.value.filterNot { it.caseId == caseId }
         return if (rows.value.size < before) 1 else 0
+    }
+
+    override suspend fun deleteAllTasks(): Int {
+        if (failOnDelete) throw IllegalStateException("Simulated delete error")
+        val count = tasks.value.size
+        tasks.value = emptyList()
+        return count
     }
 
     override suspend fun deleteAllHearings(): Int {
@@ -350,5 +426,122 @@ class OfflineCaseRepositoryTest {
 
         val results = repository.getActiveCasesForDate(targetDate)
         assertEquals(listOf(activeId1, activeId2), results.map { it.id })
+    }
+
+    @Test
+    fun repositoryAllowsOptionalEmptyCaseNumberAndClientNameWhenTitleAndCourtPresent() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), Clock.fixed(Instant.ofEpochMilli(1_000L), ZoneOffset.UTC))
+        val id = repository.saveCase(
+            LegalCase(
+                title = "Urgent Mentioning",
+                caseNumber = "   ",
+                court = "High Court of Delhi",
+                clientName = "",
+                nextDate = LocalDate.of(2027, 1, 2),
+            ),
+        )
+
+        val saved = repository.getCaseById(id)!!
+        assertEquals("Urgent Mentioning", saved.title)
+        assertEquals("", saved.caseNumber)
+        assertEquals("High Court of Delhi", saved.court)
+        assertEquals("", saved.clientName)
+    }
+
+    @Test
+    fun chamberFieldsUrgentFlagHearingStageAndPrepTasksWorkEndToEnd() = runTest {
+        val clock = MutableTestClock(5_000L)
+        val repository = OfflineCaseRepository(FakeCaseDao(), clock)
+
+        val caseId = repository.saveCase(
+            LegalCase(
+                title = "Khanna vs. Municipal Corp",
+                caseNumber = "WP(C)/800/2026",
+                court = "High Court of Delhi",
+                courtRoom = "  Court No. 12\tBench A ",
+                clientName = "Meera Khanna",
+                opposingCounsel = "Adv. R. K. Joshi",
+                stage = "Admission",
+                isUrgent = true,
+                nextDate = LocalDate.of(2027, 1, 10),
+            ),
+        )
+
+        val saved = repository.getCaseById(caseId)!!
+        assertEquals("Court No. 12 Bench A", saved.courtRoom)
+        assertEquals("Adv. R. K. Joshi", saved.opposingCounsel)
+        assertEquals("Admission", saved.stage)
+        assertTrue(saved.isUrgent)
+
+        val t1 = repository.addCaseTask(caseId, "File certified copy")
+        val t2 = repository.addCaseTask(caseId, "Serve advance notice")
+        assertTrue(repository.toggleCaseTask(t1, true))
+        val progress = repository.observeTaskProgressByCase().first()[caseId]
+        assertEquals(TaskProgress(completedCount = 1, totalCount = 2), progress)
+        assertTrue(repository.deleteCaseTask(t2))
+        assertEquals(1, repository.observeTasksForCase(caseId).first().size)
+
+        assertTrue(repository.setCaseUrgent(caseId, false))
+        assertFalse(repository.getCaseById(caseId)!!.isUrgent)
+
+        clock.advanceBy(1_000L)
+        assertTrue(
+            repository.recordHearingUpdate(
+                caseId = caseId,
+                summary = "Notice issued to respondents",
+                nextDate = LocalDate.of(2027, 2, 1),
+                stage = "Arguments",
+            ),
+        )
+        val afterHearing = repository.getCaseById(caseId)!!
+        assertEquals("Arguments", afterHearing.stage)
+        assertEquals("Arguments", repository.observeHearingsForCase(caseId).first().single().stage)
+
+        // 3-arg legacy update preserves current stage
+        clock.advanceBy(1_000L)
+        assertTrue(repository.recordHearingUpdate(caseId, "Preserving stage", LocalDate.of(2027, 2, 10)))
+        assertEquals("Arguments", repository.getCaseById(caseId)!!.stage)
+
+        // 4-arg update with empty stage clears stage explicitly
+        clock.advanceBy(1_000L)
+        assertTrue(repository.recordHearingUpdate(caseId, "Clearing stage", LocalDate.of(2027, 2, 20), stage = ""))
+        assertEquals("", repository.getCaseById(caseId)!!.stage)
+
+        repository.deleteAllData()
+        assertTrue(repository.observeTasksForCase(caseId).first().isEmpty())
+        assertTrue(repository.observeTaskProgressByCase().first().isEmpty())
+    }
+
+    @Test
+    fun practiceSectorAreaAndBatchStarterTasksPersistWithoutDuplicates() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), MutableTestClock(1_000L))
+        val id = repository.saveCase(
+            LegalCase(
+                title = "Series B Financing",
+                caseNumber = "SEC-2027-02",
+                court = "SEC / Delaware",
+                clientName = "Venture Fund LP",
+                practiceSector = PracticeSector.BUSINESS_FINANCE_TECH,
+                practiceArea = PracticeArea.SECURITIES_CAPITAL_MARKETS,
+                nextDate = LocalDate.of(2027, 2, 14),
+            ),
+        )
+
+        val loaded = repository.getCaseById(id)!!
+        assertEquals(PracticeSector.BUSINESS_FINANCE_TECH, loaded.resolvedSector)
+        assertEquals(PracticeArea.SECURITIES_CAPITAL_MARKETS, loaded.practiceArea)
+
+        val addedFirst = repository.addCaseTasksBatch(
+            caseId = id,
+            titles = listOf("Cap table check", "   ", "Form D filing", "cap table check"),
+        )
+        assertEquals(2, addedFirst)
+
+        val addedSecond = repository.addCaseTasksBatch(
+            caseId = id,
+            titles = listOf("CAP TABLE CHECK", "Investor questionnaires"),
+        )
+        assertEquals(1, addedSecond)
+        assertEquals(3, repository.observeTasksForCase(id).first().size)
     }
 }

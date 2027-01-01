@@ -94,7 +94,7 @@ class Phase4SafetyAndPrivacyTest {
         dbFile.delete()
         val fixedClock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)
         val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
             .build()
         openDb = db
         val repository = OfflineCaseRepository(db.caseDao(), fixedClock)
@@ -120,19 +120,20 @@ class Phase4SafetyAndPrivacyTest {
         composeRule.onNodeWithTag("add_case_fab").performClick()
         val longTitle = "'; DROP TABLE cases; -- " + "A".repeat(300)
         composeRule.onNodeWithTag("field_title").performTextInput(longTitle)
-        composeRule.onNodeWithTag("field_case_number").performTextInput("WP(C)/100/2026")
         composeRule.onNodeWithTag("field_court").performTextInput("High Court of Delhi")
-        composeRule.onNodeWithTag("field_client_name").performTextInput("Meera\u0000 Nair")
-        composeRule.onNodeWithTag("field_phone").performTextInput("invalid-phone")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_case_number").performScrollTo().performTextInput("WP(C)/100/2026")
+        composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("Meera\u0000 Nair")
+        composeRule.onNodeWithTag("field_phone").performScrollTo().performTextInput("invalid-phone")
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
-        composeRule.onNodeWithText("Enter a valid phone number (e.g. 9810012345 or +91 98100 12345).")
+        composeRule.onNodeWithText("Enter a valid phone number (e.g. +1 415 555 0100 or 9810012345).")
             .performScrollTo()
             .assertIsDisplayed()
 
         // Replace with common Indian format with leading 0 and spaces -> saves canonical +91 format
-        composeRule.onNodeWithTag("field_phone").performTextReplacement("098100 12345")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_phone").performScrollTo().performTextReplacement("098100 12345")
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         composeRule.waitUntil(timeoutMillis = 5_000L) {
             runBlocking { repository.observeCasesSortedByDate().first().size == 1 }

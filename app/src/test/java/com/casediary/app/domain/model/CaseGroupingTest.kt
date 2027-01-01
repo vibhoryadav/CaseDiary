@@ -74,4 +74,40 @@ class CaseGroupingTest {
         val noMatch = CaseGrouping.filterAndGroup(cases, today, "Saket")
         assertTrue(noMatch.isEmpty)
     }
+
+    @Test
+    fun summarizeDiaryAndFiltersSupportUrgentCourtDateAndClosedSlices() {
+        val cases = listOf(
+            sampleCase(1, "Overdue Urgent", "CR/1/2026", "A", today.minusDays(1))
+                .copy(court = "Patiala House Courts", isUrgent = true),
+            sampleCase(2, "Today Regular", "CS/2/2026", "B", today)
+                .copy(court = "District Court, Saket", isUrgent = false),
+            sampleCase(3, "Tomorrow Urgent", "WP/3/2026", "C", today.plusDays(1))
+                .copy(court = "High Court of Delhi", isUrgent = true),
+            sampleCase(4, "Closed Urgent", "FAO/4/2026", "D", today)
+                .copy(court = "District Court, Saket", isUrgent = true, isClosed = true),
+        )
+
+        val summary = CaseGrouping.summarizeDiary(cases, today)
+        assertEquals(1, summary.overdueCount)
+        assertEquals(1, summary.todayCount)
+        assertEquals(1, summary.tomorrowCount)
+        assertEquals(2, summary.urgentCount)
+        assertEquals(listOf("District Court, Saket", "High Court of Delhi", "Patiala House Courts"), summary.courts)
+        assertEquals(1, summary.activeCountByDate[today])
+
+        val urgentOnly = CaseGrouping.filterAndGroup(cases, today, "", filterMode = HomeFilterMode.URGENT)
+        assertEquals(listOf(1L), urgentOnly.overdue.map { it.id })
+        assertEquals(listOf(3L), urgentOnly.tomorrow.map { it.id })
+        assertTrue(urgentOnly.today.isEmpty())
+        assertTrue(urgentOnly.closed.isEmpty())
+
+        val saketOnly = CaseGrouping.filterAndGroup(cases, today, "", selectedCourt = "District Court, Saket")
+        assertEquals(listOf(2L), saketOnly.today.map { it.id })
+        assertEquals(listOf(4L), saketOnly.closed.map { it.id })
+
+        val specificDate = CaseGrouping.filterAndGroup(cases, today, "", selectedDate = today.plusDays(1))
+        assertEquals(listOf(3L), specificDate.tomorrow.map { it.id })
+        assertTrue(specificDate.today.isEmpty())
+    }
 }

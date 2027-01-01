@@ -66,7 +66,7 @@ class Phase3HearingUpdatesUiTest {
         dbFile.delete()
         val fixedClock = Clock.fixed(Instant.parse("2026-12-30T10:00:00Z"), ZoneOffset.UTC)
         val db = Room.databaseBuilder(context, CaseDiaryDatabase::class.java, dbFile.name)
-            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2)
+            .addMigrations(CaseDiaryDatabase.MIGRATION_1_2, CaseDiaryDatabase.MIGRATION_2_3, CaseDiaryDatabase.MIGRATION_3_4)
             .build()
         openDb = db
         val repository = OfflineCaseRepository(db.caseDao(), fixedClock)
@@ -151,7 +151,7 @@ class Phase3HearingUpdatesUiTest {
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("edit_case_button"))
         composeRule.onNodeWithTag("edit_case_button").performClick()
         composeRule.onNodeWithText("Last hearing date *").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("save_case_button").performClick()
         composeRule.onNodeWithTag("case_detail_list").performScrollToNode(hasTestTag("closed_status_badge"))
         composeRule.onNodeWithTag("closed_status_badge").assertIsDisplayed()
 

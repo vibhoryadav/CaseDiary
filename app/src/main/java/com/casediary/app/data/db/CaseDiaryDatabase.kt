@@ -11,8 +11,9 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         CaseEntity::class,
         HearingEntity::class,
+        CaseTaskEntity::class,
     ],
-    version = 2,
+    version = 4,
     exportSchema = true,
 )
 abstract class CaseDiaryDatabase : RoomDatabase() {
@@ -42,6 +43,36 @@ abstract class CaseDiaryDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cases ADD COLUMN court_room TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE cases ADD COLUMN opposing_counsel TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE cases ADD COLUMN stage TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE cases ADD COLUMN is_urgent INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE hearings ADD COLUMN stage TEXT NOT NULL DEFAULT ''")
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `case_tasks` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `case_id` INTEGER NOT NULL,
+                        `title` TEXT NOT NULL,
+                        `is_completed` INTEGER NOT NULL DEFAULT 0,
+                        `created_at_epoch_millis` INTEGER NOT NULL,
+                        FOREIGN KEY(`case_id`) REFERENCES `cases`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent(),
+                )
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_case_tasks_case_id` ON `case_tasks` (`case_id`)")
+            }
+        }
+
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE cases ADD COLUMN practice_sector TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE cases ADD COLUMN practice_area TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         internal val securityCallback = object : Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 super.onOpen(db)
@@ -59,7 +90,7 @@ abstract class CaseDiaryDatabase : RoomDatabase() {
                     CaseDiaryDatabase::class.java,
                     DATABASE_NAME,
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .addCallback(securityCallback)
                     .build()
                     .also { instance = it }

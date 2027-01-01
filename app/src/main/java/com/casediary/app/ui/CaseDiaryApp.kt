@@ -1,11 +1,20 @@
 package com.casediary.app.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -14,6 +23,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.casediary.app.R
@@ -25,6 +35,7 @@ import com.casediary.app.ui.cases.CaseFormScreen
 import com.casediary.app.ui.cases.CaseFormViewModel
 import com.casediary.app.ui.cases.RecordHearingScreen
 import com.casediary.app.ui.cases.RecordHearingViewModel
+import com.casediary.app.ui.common.LocalPracticeProfile
 import com.casediary.app.ui.home.HomeScreen
 import com.casediary.app.ui.home.HomeViewModel
 import com.casediary.app.ui.legal.LegalDocumentScreen
@@ -33,7 +44,14 @@ import com.casediary.app.ui.legal.OpenSourceLicensesScreen
 import com.casediary.app.ui.settings.SettingsScreen
 import com.casediary.app.ui.settings.SettingsViewModel
 import com.casediary.app.ui.theme.CaseDiaryMotion
+import com.casediary.app.ui.theme.caseDiaryColors
 import com.casediary.app.util.WhatsAppLaunchResult
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}
 
 private object CaseDiaryRoutes {
     const val HOME = "cases"
@@ -65,9 +83,28 @@ fun CaseDiaryApp(
     onMessageClient: ((LegalCase) -> WhatsAppLaunchResult)? = null,
     onRequestNotificationPermission: (((Boolean) -> Unit) -> Unit)? = null,
 ) {
-    NavHost(
-        navController = navController,
-        startDestination = CaseDiaryRoutes.HOME,
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentRoute = navBackStackEntry?.destination?.route ?: CaseDiaryRoutes.HOME
+    val view = LocalView.current
+    val extended = MaterialTheme.caseDiaryColors
+    val isDark = extended.isDark
+    val useLightStatusBarIcons = extended.headerContainer.luminance() < 0.5f
+    SideEffect {
+        val window = view.context.findActivity()?.window
+        if (window != null) {
+            WindowCompat.getInsetsController(window, view).apply {
+                isAppearanceLightStatusBars = !useLightStatusBarIcons
+                isAppearanceLightNavigationBars = !isDark
+            }
+        }
+    }
+
+    val practiceProfile by appContainer.practiceController.selection.collectAsStateWithLifecycle()
+
+    CompositionLocalProvider(LocalPracticeProfile provides practiceProfile) {
+        NavHost(
+            navController = navController,
+            startDestination = CaseDiaryRoutes.HOME,
         enterTransition = {
             fadeIn(CaseDiaryMotion.shortTween()) +
                 slideInHorizontally(CaseDiaryMotion.slideTween()) { fullWidth -> fullWidth / 10 }
@@ -198,12 +235,15 @@ fun CaseDiaryApp(
         }
 
         composable(route = CaseDiaryRoutes.CASE_FORM_ADD) { backStackEntry ->
+            val currentProfile = LocalPracticeProfile.current
             val viewModel: CaseFormViewModel = viewModel(
                 factory = CaseFormViewModel.factory(
                     isEditMode = false,
                     caseId = null,
                     caseRepository = appContainer.caseRepository,
                     clock = appContainer.clock,
+                    initialPracticeSector = currentProfile.resolvedSector,
+                    initialPracticeArea = currentProfile.area,
                 ),
             )
             CaseFormScreen(
@@ -259,6 +299,8 @@ fun CaseDiaryApp(
                     reminderScheduler = appContainer.reminderScheduler,
                     languageController = appContainer.languageController,
                     areNotificationsAllowed = appContainer::areNotificationsAllowed,
+                    themeController = appContainer.themeController,
+                    practiceController = appContainer.practiceController,
                 ),
             )
             SettingsScreen(
@@ -324,5 +366,6 @@ fun CaseDiaryApp(
                 },
             )
         }
+    }
     }
 }

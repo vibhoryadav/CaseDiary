@@ -4,10 +4,16 @@ import com.casediary.app.R
 import com.casediary.app.data.repository.FakeCaseDao
 import com.casediary.app.data.repository.OfflineCaseRepository
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.domain.model.PracticeArea
+import com.casediary.app.domain.model.PracticeSector
+import com.casediary.app.domain.model.PrefsAppPracticeController
 import com.casediary.app.localization.AppLanguage
 import com.casediary.app.localization.AppLanguageController
 import com.casediary.app.reminders.ReminderPreferences
 import com.casediary.app.reminders.ReminderScheduler
+import com.casediary.app.ui.theme.AppDarkModePreference
+import com.casediary.app.ui.theme.AppThemePalette
+import com.casediary.app.ui.theme.PrefsAppThemeController
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -34,6 +40,10 @@ import java.time.ZoneOffset
 private class FakeReminderPreferences(initialEnabled: Boolean = false) : ReminderPreferences {
     var enabled: Boolean = initialEnabled
     var storedLanguageTag: String? = null
+    var storedPaletteKey: String? = null
+    var storedDarkModeKey: String? = null
+    var storedPracticeSectorKey: String? = null
+    var storedPracticeAreaKey: String? = null
     var clearReminderCalls: Int = 0
     var clearAllCalls: Int = 0
 
@@ -49,6 +59,30 @@ private class FakeReminderPreferences(initialEnabled: Boolean = false) : Reminde
         storedLanguageTag = tag
     }
 
+    override fun getThemePaletteKey(): String? = storedPaletteKey
+
+    override fun setThemePaletteKey(key: String) {
+        storedPaletteKey = key
+    }
+
+    override fun getDarkModeKey(): String? = storedDarkModeKey
+
+    override fun setDarkModeKey(key: String) {
+        storedDarkModeKey = key
+    }
+
+    override fun getPracticeSectorKey(): String? = storedPracticeSectorKey
+
+    override fun setPracticeSectorKey(key: String?) {
+        storedPracticeSectorKey = key
+    }
+
+    override fun getPracticeAreaKey(): String? = storedPracticeAreaKey
+
+    override fun setPracticeAreaKey(key: String?) {
+        storedPracticeAreaKey = key
+    }
+
     override fun clearReminderState() {
         enabled = false
         clearReminderCalls++
@@ -57,6 +91,8 @@ private class FakeReminderPreferences(initialEnabled: Boolean = false) : Reminde
     override fun clearAll() {
         enabled = false
         storedLanguageTag = null
+        storedPracticeSectorKey = null
+        storedPracticeAreaKey = null
         clearAllCalls++
     }
 }
@@ -307,5 +343,65 @@ class SettingsViewModelTest {
         viewModel.deleteAllData()
         advanceUntilIdle()
         assertEquals(AppLanguage.HINDI, viewModel.uiState.value.currentLanguage)
+    }
+
+    @Test
+    fun selectingThemePaletteAndDarkModeUpdatesControllerAndPersistsAcrossDeleteAll() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
+        val prefs = FakeReminderPreferences()
+        val themeController = PrefsAppThemeController(prefs)
+        val viewModel = SettingsViewModel(
+            caseRepository = repository,
+            reminderPreferences = prefs,
+            reminderScheduler = FakeReminderScheduler(),
+            languageController = FakeLanguageController(),
+            areNotificationsAllowed = { true },
+            themeController = themeController,
+        )
+
+        assertEquals(AppThemePalette.HERITAGE_CHAMBERS, viewModel.uiState.value.selectedPalette)
+        assertEquals(AppDarkModePreference.SYSTEM, viewModel.uiState.value.darkModePreference)
+
+        viewModel.onThemePaletteSelected(AppThemePalette.MODERN_CORPORATE)
+        viewModel.onDarkModeSelected(AppDarkModePreference.DARK)
+
+        assertEquals(AppThemePalette.MODERN_CORPORATE, viewModel.uiState.value.selectedPalette)
+        assertEquals(AppDarkModePreference.DARK, viewModel.uiState.value.darkModePreference)
+        assertEquals(AppThemePalette.MODERN_CORPORATE, themeController.selection.value.palette)
+        assertEquals(AppDarkModePreference.DARK, themeController.selection.value.darkMode)
+
+        viewModel.deleteAllData()
+        advanceUntilIdle()
+        assertEquals(AppThemePalette.MODERN_CORPORATE, themeController.selection.value.palette)
+        assertEquals(AppDarkModePreference.DARK, themeController.selection.value.darkMode)
+    }
+
+    @Test
+    fun selectingPracticeProfilePersistsAcrossControllerAndDeleteAll() = runTest {
+        val repository = OfflineCaseRepository(FakeCaseDao(), fixedClock)
+        val prefs = FakeReminderPreferences()
+        val practiceController = PrefsAppPracticeController(prefs)
+        val viewModel = SettingsViewModel(
+            caseRepository = repository,
+            reminderPreferences = prefs,
+            reminderScheduler = FakeReminderScheduler(),
+            languageController = FakeLanguageController(),
+            areNotificationsAllowed = { true },
+            practiceController = practiceController,
+        )
+
+        assertNull(viewModel.uiState.value.practiceProfile.resolvedSector)
+        assertNull(viewModel.uiState.value.practiceProfile.area)
+
+        viewModel.onPracticeProfileSelected(
+            sector = PracticeSector.BUSINESS_FINANCE_TECH,
+            area = PracticeArea.INTELLECTUAL_PROPERTY,
+        )
+        assertEquals(PracticeSector.BUSINESS_FINANCE_TECH, prefs.getPracticeSectorKey()?.let(PracticeSector::fromStorageKey))
+        assertEquals(PracticeArea.INTELLECTUAL_PROPERTY, practiceController.selection.value.area)
+
+        viewModel.deleteAllData()
+        advanceUntilIdle()
+        assertEquals(PracticeArea.INTELLECTUAL_PROPERTY, viewModel.uiState.value.practiceProfile.area)
     }
 }

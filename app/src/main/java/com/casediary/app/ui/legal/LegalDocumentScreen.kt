@@ -7,30 +7,26 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import com.casediary.app.BuildConfig
 import com.casediary.app.R
+import com.casediary.app.ui.common.CaseDiarySubscreenTopBar
+import com.casediary.app.ui.theme.CaseDiaryControlShape
 import com.casediary.app.ui.theme.CaseDiarySpacing
+import com.casediary.app.ui.theme.caseDiarySubtleCardBorder
 
 enum class LegalDocumentType {
     PRIVACY_POLICY,
@@ -109,7 +105,7 @@ fun LegalDocumentScreen(
         item(key = "draft_notice") {
             Surface(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = MaterialTheme.shapes.medium,
+                shape = CaseDiaryControlShape,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("legal_draft_notice"),
@@ -145,7 +141,6 @@ fun LegalDocumentScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun OfflineInfoScaffold(
     @StringRes titleRes: Int,
@@ -156,28 +151,12 @@ internal fun OfflineInfoScaffold(
 ) {
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(titleRes),
-                        modifier = Modifier.semantics { heading() },
-                    )
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier.sizeIn(
-                            minWidth = CaseDiarySpacing.minTouchTarget,
-                            minHeight = CaseDiarySpacing.minTouchTarget,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.action_back),
-                        )
-                    }
-                },
+            CaseDiarySubscreenTopBar(
+                title = stringResource(titleRes),
+                backContentDescription = stringResource(R.string.action_back),
+                onNavigateBack = onNavigateBack,
             )
         },
     ) { innerPadding ->
@@ -186,7 +165,10 @@ internal fun OfflineInfoScaffold(
                 .fillMaxSize()
                 .padding(innerPadding)
                 .testTag(listTag),
-            contentPadding = PaddingValues(CaseDiarySpacing.lg),
+            contentPadding = PaddingValues(
+                horizontal = CaseDiarySpacing.screenHorizontal,
+                vertical = CaseDiarySpacing.xl,
+            ),
             verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.md),
             content = content,
         )
@@ -200,7 +182,13 @@ internal fun LegalSectionCard(
     modifier: Modifier = Modifier,
     subtitle: String? = null,
 ) {
-    OutlinedCard(modifier = modifier.fillMaxWidth()) {
+    Surface(
+        shape = CaseDiaryControlShape,
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp,
+        border = caseDiarySubtleCardBorder(),
+        modifier = modifier.fillMaxWidth(),
+    ) {
         Column(
             modifier = Modifier.padding(CaseDiarySpacing.lg),
             verticalArrangement = Arrangement.spacedBy(CaseDiarySpacing.sm),

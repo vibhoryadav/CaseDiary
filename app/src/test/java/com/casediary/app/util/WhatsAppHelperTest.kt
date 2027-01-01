@@ -47,4 +47,37 @@ class WhatsAppHelperTest {
         assertTrue(closedDraft.contains("update regarding your case"))
         assertFalse(closedDraft.contains("Secret settlement limit"))
     }
+
+    @Test
+    fun buildHearingDraftHandlesBlankClientNameAndBlankCaseNumberCleanly() {
+        val minimalCase = LegalCase(
+            id = 2L,
+            title = "State vs. Arora",
+            caseNumber = "",
+            court = "Tis Hazari Courts",
+            clientName = "",
+            phone = "+919810012345",
+            nextDate = LocalDate.of(2027, 1, 5),
+        )
+
+        val draft = WhatsAppHelper.formatHearingDraft(minimalCase, Locale.ENGLISH)
+        assertEquals(
+            "Hello, reminder for your hearing in State vs. Arora before Tis Hazari Courts on 05 Jan 2027.",
+            draft,
+        )
+        assertFalse(draft.contains("()"))
+        assertFalse(draft.contains("Hello ,"))
+
+        val withNumberOnly = minimalCase.copy(caseNumber = "CR/42/2026")
+        assertEquals(
+            "Hello, reminder for your hearing in State vs. Arora (CR/42/2026) before Tis Hazari Courts on 05 Jan 2027.",
+            WhatsAppHelper.formatHearingDraft(withNumberOnly, Locale.ENGLISH),
+        )
+
+        val closedMinimal = minimalCase.copy(clientName = "Meera Nair", isClosed = true)
+        assertEquals(
+            "Hello Meera Nair, update regarding your case State vs. Arora before Tis Hazari Courts.",
+            WhatsAppHelper.formatHearingDraft(closedMinimal, Locale.ENGLISH),
+        )
+    }
 }

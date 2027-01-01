@@ -98,11 +98,12 @@ class Phase6HindiTest {
             composeRule.onAllNodesWithText("मुकदमे का शीर्षक *").fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithTag("field_title").performTextInput("शर्मा बनाम वर्मा")
-        composeRule.onNodeWithTag("field_case_number").performTextInput("CS/218/2026")
         composeRule.onNodeWithTag("field_court").performTextInput("साकेत न्यायालय")
-        composeRule.onNodeWithTag("field_client_name").performTextInput("राजेश शर्मा")
-        composeRule.onNodeWithTag("field_phone").performTextInput("9810012345")
-        composeRule.onNodeWithTag("save_case_button").performScrollTo().performClick()
+        composeRule.onNodeWithTag("more_details_toggle").performScrollTo().performClick()
+        composeRule.onNodeWithTag("field_case_number").performScrollTo().performTextInput("CS/218/2026")
+        composeRule.onNodeWithTag("field_client_name").performScrollTo().performTextInput("राजेश शर्मा")
+        composeRule.onNodeWithTag("field_phone").performScrollTo().performTextInput("9810012345")
+        composeRule.onNodeWithTag("save_case_button").performClick()
 
         // Verify Hindi Home section header, Hindi formatted date & zero mixed English header
         composeRule.waitUntil(timeoutMillis = 5_000L) {

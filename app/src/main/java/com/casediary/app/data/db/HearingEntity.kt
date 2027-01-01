@@ -33,6 +33,8 @@ data class HearingEntity(
     val summary: String,
     @ColumnInfo(name = "next_date")
     val nextDateEpochDay: Long?,
+    @ColumnInfo(name = "stage", defaultValue = "")
+    val stage: String = "",
     @ColumnInfo(name = "recorded_at_epoch_millis")
     val recordedAtEpochMillis: Long,
 ) {
@@ -42,6 +44,7 @@ data class HearingEntity(
         hearingDate = LocalDate.ofEpochDay(hearingDateEpochDay),
         summary = summary,
         nextDate = nextDateEpochDay?.let(LocalDate::ofEpochDay),
+        stage = stage,
         recordedAtEpochMillis = recordedAtEpochMillis,
     )
 }

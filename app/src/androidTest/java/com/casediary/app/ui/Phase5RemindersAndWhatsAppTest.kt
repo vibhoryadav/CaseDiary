@@ -399,4 +399,21 @@ class Phase5RemindersAndWhatsAppTest {
         ).assertIsDisplayed()
         composeRule.onNodeWithTag("open_notification_settings_button").assertIsDisplayed()
     }
+
+    @Test
+    fun minimalCaseWithEmptyClientNameAndCaseNumberGeneratesCleanWhatsAppDraftOnAndroid() {
+        val minimalCase = LegalCase(
+            id = 10L,
+            title = "urgent stay application",
+            caseNumber = "",
+            court = "High Court of Delhi",
+            clientName = "",
+            phone = "+919810012345",
+            nextDate = LocalDate.of(2026, 12, 31),
+        )
+        val draft = WhatsAppHelper.buildHearingDraft(context, minimalCase)
+        assertTrue(draft.startsWith("Hello, reminder for your hearing in urgent stay application before High Court of Delhi"))
+        assertFalse(draft.contains("()"))
+        assertFalse(draft.contains("Hello ,"))
+    }
 }

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name" translatable="false">CaseDiary</string>
 
     <!-- Common navigation & actions -->
@@ -12,6 +12,9 @@
     <string name="action_dismiss">Dismiss</string>
     <string name="action_settings">Settings</string>
     <string name="action_clear_search">Clear search</string>
+    <string name="action_calendar_toggle">Schedule strip</string>
+    <string name="action_share_cause_list">Share cause list</string>
+    <string name="action_clear_filters">Clear filters</string>
 
     <!-- Home screen -->
     <string name="action_add_case">Add case</string>
@@ -20,21 +23,52 @@
     <string name="error_load_cases">Unable to load saved cases.</string>
     <string name="empty_home_title">No cases saved yet</string>
     <string name="empty_home_subtitle">Tap Add case below to record your first hearing date offline.</string>
+    <string name="empty_home_subtitle_matter">Tap Add matter below to record your first deadline or milestone offline.</string>
     <string name="empty_search_title">No matching cases</string>
-    <string name="empty_search_subtitle">Try a different case title, client name, or case number.</string>
+    <string name="empty_search_subtitle">Try clearing filters or using a different title, client name, or case number.</string>
     <string name="section_overdue">Overdue</string>
+    <string name="label_overdue">Overdue</string>
+    <string name="label_urgent">Urgent</string>
     <string name="section_today">Today</string>
     <string name="section_tomorrow">Tomorrow</string>
     <string name="section_upcoming">Upcoming</string>
     <string name="section_closed">Closed</string>
+    <string name="briefing_overdue">Overdue</string>
+    <string name="briefing_due_today">Due today</string>
+    <string name="briefing_next_day">Next day</string>
+    <string name="briefing_urgent">Urgent</string>
+    <string name="filter_all">All</string>
+    <string name="filter_urgent">Urgent</string>
+    <string name="filter_due_today">Due today</string>
+    <string name="filter_disposed">Disposed</string>
+    <string name="calendar_strip_title">Cause list calendar</string>
+    <plurals name="a11y_select_date_with_count">
+        <item quantity="one">%1$s, %2$d scheduled hearing</item>
+        <item quantity="other">%1$s, %2$d scheduled hearings</item>
+    </plurals>
+    <string name="a11y_select_date_empty">%1$s, no scheduled hearings</string>
+    <string name="task_progress_pill" tools:ignore="PluralsCandidate">%1$d/%2$d ready</string>
+    <string name="task_progress_ready">Prep complete</string>
+    <string name="feedback_no_hearings_to_share">No overdue or today hearings to share.</string>
+    <string name="cause_list_header">Cause List (%1$s)</string>
+    <string name="cause_list_overdue_heading">Overdue Matters</string>
+    <string name="cause_list_today_heading">Today\'s Hearings</string>
+    <string name="cause_list_urgent_marker">[URGENT]</string>
+    <string name="cause_list_number_prefix">[%1$s]</string>
+    <string name="cause_list_court_room">%1$s (%2$s)</string>
+    <string name="cause_list_stage_suffix">%1$s</string>
+    <string name="share_chooser_cause_list">Share cause list</string>
+    <string name="share_chooser_case_brief">Share case brief</string>
     <plurals name="case_count">
         <item quantity="one">%d case</item>
         <item quantity="other">%d cases</item>
     </plurals>
     <string name="a11y_open_case_details">Open case details</string>
     <string name="a11y_court_and_client">Court: %1$s, Client: %2$s</string>
+    <string name="a11y_court_only">Court: %1$s</string>
     <string name="a11y_last_hearing_date">Last hearing date: %1$s</string>
     <string name="a11y_next_hearing_date">Next hearing date: %1$s</string>
+    <string name="a11y_card_stage">Stage: %1$s</string>
     <string name="cnr_label_value">CNR: %1$s</string>
 
     <!-- Case form screen -->
@@ -46,20 +80,37 @@
     <string name="field_case_title_label">Case title *</string>
     <string name="field_case_title_placeholder">e.g. Sharma vs. Verma</string>
     <string name="error_case_title_required">Case title is required.</string>
-    <string name="field_case_number_label">Case number *</string>
+    <string name="field_case_number_label">Case number (optional)</string>
     <string name="field_case_number_placeholder">e.g. CS/218/2026</string>
-    <string name="error_case_number_required">Case number is required.</string>
     <string name="field_cnr_label">CNR number (optional)</string>
     <string name="field_cnr_placeholder">e.g. DLST010012342026</string>
     <string name="field_court_label">Court *</string>
     <string name="field_court_placeholder">e.g. District Court, Saket</string>
     <string name="error_court_required">Court name is required.</string>
-    <string name="field_client_name_label">Client name *</string>
+    <string name="field_client_name_label">Client name (optional)</string>
     <string name="field_client_name_placeholder">e.g. Rajesh Sharma</string>
-    <string name="error_client_name_required">Client name is required.</string>
+    <string name="field_court_room_label">Court hall / Bench (optional)</string>
+    <string name="field_court_room_placeholder">e.g. Court 14 • Room 203</string>
+    <string name="field_opposing_counsel_label">Opposite party / Counsel (optional)</string>
+    <string name="field_opposing_counsel_placeholder">e.g. Adv. R. K. Verma</string>
+    <string name="field_stage_label">Hearing stage (optional)</string>
+    <string name="field_stage_placeholder">e.g. Arguments, Evidence, Orders</string>
+    <string name="stage_chip_admission">Admission</string>
+    <string name="stage_chip_notice">Notice</string>
+    <string name="stage_chip_evidence">Evidence</string>
+    <string name="stage_chip_cross_exam">Cross-Exam</string>
+    <string name="stage_chip_arguments">Arguments</string>
+    <string name="stage_chip_orders">Orders</string>
+    <string name="stage_chip_final">Final Hearing</string>
+    <string name="field_mark_urgent_label">Mark as urgent matter</string>
+    <string name="field_mark_urgent_subtitle">Highlights this file with a Crimson priority tag across your cause list.</string>
+    <string name="section_more_details">More details</string>
+    <string name="subtitle_more_details">Matter ID, docket/CNR, practice area, stage, room, counsel, client, phone, urgent &amp; notes</string>
+    <string name="a11y_expand_more_details">Show more details</string>
+    <string name="a11y_collapse_more_details">Hide more details</string>
     <string name="field_phone_label">Client phone (optional)</string>
-    <string name="field_phone_placeholder">e.g. 9810012345 or +91 98100 12345</string>
-    <string name="error_phone_invalid">Enter a valid phone number (e.g. 9810012345 or +91 98100 12345).</string>
+    <string name="field_phone_placeholder">e.g. +1 415 555 0100, +91 98100 12345, or 9810012345</string>
+    <string name="error_phone_invalid">Enter a valid phone number (e.g. +1 415 555 0100 or 9810012345).</string>
     <string name="field_next_hearing_date_required">Next hearing date *</string>
     <string name="field_last_hearing_date_required">Last hearing date *</string>
     <string name="a11y_choose_next_hearing_date">Choose next hearing date</string>
@@ -77,9 +128,40 @@
     <string name="label_case_number">Case number</string>
     <string name="label_cnr_number">CNR number</string>
     <string name="label_court">Court</string>
+    <string name="label_court_room">Court hall / Bench</string>
     <string name="label_client_name">Client name</string>
+    <string name="label_opposing_counsel">Opposite party / Counsel</string>
     <string name="label_client_phone">Client phone</string>
     <string name="label_notes">Notes</string>
+    <string name="action_call_client">Call</string>
+    <string name="action_share_brief">Share brief</string>
+    <string name="action_copy_cnr">Copy CNR</string>
+    <string name="action_copy_case_no">Copy case no.</string>
+    <string name="action_flag_urgent">Flag urgent</string>
+    <string name="action_unflag_urgent">Clear urgent</string>
+    <string name="feedback_cnr_copied">CNR copied to clipboard.</string>
+    <string name="feedback_case_no_copied">Case number copied to clipboard.</string>
+    <string name="feedback_marked_urgent">Marked as urgent matter.</string>
+    <string name="feedback_unmarked_urgent">Urgent priority cleared.</string>
+    <string name="error_phone_dial_unavailable">No phone dialer app is available on this device.</string>
+    <string name="brief_title_template">Case Brief: %1$s</string>
+    <string name="brief_court_label">Court: %1$s</string>
+    <string name="brief_court_room_label">Bench / Room: %1$s</string>
+    <string name="brief_case_no_label">Case No.: %1$s</string>
+    <string name="brief_cnr_label">CNR: %1$s</string>
+    <string name="brief_stage_label">Stage: %1$s</string>
+    <string name="brief_date_label">Next Date: %1$s</string>
+    <string name="brief_status_closed">Status: Closed</string>
+    <string name="heading_prep_checklist">Preparation checklist</string>
+    <string name="subtitle_prep_progress" tools:ignore="PluralsCandidate">%1$d of %2$d completed</string>
+    <string name="empty_prep_checklist">Add filing tasks, documents to carry, or briefing steps.</string>
+    <string name="field_new_task_label">New task</string>
+    <string name="field_new_task_placeholder">e.g. Carry certified copy of sale deed</string>
+    <string name="action_add_task">Add</string>
+    <string name="a11y_toggle_task_done">Mark task completed: %1$s</string>
+    <string name="a11y_toggle_task_pending">Mark task pending: %1$s</string>
+    <string name="a11y_delete_task">Delete task: %1$s</string>
+    <string name="error_task_action">Could not update preparation task.</string>
     <string name="action_record_hearing">Record hearing</string>
     <string name="action_message_client">Message client</string>
     <string name="hint_add_phone_for_whatsapp">Add a client phone number in Edit to prepare a WhatsApp draft.</string>
@@ -93,6 +175,7 @@
     <string name="default_closed_hearing_summary">Case marked closed</string>
     <string name="dialog_delete_case_title">Delete case?</string>
     <string name="dialog_delete_case_message">This will permanently remove \"%1$s\" (%2$s) and its hearing history from this device.</string>
+    <string name="dialog_delete_case_message_no_number">This will permanently remove \"%1$s\" and its hearing history from this device.</string>
     <string name="dialog_close_case_title">Mark case as closed?</string>
     <string name="dialog_close_case_message">\"%1$s\" will move to Closed while keeping its hearing history.</string>
     <string name="field_final_note_label">Final note (optional)</string>
@@ -118,12 +201,22 @@
     <string name="error_case_already_removed">Case was already removed.</string>
     <string name="error_delete_case">Could not delete the case. Please try again.</string>
 
-    <!-- Record hearing screen -->
-    <string name="title_record_hearing">Record hearing</string>
+    <!-- Record hearing / milestone screen -->
     <string name="message_closed_case_no_new_hearings">This case is closed. Reopen it to record new hearings.</string>
     <string name="hearing_moving_to_history">Hearing date moving to history: %1$s</string>
     <string name="field_what_happened_label">What happened *</string>
     <string name="field_what_happened_placeholder">e.g. Arguments partly heard; listed for cross-examination</string>
+    <string name="label_quick_outcomes">Quick notes</string>
+    <string name="outcome_snippet_arguments">Arguments heard in part</string>
+    <string name="outcome_snippet_adjourned">Adjourned on request</string>
+    <string name="outcome_snippet_notice">Notice issued</string>
+    <string name="outcome_snippet_orders">Listed for orders</string>
+    <string name="field_updated_stage_label">Next stage (optional)</string>
+    <string name="label_quick_dates">Quick reschedule</string>
+    <string name="quick_date_7d">+7 days</string>
+    <string name="quick_date_14d">+14 days</string>
+    <string name="quick_date_1m">+1 month</string>
+    <string name="hearing_stage_badge">Stage: %1$s</string>
     <string name="error_hearing_summary_required">Please record what happened at this hearing.</string>
     <string name="error_case_update_unavailable">Case could not be updated. It may have been closed or deleted.</string>
     <string name="error_save_hearing">Could not save hearing update. Please try again.</string>
@@ -135,6 +228,21 @@
     <string name="subtitle_choose_language">Choose the language shown across menus, dates, reminders, and drafts.</string>
     <string name="language_english">English</string>
     <string name="language_hindi">Hindi</string>
+    <string name="heading_appearance">Appearance</string>
+    <string name="subtitle_appearance">Choose a restful legal color palette and display mode.</string>
+    <string name="label_reading_mode">Display mode</string>
+    <string name="mode_system">System</string>
+    <string name="mode_light">Light</string>
+    <string name="mode_dark">Dark</string>
+    <string name="label_color_palette">Chamber palette</string>
+    <string name="palette_heritage_title">Heritage Chambers</string>
+    <string name="palette_heritage_subtitle">Forest green &amp; warm brass on ivory</string>
+    <string name="palette_corporate_title">Modern Corporate</string>
+    <string name="palette_corporate_subtitle">Deep navy &amp; muted gold on slate white</string>
+    <string name="palette_legaltech_title">Legal-Tech Workspace</string>
+    <string name="palette_legaltech_subtitle">Obsidian &amp; steel indigo on paper gray</string>
+    <string name="palette_monochrome_title">Brutalist Monochrome</string>
+    <string name="palette_monochrome_subtitle">Pure ink black &amp; stone surfaces</string>
     <string name="heading_reminders">Reminders</string>
     <string name="reminder_daily_title">Daily reminder for tomorrow\'s hearings</string>
     <string name="reminder_subtitle_on">On: notifies at 7:00 PM when you have hearings tomorrow.</string>
@@ -156,34 +264,34 @@
 
     <!-- Legal, terms, and open-source licenses -->
     <string name="heading_legal_and_about">Legal and about</string>
-    <string name="settings_version_summary">CaseDiary v%1$s: Offline diary for Indian advocates (18+)</string>
+    <string name="settings_version_summary">CaseDiary v%1$s: Offline diary for legal professionals across all practice areas (18+)</string>
     <string name="title_privacy_policy">Privacy Policy</string>
     <string name="subtitle_privacy_policy">Draft offline policy covering device-only data storage</string>
     <string name="title_terms_of_use">Terms of Use</string>
-    <string name="subtitle_terms_of_use">Draft terms, 18+ eligibility, and court-record verification</string>
+    <string name="subtitle_terms_of_use">Draft terms, 18+ eligibility, and official record verification</string>
     <string name="title_open_source_licenses">Licences</string>
     <string name="row_open_source_licenses">Third-party libraries and licences</string>
     <string name="subtitle_open_source_licenses">Open-source components bundled in CaseDiary</string>
 
     <string name="legal_draft_notice_heading">Draft notice (lawyer review required)</string>
-    <string name="privacy_draft_notice">Draft Privacy Policy (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for practicing advocates and adult legal professionals aged 18+.</string>
-    <string name="terms_draft_notice">Draft Terms of Use (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for practicing advocates and adult legal professionals aged 18+.</string>
+    <string name="privacy_draft_notice">Draft Privacy Policy (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for legal practitioners across corporate, litigation, personal, regulatory, and public-interest practice aged 18+.</string>
+    <string name="terms_draft_notice">Draft Terms of Use (app version %1$s), prepared for review by a qualified lawyer before formal public release. Published by Vibhor Yadav (India). Contact email: vibhor72008@gmail.com. CaseDiary is intended for legal practitioners across corporate, litigation, personal, regulatory, and public-interest practice aged 18+.</string>
 
     <string name="privacy_section_scope_title">1. Publisher, contact, and 18+ eligibility</string>
-    <string name="privacy_section_scope_body">CaseDiary is published by Vibhor Yadav (Country: India). Privacy or data questions can be sent to vibhor72008@gmail.com. No telephone number or street address is operated for support. CaseDiary is intended solely for practicing advocates and adult legal professionals aged 18 years or older (18+).</string>
+    <string name="privacy_section_scope_body">CaseDiary is published by Vibhor Yadav (Country: India). Privacy or data questions can be sent to vibhor72008@gmail.com. No telephone number or street address is operated for support. CaseDiary is intended solely for practicing lawyers, advocates, counsel, and adult legal professionals aged 18 years or older (18+).</string>
     <string name="privacy_section_data_title">2. Information stored locally on your device</string>
-    <string name="privacy_section_data_body">All case and hearing details are typed manually by you and stored only on this device in CaseDiary\'s private Room SQLite database (casediary.db): case title, case number, optional CNR number, court name, client name, optional client phone number, next or last hearing date, optional notes, and recorded hearing summaries. CaseDiary also stores local preferences (daily reminder on/off and chosen app language in English or Hindi) on this device.</string>
+    <string name="privacy_section_data_body">All matter, case, and deadline details are typed manually by you and stored only on this device in CaseDiary\'s private Room SQLite database (casediary.db): matter/case title, optional case/matter number, optional CNR or docket/filing ID, court/authority/forum name, optional hall/bench/desk, practice sector and area, optional opposing counsel or counterparty, optional client name, optional client phone number, optional stage, urgent priority flag, next or last milestone date, optional notes, recorded update summaries, and per-matter preparation checklist tasks. CaseDiary also stores local preferences (daily reminder on/off, chosen language, display mode, chamber palette, and practice profile) on this device.</string>
     <string name="privacy_section_offline_title">3. Offline operation and device-level protections</string>
-    <string name="privacy_section_offline_body">CaseDiary declares no INTERNET permission, runs no servers, requires no user account, and contains no analytics, crash reporting, or advertising SDKs. Android cloud backup (allowBackup="false") and device-to-device data transfer are disabled in the app manifest, and CaseDiary does not write client names, case numbers, phone numbers, or notes to Android system logs. Records remain inside Android\'s app-private directory without separate database password encryption, so protect your phone with a screen lock and device encryption.</string>
+    <string name="privacy_section_offline_body">CaseDiary declares no INTERNET permission, runs no servers, requires no user account, and contains no analytics, crash reporting, or advertising SDKs. Android cloud backup (allowBackup="false") and device-to-device data transfer are disabled in the app manifest, and CaseDiary does not write client names, matter numbers, phone numbers, or notes to Android system logs. Records remain inside Android\'s app-private directory without separate database password encryption, so protect your phone with a screen lock and device encryption.</string>
     <string name="privacy_section_permissions_title">4. Reminders permission and WhatsApp drafts</string>
     <string name="privacy_section_permissions_body">CaseDiary requests Android notification permission (POST_NOTIFICATIONS) only if you turn on the optional daily 7:00 PM reminder for tomorrow\'s hearings; lock-screen notification previews hide client names and case titles until your phone is unlocked. When you tap Message client, CaseDiary checks whether WhatsApp or WhatsApp Business is installed and opens a pre-filled draft in WhatsApp for you to inspect and press Send yourself. CaseDiary never reads your contacts or WhatsApp chats and never sends messages automatically.</string>
     <string name="privacy_section_control_title">5. Deleting your records and contact</string>
     <string name="privacy_section_control_body">Because all records live solely on your phone, you have direct control to edit or delete individual cases (with confirmation), erase every saved case and hearing record in Settings via Delete all data, or remove all local app data by uninstalling CaseDiary. Contact: vibhor72008@gmail.com (India).</string>
 
     <string name="terms_section_eligibility_title">1. Adult legal professionals (18+) and scope</string>
-    <string name="terms_section_eligibility_body">CaseDiary is published by Vibhor Yadav (vibhor72008@gmail.com, India) as a personal offline hearing diary for practicing advocates and adult legal professionals aged 18 years or older (18+). By using the app, you confirm that you meet this age and professional-use requirement.</string>
+    <string name="terms_section_eligibility_body">CaseDiary is published by Vibhor Yadav (vibhor72008@gmail.com, India) as a personal offline diary for lawyers, advocates, counsel, and adult legal professionals aged 18 years or older (18+) across all areas of legal practice. By using the app, you confirm that you meet this age and professional-use requirement.</string>
     <string name="terms_section_accuracy_title">2. Manually typed dates must be verified with the court record</string>
-    <string name="terms_section_accuracy_body">All hearing dates, case titles, case numbers, CNR numbers, client details, and hearing notes are typed manually by you. CaseDiary does not connect to eCourts or any court registry, does not pull official cause lists or court orders, and cannot guarantee exact reminder delivery times under Android battery optimization or Doze mode. You must independently verify every hearing date, court record, and limitation period directly against the official court record before acting or relying on any entry.</string>
+    <string name="terms_section_accuracy_body">All hearing, closing, regulatory, and filing dates, matter titles, docket/CNR IDs, client details, and notes are typed manually by you. CaseDiary does not connect to eCourts, PACER, registries, or any external agency, does not pull official cause lists, dockets, or filings, and cannot guarantee exact reminder delivery times under Android battery optimization or Doze mode. You must independently verify every date, deadline, limitation period, and entry directly against the official court record, registry, or governing authority before acting.</string>
     <string name="terms_section_disclaimer_title">3. Personal utility only, not legal advice</string>
     <string name="terms_section_disclaimer_body">CaseDiary provides local note-keeping and reminder tools only and does not constitute legal advice or case management guarantees. These Terms make no fabricated performance claims, endorsements, or warranties.</string>
     <string name="terms_section_thirdparty_title">4. WhatsApp handoff and external apps</string>
@@ -236,6 +344,339 @@
         <item quantity="one">%1$d hearing on %2$s. Open CaseDiary to review.</item>
         <item quantity="other">%1$d hearings on %2$s. Open CaseDiary to review.</item>
     </plurals>
-    <string name="whatsapp_draft_active">Hello %1$s, reminder for your hearing in %2$s (%3$s) before %4$s on %5$s.</string>
-    <string name="whatsapp_draft_closed">Hello %1$s, update regarding your case %2$s (%3$s) before %4$s.</string>
+    <string name="whatsapp_greeting_named">Hello %1$s</string>
+    <string name="whatsapp_greeting_generic">Hello</string>
+    <string name="whatsapp_case_ref_with_number">%1$s (%2$s)</string>
+    <string name="whatsapp_draft_active">%1$s, reminder for your hearing in %2$s before %3$s on %4$s.</string>
+    <string name="whatsapp_draft_closed">%1$s, update regarding your case %2$s before %3$s.</string>
+
+    <!-- Practice taxonomy, adaptive terminology, stages & templates -->
+    <string name="field_practice_area_label">Practice area (optional)</string>
+    <string name="practice_general_all_title">All Practice Areas (General)</string>
+    <string name="practice_general_all_desc">Standard courtroom &amp; deadline diary across all legal disciplines.</string>
+    <string name="practice_general_short">All</string>
+    <string name="title_choose_practice_area">Choose practice area</string>
+    <string name="subtitle_choose_practice_area">4 sectors • 32 legal specializations</string>
+    <string name="label_search_practice">Search specialization</string>
+    <string name="placeholder_search_practice">e.g. M&amp;A, IP, Criminal, Immigration, Maritime</string>
+    <string name="action_use_sector_general">Sector only</string>
+    <string name="a11y_use_sector_only">Select general sector: %1$s</string>
+    <string name="empty_search_practice">No matching practice area found.</string>
+    <string name="action_apply_checklist_template">Apply %1$s starter checklist</string>
+    <string name="feedback_checklist_template_applied">Starter checklist tasks added.</string>
+    <string name="feedback_checklist_already_added">All starter checklist items are already present.</string>
+    <string name="heading_practice_profile">Practice specialization</string>
+    <string name="subtitle_practice_profile">Tailor default matter fields, workflow stages, and starter checklists for your legal practice.</string>
+    <string name="label_selected_practice_area">Active practice profile</string>
+
+    <!-- 4 Legal Sectors -->
+    <string name="sector_business_finance_tech">Business, Finance &amp; Tech</string>
+    <string name="sector_short_business">Business &amp; Tech</string>
+    <string name="sector_litigation_disputes">Litigation, Criminal &amp; ADR</string>
+    <string name="sector_short_litigation">Litigation &amp; ADR</string>
+    <string name="sector_personal_family_property">Personal, Family &amp; Property</string>
+    <string name="sector_short_personal">Personal &amp; Property</string>
+    <string name="sector_government_public_regulatory">Government, Regulatory &amp; Public</string>
+    <string name="sector_short_government">Govt &amp; Regulatory</string>
+
+    <!-- Business, Finance & Tech (10) -->
+    <string name="practice_corporate_title">Corporate Lawyer</string>
+    <string name="practice_corporate_short">Corporate</string>
+    <string name="practice_corporate_desc">Business legal rights, governance, commercial contracts, incorporation, and compliance.</string>
+    <string name="practice_ma_title">Mergers &amp; Acquisitions (M&amp;A)</string>
+    <string name="practice_ma_short">M&amp;A</string>
+    <string name="practice_ma_desc">Buying, selling, and merging companies, including due diligence and deal structuring.</string>
+    <string name="practice_tax_title">Tax Lawyer</string>
+    <string name="practice_tax_short">Tax</string>
+    <string name="practice_tax_desc">Tax planning, transaction structuring, assessments, and tax authority disputes.</string>
+    <string name="practice_securities_title">Securities / Capital Markets</string>
+    <string name="practice_securities_short">Securities</string>
+    <string name="practice_securities_desc">IPOs, stocks, bonds, private equity, venture capital, and market regulator compliance.</string>
+    <string name="practice_bankruptcy_title">Bankruptcy / Insolvency</string>
+    <string name="practice_bankruptcy_short">Insolvency</string>
+    <string name="practice_bankruptcy_desc">Debtor/creditor representation in debt restructuring, liquidations, and insolvency filings.</string>
+    <string name="practice_banking_title">Banking &amp; Finance</string>
+    <string name="practice_banking_short">Banking</string>
+    <string name="practice_banking_desc">Commercial lending, project finance, syndicated loans, and financial regulation.</string>
+    <string name="practice_ip_title">Intellectual Property (IP)</string>
+    <string name="practice_ip_short">IP</string>
+    <string name="practice_ip_desc">Patents, trademarks, copyrights, trade secrets, prosecution, and brand enforcement.</string>
+    <string name="practice_tech_privacy_title">Technology / Data Privacy</string>
+    <string name="practice_tech_privacy_short">Tech &amp; Privacy</string>
+    <string name="practice_tech_privacy_desc">Cybersecurity, GDPR/data protection compliance, SaaS agreements, AI regulation, and e-commerce.</string>
+    <string name="practice_entertainment_title">Entertainment &amp; Media</string>
+    <string name="practice_entertainment_short">Entertainment</string>
+    <string name="practice_entertainment_desc">Talent, studio, and creator contracts, royalties, synchronization, and licensing.</string>
+    <string name="practice_sports_title">Sports Lawyer</string>
+    <string name="practice_sports_short">Sports</string>
+    <string name="practice_sports_desc">Athlete contracts, endorsements, sponsorships, and league or arbitration disputes.</string>
+
+    <!-- Litigation, Criminal & Dispute Resolution (7) -->
+    <string name="practice_civil_title">Civil Litigation Lawyer</string>
+    <string name="practice_civil_short">Civil</string>
+    <string name="practice_civil_desc">Non-criminal lawsuits covering commercial, money, property, contract, and civil claims.</string>
+    <string name="practice_criminal_defense_title">Criminal Defense Lawyer</string>
+    <string name="practice_criminal_defense_short">Criminal Defense</string>
+    <string name="practice_criminal_defense_desc">Defending individuals and organizations from minor charges to felony and bail trials.</string>
+    <string name="practice_prosecutor_title">Prosecutor (Public / District)</string>
+    <string name="practice_prosecutor_short">Prosecution</string>
+    <string name="practice_prosecutor_desc">Representing the state in criminal indictments, trials, and evidentiary proceedings.</string>
+    <string name="practice_personal_injury_title">Personal Injury Lawyer</string>
+    <string name="practice_personal_injury_short">Personal Injury</string>
+    <string name="practice_personal_injury_desc">Representing injured claimants in accident, workplace, and tort compensation matters.</string>
+    <string name="practice_med_mal_title">Medical Malpractice Lawyer</string>
+    <string name="practice_med_mal_short">Med Mal</string>
+    <string name="practice_med_mal_desc">Clinical negligence claims involving physicians, hospitals, and healthcare institutions.</string>
+    <string name="practice_appellate_title">Appellate Lawyer</string>
+    <string name="practice_appellate_short">Appellate</string>
+    <string name="practice_appellate_desc">Appealing lower court judgments with intensive record research, briefs, and oral argument.</string>
+    <string name="practice_arbitration_title">Arbitration &amp; Mediation (ADR)</string>
+    <string name="practice_arbitration_short">Arbitration</string>
+    <string name="practice_arbitration_desc">Resolving commercial and civil disputes outside court via arbitration tribunals and mediation.</string>
+
+    <!-- Personal, Family & Property (6) -->
+    <string name="practice_family_title">Family Lawyer</string>
+    <string name="practice_family_short">Family</string>
+    <string name="practice_family_desc">Divorce, child custody, alimony, adoption, prenuptial agreements, and domestic orders.</string>
+    <string name="practice_estate_probate_title">Estate Planning / Probate</string>
+    <string name="practice_estate_probate_short">Probate</string>
+    <string name="practice_estate_probate_desc">Wills, trusts, powers of attorney, estate administration, and succession filings.</string>
+    <string name="practice_real_estate_title">Real Estate / Property</string>
+    <string name="practice_real_estate_short">Real Estate</string>
+    <string name="practice_real_estate_desc">Property acquisitions, leasing, title verification, zoning, and land/building disputes.</string>
+    <string name="practice_immigration_title">Immigration Lawyer</string>
+    <string name="practice_immigration_short">Immigration</string>
+    <string name="practice_immigration_desc">Visas, permanent residency, citizenship, asylum petitions, and deportation defense.</string>
+    <string name="practice_consumer_title">Consumer Protection</string>
+    <string name="practice_consumer_short">Consumer</string>
+    <string name="practice_consumer_desc">Representing buyers in product defect, fraud, misleading ads, and unfair trade claims.</string>
+    <string name="practice_elder_title">Elder Law Lawyer</string>
+    <string name="practice_elder_short">Elder Law</string>
+    <string name="practice_elder_desc">Long-term care planning, retirement benefits, healthcare directives, and guardianship.</string>
+
+    <!-- Government, Regulatory & Public Interest (9) -->
+    <string name="practice_constitutional_title">Constitutional Lawyer</string>
+    <string name="practice_constitutional_short">Constitutional</string>
+    <string name="practice_constitutional_desc">Constitutional interpretation, writ petitions, judicial review, and fundamental rights.</string>
+    <string name="practice_admin_regulatory_title">Administrative / Regulatory</string>
+    <string name="practice_admin_regulatory_short">Regulatory</string>
+    <string name="practice_admin_regulatory_desc">Agency permits, licensing, administrative rulemaking, and statutory compliance.</string>
+    <string name="practice_environmental_title">Environmental Lawyer</string>
+    <string name="practice_environmental_short">Environmental</string>
+    <string name="practice_environmental_desc">Pollution regulations, climate policy, conservation, and environmental clearance disputes.</string>
+    <string name="practice_labor_employment_title">Labor &amp; Employment</string>
+    <string name="practice_labor_employment_short">Employment</string>
+    <string name="practice_labor_employment_desc">Workplace claims, wrongful termination, discrimination, wage disputes, and union matters.</string>
+    <string name="practice_military_jag_title">Military Law (JAG)</string>
+    <string name="practice_military_jag_short">Military JAG</string>
+    <string name="practice_military_jag_desc">Courts-martial, military justice, service boards, and operational law compliance.</string>
+    <string name="practice_human_rights_title">Human Rights / Public Interest</string>
+    <string name="practice_human_rights_short">Public Interest</string>
+    <string name="practice_human_rights_desc">Civil liberties, legal aid, NGO advocacy, and public-interest social justice actions.</string>
+    <string name="practice_international_title">International Law</string>
+    <string name="practice_international_short">International</string>
+    <string name="practice_international_desc">Treaties, cross-border trade, sovereign compliance, and international dispute forums.</string>
+    <string name="practice_admiralty_title">Admiralty / Maritime</string>
+    <string name="practice_admiralty_short">Maritime</string>
+    <string name="practice_admiralty_desc">Shipping contracts, bills of lading, cargo claims, ocean commerce, and maritime injuries.</string>
+    <string name="practice_aviation_title">Aviation Lawyer</string>
+    <string name="practice_aviation_short">Aviation</string>
+    <string name="practice_aviation_desc">Airline regulation, aircraft leasing, airworthiness compliance, and aviation liability.</string>
+
+    <!-- Adaptive form, detail, update & share labels -->
+    <string name="placeholder_title_arbitration">e.g. Apex Builders vs. Metro Infra</string>
+    <string name="placeholder_forum_arbitration">e.g. SIAC / LCIA / Sole Arbitrator Tribunal</string>
+    <string name="title_add_matter">Add matter</string>
+    <string name="title_edit_matter">Edit matter</string>
+    <string name="field_matter_title_label">Matter / Deal title *</string>
+    <string name="error_matter_title_required">Matter title is required.</string>
+    <string name="field_next_deadline_date_required">Next deadline / target date *</string>
+    <string name="field_last_milestone_date_required">Last milestone date *</string>
+    <string name="field_matter_number_label">Matter / Case ID (optional)</string>
+    <string name="field_filing_id_label">Docket / Filing / Ref ID (optional)</string>
+    <string name="field_bench_desk_label">Authority / Room / Desk (optional)</string>
+    <string name="field_matter_stage_label">Workflow stage (optional)</string>
+    <string name="field_client_entity_label">Client / Entity (optional)</string>
+    <string name="field_counterparty_counsel_label">Counterparty / Opposing counsel (optional)</string>
+    <string name="action_save_matter">Save matter</string>
+    <string name="action_update_matter">Update matter</string>
+    <string name="action_add_matter">Add matter</string>
+    <string name="label_bench_desk">Authority / Desk</string>
+    <string name="label_matter_number">Matter / Case ID</string>
+    <string name="label_filing_id">Docket / Filing ID</string>
+    <string name="label_counterparty_counsel">Counterparty / Opposing counsel</string>
+    <string name="label_next_deadline_date">Next deadline date</string>
+    <string name="label_last_milestone_date">Last milestone date</string>
+    <string name="action_record_milestone">Record milestone</string>
+    <string name="heading_matter_history">Milestone &amp; activity history</string>
+    <string name="milestone_moving_to_history">Milestone date moving to history: %1$s</string>
+    <string name="field_milestone_summary_label">Update / Milestone notes *</string>
+    <string name="action_save_milestone">Save milestone</string>
+    <string name="action_copy_filing_id">Copy ID</string>
+    <string name="feedback_filing_id_copied">Reference ID copied to clipboard.</string>
+    <string name="brief_matter_title_template">Matter Brief: %1$s</string>
+    <string name="brief_practice_label">Practice Area: %1$s</string>
+
+    <string name="placeholder_title_corporate">e.g. Project Orion Acquisition / TM Reg #4421</string>
+    <string name="field_authority_forum_label">Forum / Regulator / Counterparty *</string>
+    <string name="placeholder_forum_corporate">e.g. Delaware Chancery / USPTO / SEC / RoC</string>
+    <string name="error_authority_forum_required">Forum, regulator, or counterparty is required.</string>
+    <string name="placeholder_number_corporate" tools:ignore="TypographyDashes">e.g. MA-2027-019</string>
+    <string name="placeholder_ref_corporate">e.g. Serial #98114202</string>
+    <string name="placeholder_room_corporate">e.g. Examiner Division / Deal Desk B</string>
+    <string name="placeholder_stage_corporate">e.g. Due Diligence, Office Action, Closing</string>
+    <string name="placeholder_client_corporate">e.g. Meridian Holdings Inc.</string>
+    <string name="placeholder_opposing_corporate">e.g. Buyer Counsel LLP</string>
+    <string name="label_authority_forum">Forum / Regulator</string>
+    <string name="placeholder_milestone_corporate">e.g. Disclosure schedules reviewed; awaiting regulatory sign-off</string>
+
+    <string name="placeholder_title_personal">e.g. Chen Visa Petition / Oak St Closing</string>
+    <string name="field_forum_registry_label">Court / Registry / Agency *</string>
+    <string name="placeholder_forum_personal">e.g. Probate Court / USCIS / Land Registry</string>
+    <string name="error_forum_registry_required">Court, registry, or agency name is required.</string>
+    <string name="field_next_appointment_date_required">Next hearing / appointment date *</string>
+    <string name="placeholder_number_personal" tools:ignore="TypographyDashes">e.g. PR-2027-108</string>
+    <string name="placeholder_ref_personal">e.g. Receipt #IOE092145</string>
+    <string name="placeholder_room_personal">e.g. Family Dept 3 / Window 4</string>
+    <string name="placeholder_stage_personal">e.g. Title Search, RFE Response, Mediation</string>
+    <string name="placeholder_opposing_personal">e.g. Lender / Spouse Counsel</string>
+    <string name="label_forum_registry">Court / Registry / Agency</string>
+    <string name="label_next_appointment_date">Next date</string>
+    <string name="placeholder_milestone_personal">e.g. Title encumbrances cleared; closing scheduled</string>
+
+    <string name="placeholder_title_government">e.g. Coastal Permit Appeal / Vessel Claim</string>
+    <string name="field_agency_tribunal_label">Agency / Tribunal / Authority *</string>
+    <string name="placeholder_forum_government">e.g. EPA Board / Labor Tribunal / FAA / JAG</string>
+    <string name="error_agency_tribunal_required">Agency, tribunal, or authority is required.</string>
+    <string name="placeholder_number_government" tools:ignore="TypographyDashes">e.g. REG-2027-314</string>
+    <string name="placeholder_ref_government">e.g. Docket #27-CV-901</string>
+    <string name="placeholder_room_government">e.g. Panel II / Regional Office</string>
+    <string name="placeholder_stage_government">e.g. Compliance Review, Tribunal Hearing</string>
+    <string name="placeholder_client_government">e.g. Pacific Maritime Carriers</string>
+    <string name="field_opposing_agency_label">Agency / Opposing counsel (optional)</string>
+    <string name="placeholder_opposing_government">e.g. Regulatory Enforcement Unit</string>
+    <string name="label_agency_tribunal">Agency / Tribunal</string>
+    <string name="label_opposing_agency">Agency / Opposing counsel</string>
+    <string name="placeholder_milestone_government">e.g. Compliance response filed; listed before tribunal</string>
+
+    <!-- Dynamic workflow stage chips -->
+    <string name="stage_term_sheet">Term Sheet</string>
+    <string name="stage_drafting">Drafting</string>
+    <string name="stage_compliance_review">Compliance</string>
+    <string name="stage_board_approval">Board Approval</string>
+    <string name="stage_closing">Closing</string>
+    <string name="stage_due_diligence">Due Diligence</string>
+    <string name="stage_definitive_docs">Definitive Docs</string>
+    <string name="stage_regulatory_clearance">Clearance</string>
+    <string name="stage_audit_notice">Audit / Notice</string>
+    <string name="stage_submission">Submission</string>
+    <string name="stage_assessment">Assessment</string>
+    <string name="stage_appeal_tribunal">Tribunal Appeal</string>
+    <string name="stage_petition_moratorium">Petition</string>
+    <string name="stage_claims_committee">Claims Review</string>
+    <string name="stage_resolution_plan">Resolution Plan</string>
+    <string name="stage_discharge">Discharge</string>
+    <string name="stage_clearance_search">Search</string>
+    <string name="stage_application_filed">Filed</string>
+    <string name="stage_office_action">Office Action</string>
+    <string name="stage_opposition">Opposition</string>
+    <string name="stage_grant_registration">Grant / Reg</string>
+    <string name="stage_redline_negotiation">Redlines</string>
+    <string name="stage_execution">Execution</string>
+    <string name="stage_renewal">Renewal</string>
+    <string name="stage_complaint_fir">Complaint / FIR</string>
+    <string name="stage_bail_remand">Bail / Remand</string>
+    <string name="stage_charges">Charges</string>
+    <string name="stage_leave_notice">Leave / Notice</string>
+    <string name="stage_record_prep">Record Prep</string>
+    <string name="stage_opening_brief">Opening Brief</string>
+    <string name="stage_reply_brief">Reply Brief</string>
+    <string name="stage_oral_argument">Oral Argument</string>
+    <string name="stage_adr_invocation">Invocation</string>
+    <string name="stage_claim_statement">Claim</string>
+    <string name="stage_defence_pleadings">Defence</string>
+    <string name="stage_tribunal_hearing">Hearing</string>
+    <string name="stage_award_settlement">Award</string>
+    <string name="stage_demand_notice">Demand Notice</string>
+    <string name="stage_discovery_records">Discovery</string>
+    <string name="stage_expert_review">Expert Review</string>
+    <string name="stage_adr_mediation">Mediation</string>
+    <string name="stage_trial_hearing">Trial</string>
+    <string name="stage_intake_filing">Filing</string>
+    <string name="stage_title_search">Title Search</string>
+    <string name="stage_zoning_permits">Permits</string>
+    <string name="stage_registration">Registration</string>
+    <string name="stage_biometrics">Biometrics</string>
+    <string name="stage_rfe_query">RFE / Query</string>
+    <string name="stage_interview">Interview</string>
+    <string name="stage_decision_approval">Decision</string>
+
+    <!-- Dynamic quick update snippets -->
+    <string name="outcome_snippet_dd_requested">Due diligence requisitions sent</string>
+    <string name="outcome_snippet_redlines_sent">Contract redlines exchanged</string>
+    <string name="outcome_snippet_regulatory_filed">Regulatory filing submitted</string>
+    <string name="outcome_snippet_closing_cleared">Closing conditions satisfied</string>
+    <string name="outcome_snippet_docs_verified">Supporting documents verified</string>
+    <string name="outcome_snippet_filing_submitted">Petition / application submitted</string>
+    <string name="outcome_snippet_mediation_held">Settlement conference held</string>
+    <string name="outcome_snippet_query_responded">Query / RFE response filed</string>
+    <string name="outcome_snippet_compliance_filed">Compliance submission filed</string>
+    <string name="outcome_snippet_agency_heard">Agency / tribunal review held</string>
+    <string name="outcome_snippet_permit_reviewed">Permit / clearance reviewed</string>
+
+    <!-- 1-tap starter checklist templates -->
+    <string name="tmpl_corp_diligence">Complete legal &amp; corporate due diligence</string>
+    <string name="tmpl_corp_schedules">Finalize disclosure schedules &amp; covenants</string>
+    <string name="tmpl_corp_approvals">Obtain board &amp; shareholder approvals</string>
+    <string name="tmpl_corp_closing_set">Assemble closing signature packets</string>
+
+    <string name="tmpl_tax_reconcile">Reconcile ledgers &amp; statutory returns</string>
+    <string name="tmpl_tax_statutory">Check statutory limitation &amp; notice dates</string>
+    <string name="tmpl_tax_precedents">Compile authorities &amp; tax rulings</string>
+    <string name="tmpl_tax_submission">Finalize written submission &amp; exhibits</string>
+
+    <string name="tmpl_ip_clearance">Review prior art / mark clearance search</string>
+    <string name="tmpl_ip_claims_spec">Verify specifications, classes &amp; claims</string>
+    <string name="tmpl_ip_assignments">Check POA, assignments &amp; priority docs</string>
+    <string name="tmpl_ip_docket_fees">Confirm official fee receipt &amp; docket deadline</string>
+
+    <string name="tmpl_crim_disclosure">Inspect police/prosecution disclosure packet</string>
+    <string name="tmpl_crim_bail_surety">Verify bail conditions &amp; surety papers</string>
+    <string name="tmpl_crim_witness_cross">Prepare witness contradictions &amp; cross notes</string>
+    <string name="tmpl_crim_exhibits">Audit forensic, digital &amp; alibi exhibits</string>
+
+    <string name="tmpl_app_record">Verify certified lower record &amp; transcripts</string>
+    <string name="tmpl_app_authorities">Prepare table of authorities &amp; citations</string>
+    <string name="tmpl_app_chronology">Draft issue list &amp; date chronology</string>
+    <string name="tmpl_app_oral_notes">Outline oral argument &amp; rebuttal points</string>
+
+    <string name="tmpl_adr_clause">Review arbitration agreement &amp; seat rules</string>
+    <string name="tmpl_adr_pleadings">Index claims, counterclaims &amp; memorials</string>
+    <string name="tmpl_adr_bundle">Prepare tribunal hearing core bundle</string>
+    <string name="tmpl_adr_terms">Confirm procedural timetable &amp; fee deposits</string>
+
+    <string name="tmpl_lit_pleadings">Verify pleadings, list of dates &amp; annexures</string>
+    <string name="tmpl_lit_evidence_bundle">Compile exhibit bundle &amp; certified copies</string>
+    <string name="tmpl_lit_witness_outline">Review witness examination outline</string>
+    <string name="tmpl_lit_client_briefed">Brief client on attendance &amp; procedure</string>
+
+    <string name="tmpl_fam_assets_records">Collect financial, care &amp; asset statements</string>
+    <string name="tmpl_fam_notices">Verify statutory waiting &amp; service proofs</string>
+    <string name="tmpl_fam_affidavits">Prepare sworn affidavits &amp; authorizations</string>
+    <string name="tmpl_fam_settlement">Draft consent terms or care schedule</string>
+
+    <string name="tmpl_prop_title_chain">Audit title chain &amp; conveyance deeds</string>
+    <string name="tmpl_prop_encumbrances">Check liens, mortgages &amp; tax clearances</string>
+    <string name="tmpl_prop_zoning">Verify zoning, survey &amp; municipal permits</string>
+    <string name="tmpl_prop_closing_stmt">Reconcile escrow &amp; closing settlement statement</string>
+
+    <string name="tmpl_imm_passport">Verify passport, visa &amp; status expiry dates</string>
+    <string name="tmpl_imm_sponsor">Collect sponsor, employment &amp; civil docs</string>
+    <string name="tmpl_imm_translations">Confirm certified translations &amp; apostilles</string>
+    <string name="tmpl_imm_packet">Assemble filing packet &amp; biometric notice</string>
+
+    <string name="tmpl_reg_statute_rules">Check governing statute, rules &amp; Gazette</string>
+    <string name="tmpl_reg_compliance_log">Verify agency permits &amp; inspection logs</string>
+    <string name="tmpl_reg_service_notice">Confirm statutory notice &amp; service proof</string>
+    <string name="tmpl_reg_hearing_bundle">Compile indexed agency/tribunal submission</string>
 </resources>

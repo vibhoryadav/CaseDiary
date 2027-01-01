@@ -504,3 +504,166 @@ None found.
 
 ### 7. Final Review Status
 - **APPROVED (Self-Review)** — Zero Critical, High, or Medium open findings; ready to commit, push Phase 10 to `origin/main`, and request user confirmation before publishing the GitHub Release.
+
+---
+
+## Restyle Pass: Coral Theme, Dot-Grid Header/Empty State, Fixed Save Bar & Simplified Add Case Validation (Self-Review)
+
+### 1. Review Summary
+- **Scope:** Independent single-model self-review of uncommitted changes across `app/src/main/`, `app/src/test/`, and `app/src/androidTest/` (`Restyle Code Reviewer` research subagent `382cfa27-1d9b-4399-9ba4-7f456cbe6831` failed to start due to `RESOURCE_EXHAUSTED (code 429)`).
+- **Requirements Checked:**
+  - Data & Reminders intact: `git diff` across `app/schemas/`, `data/db/`, `reminders/`, and `localization/` is empty (Room DB version `2` and migrations untouched; only `OfflineCaseRepository.saveCase` blank-field `require` assertions were relaxed for optional `caseNumber` and `clientName`).
+  - Theme & Layout: White light canvas (`#FFFFFF`), near-black headings (`#111318`), grey body text (`#525866`), single coral accent (`#E11D48` light / `#D81B44` & `#FB7185` dark family across buttons, links, and `ic_launcher_background.xml`), solid coral Home header with white text and subtle dot grid, empty-state dot grid only, `6.dp` rectangular controls/inputs (`CaseDiaryControlShape`), small field labels above thin-bordered boxes with grey placeholders, soft row elevation shadows with generous `20.dp`/`16.dp` spacing, charcoal dark surface (`#141519` / `#1B1C21`), explicit `"Overdue"` text badge on overdue cards (`"तिथि बीती"` in Hindi), simplified required fields (`Case title *`, `Court *`, `Next hearing date *`) first on Add Case with `"More details"` disclosure and full-width bottom-fixed `Save case` button, plus optional-empty WhatsApp/Detail/Delete/RecordHearing/Home safe formatting in both English and Hindi.
+
+### 2. Files Inspected
+- **Theme, Drawables & Components:** `ui/theme/Color.kt`, `ui/theme/Theme.kt`, `ui/theme/Spacing.kt`, `ui/common/CaseDiaryComponents.kt`, `res/drawable/ic_launcher_background.xml`, `ui/CaseDiaryApp.kt`
+- **Screens, ViewModels, Repository & Helpers:** `ui/home/HomeScreen.kt`, `ui/cases/CaseFormScreen.kt`, `ui/cases/CaseFormViewModel.kt`, `ui/cases/CaseDetailScreen.kt`, `ui/cases/RecordHearingScreen.kt`, `ui/settings/SettingsScreen.kt`, `ui/legal/LegalDocumentScreen.kt`, `ui/legal/OpenSourceLicensesScreen.kt`, `data/repository/CaseRepository.kt`, `util/WhatsAppHelper.kt`
+- **Localization:** `res/values/strings.xml`, `res/values-hi/strings.xml`
+- **Tests:** `DesignTokensTest.kt`, `CaseFormViewModelTest.kt`, `WhatsAppHelperTest.kt`, `OfflineCaseRepositoryTest.kt`, `Phase1CasesUiTest.kt`, `Phase2HomeUiTest.kt`, `Phase3HearingUpdatesUiTest.kt`, `Phase4SafetyAndPrivacyTest.kt`, `Phase5RemindersAndWhatsAppTest.kt`, `Phase6HindiTest.kt`, `Phase7DesignAndMotionTest.kt`, `Phase8AccessibilityTest.kt`, `Phase8HindiScaleTest.kt`, `Phase10ProcessRestartTest.kt`, `Phase10ReleaseReadinessTest.kt`
+- **Rendered Artifacts Visually Inspected (`app-release.apk` on `casediary_api35`):** `home_empty_light.png`, `home_empty_dark.png`, `home_4cases_light.png`, `home_4cases_dark.png`, `add_case_light.png`, `add_case_dark.png`, `add_case_more_details_light.png`
+
+### 3. Tests and Tools Actually Executed (Post-Final-Edit Verification)
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest connectedDebugAndroidTest lintDebug assembleDebug assembleRelease --no-daemon`:
+   - **`testDebugUnitTest`:** **63/63 passed** across 16 suites (`0` failed, `0` skipped).
+   - **`connectedDebugAndroidTest` (`casediary_api35(AVD) - 15`):** **30/30 passed** (`0` failed, `0` skipped), including `Phase1CasesUiTest` minimal-case save & delete confirmation without `More details`, `Phase2HomeUiTest` `"Overdue"` card badge & section ordering, `Phase5RemindersAndWhatsAppTest` minimal-case WhatsApp draft, `Phase6HindiTest` full Hindi round-trip, `Phase8AccessibilityTest` `2.0x` dark scale + `Tab` traversal into fixed bottom `Save case`, and `Phase10ReleaseReadinessTest`.
+   - **`lintDebug` & `lintVitalRelease`:** **0 errors**, `46` pre-existing dependency/`ObsoleteSdkInt` warnings, `0` Kotlin/Compose/string warnings.
+   - **`apksigner verify --print-certs app/build/outputs/apk/release/app-release.apk`:** Verified release signing (`CN=Vibhor Yadav, C=IN`).
+   - **Screenshot capture (`capture_restyled_shots.py` on signed `app-release.apk`):** Captured and inspected all 6 requested light/dark views (`Home` empty, `Home` 4 fake cases across `Overdue`/`Today`/`Tomorrow`/`Upcoming`, and `Add case`) plus expanded `More details`.
+
+### 4. Findings Grouped by Severity
+- **CRITICAL:** None found.
+- **HIGH:** None found.
+- **MEDIUM:**
+  1. **[MEDIUM-1]** `app/src/main/java/com/casediary/app/ui/theme/Color.kt:27,59` & `app/src/main/java/com/casediary/app/ui/theme/Theme.kt:50,65`: **Unfocused input/card border contrast below WCAG 1.4.11 (`3.0:1`).**
+     - *Actual problem:* `LightFieldBorder` (`#D1D5DB` on `#FFFFFF` = `~1.47:1`) and `DarkFieldBorder` (`#343742` on `#1B1C21` = `~1.42:1`) implement the requested thin light-grey border visually, while `DesignTokensTest` only asserts `surface` vs `MaterialTheme.colorScheme.outline` (`3.95:1` / `5.3:1`) rather than `extended.fieldBorder`.
+     - *Why it matters:* Low-vision users in bright sunlight or dark rooms may have difficulty spotting unfocused field/date-box boundaries before focus (`primary` border).
+     - *Recommended fix:* If stricter WCAG 1.4.11 boundary contrast is desired over ultra-light `#D1D5DB`, darken/lighten unfocused `fieldBorder` to at least `3.0:1` (`~#8E95A2` light / `~#595E6D` dark) and assert `extended.fieldBorder` contrast in `DesignTokensTest`.
+- **LOW:**
+  1. **[LOW-1]** `app/src/main/java/com/casediary/app/ui/cases/CaseFormScreen.kt:99-106`: **`More details` auto-expansion in Edit mode skips populated fields if initial DB read fails and user taps Retry.**
+     - *Actual problem:* `initializedEditExpansion` flips to `true` as soon as `uiState.isLoading` turns `false`, even when `uiState.loadErrorRes != null`; after tapping Retry (`retryLoad`), populated optional fields remain collapsed under `More details`.
+     - *Why it matters:* A transient edit-load failure followed by Retry hides existing `caseNumber`/`clientName`/`phone`/`notes` behind a collapsed toggle.
+     - *Recommended fix:* Gate the `LaunchedEffect` assignment with `&& uiState.loadErrorRes == null && !uiState.notFound`.
+  2. **[LOW-2]** `app/src/main/java/com/casediary/app/ui/cases/CaseFormScreen.kt:108-112`: **`phoneErrorRes` re-expansion relies on state value change.**
+     - *Actual problem:* `LaunchedEffect(uiState.phoneErrorRes)` fires when `phoneErrorRes` transitions from `null` to non-null; if a user types an invalid phone, manually collapses `More details`, and taps `Save case` a second time, `phoneErrorRes` keeps the same `R.string.error_phone_invalid` integer and does not re-expand `More details`.
+     - *Why it matters:* Re-tapping `Save case` after collapsing invalid phone input silently blocks saving without bringing the phone error back into view.
+     - *Recommended fix:* Expand `showMoreDetails = true` via an incrementing validation error counter or directly in the `save_case_button` click callback when `phoneErrorRes != null` (or on `saveCase()` validation pass).
+  3. **[LOW-3]** `app/src/main/java/com/casediary/app/ui/cases/CaseDetailScreen.kt:276-455`, `CaseFormScreen.kt:457-478`, `RecordHearingScreen.kt:280-300`, `SettingsScreen.kt:402-448`: **Dialog `TextButton`s retain default Material 3 `CircleShape`, and `section_overdue`/`label_overdue` share text.**
+     - *Actual problem:* Primary/outlined buttons explicitly use `CaseDiaryControlShape` (`6.dp`), whereas `TextButton` controls in dialogs/error banners keep default Material 3 pill corner clipping; additionally, `section_overdue` and `label_overdue` use identical text (`"Overdue"` / `"तिथि बीती"`), requiring tag selectors in Compose tests.
+     - *Why it matters:* Minor shape consistency nuance across modal action buttons, and future UI tests matching text `"Overdue"` without `testTag` would match multiple nodes.
+     - *Recommended fix:* Optionally pass `shape = CaseDiaryControlShape` to `TextButton`s (or wrap a small `CaseDiaryTextButton`) if rectangular consistency is desired on dialog actions.
+
+### 5. Recommended Fixes
+- Documented `1` Medium (`fieldBorder` WCAG 1.4.11 contrast tradeoff against `"thin light-grey border"`) and `3` Low findings (`CaseFormScreen` Retry auto-expansion, repeated invalid-phone collapse edge case, dialog `TextButton` shape/overdue duplicate string). No source code was modified during review; awaiting user review of the screenshots and findings before applying fixes or committing.
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- Subagent code review failed due to quota (`RESOURCE_EXHAUSTED` HTTP 429), so review was performed as an independent single-model self-review.
+- Existing `README.md`, `docs/screenshots/`, and `CHECKLIST.md` still reflect `v0.1.0` until the user approves the restyle for commit (notably `HomeCaseCard` / `HearingHistoryCard` now intentionally include soft `Modifier.shadow(...)` per the restyle specification).
+
+### 7. Final Review Status
+- **RE-REVIEWED AFTER `[MEDIUM-1]` FIX — READY FOR USER VISUAL APPROVAL (NOT COMMITTED)**
+  - **Fix verified:** [Color.kt](file:///Users/vibhoryadav/CaseDiary/app/src/main/java/com/casediary/app/ui/theme/Color.kt#L27) (`LightFieldBorder = Color(0xFF858C99)` -> `~3.38:1` on `#FFFFFF`) and [Color.kt](file:///Users/vibhoryadav/CaseDiary/app/src/main/java/com/casediary/app/ui/theme/Color.kt#L59) (`DarkFieldBorder = Color(0xFF6B7180)` -> `~3.44:1` on `#1B1C21`), keeping `1.dp` borders and permanently guarded in [DesignTokensTest.kt](file:///Users/vibhoryadav/CaseDiary/app/src/test/java/com/casediary/app/ui/theme/DesignTokensTest.kt#L122).
+  - **Post-fix verification:** `63/63` unit tests (`testDebugUnitTest`), `30/30` connected instrumentation tests (`connectedDebugAndroidTest` on `casediary_api35`), `lintDebug` (`0` errors, `46` pre-existing advisories), signed `assembleRelease` (`sha256: b6329077b1c2284242a942900d7b4e407fdd11b5eeb32f9121cf0fa2d2f06979`, `apksigner` `CN=Vibhor Yadav, C=IN`), and refreshed light/dark screenshots (`home_empty_*`, `home_4cases_*`, `add_case_*`) all verified cleanly.
+  - **Open findings:** `0` Critical, `0` High, `0` Medium; `[LOW-1]..[LOW-3]` remain intentionally deferred per user direction.
+
+---
+
+## Chambers Upgrade Pass: 4 Royal Palettes, Tactile Motion, Room v3, Schedule Calendar & Case Prep Workflow
+
+### 1. Review Summary
+- **Independent Reviewer Agent:** `Chambers Upgrade Code Reviewer` (`research` subagent `8aee69e7-3a76-40f0-84fc-c89e66bb0cb5`) performed a read-only audit of the full `git diff HEAD` and new source/schema/test files against requirements, Room migration safety, WCAG 1.4.3 / 1.4.11 contrast, offline privacy boundaries, and bilingual Hindi/English parity.
+- **Outcome:** Initial review identified **0 Critical**, **1 High** (`[HIGH-1]`), **5 Medium** (`[MEDIUM-1]`..`[MEDIUM-5]`), and **4 Low** (`[LOW-1]`..`[LOW-4]`) findings. Every High, Medium, and Low finding was subsequently addressed and verified with full JVM unit tests, lint, Room migrations, connected Android instrumentation tests, and release APK verification.
+
+### 2. Files Inspected
+- **Build, Schema & Manifest:** `app/build.gradle.kts`, `AndroidManifest.xml`, `app/schemas/com.casediary.app.data.db.CaseDiaryDatabase/{2,3}.json`, `res/drawable/ic_launcher_{background,foreground}.xml`
+- **Database, Domain & Utilities:** `CaseDiaryDatabase.kt` (`MIGRATION_2_3`), `CaseEntity.kt`, `HearingEntity.kt`, `CaseTaskEntity.kt`, `CaseDao.kt`, `CaseRepository.kt`, `LegalCase.kt`, `HearingRecord.kt`, `CaseTask.kt`, `CaseGrouping.kt`, `InputSanitizer.kt`, `CaseBriefShareHelper.kt`, `WhatsAppHelper.kt`
+- **Theme, Entry Points, ViewModels & Screens:** `ThemePalette.kt`, `AppThemeController.kt`, `Color.kt`, `Theme.kt`, `Motion.kt`, `AppContainer.kt`, `MainActivity.kt`, `CaseDiaryApp.kt`, `CaseDiaryComponents.kt`, `DisplayFormatters.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `CaseFormViewModel.kt`, `CaseFormScreen.kt`, `CaseDetailViewModel.kt`, `CaseDetailScreen.kt`, `RecordHearingViewModel.kt`, `RecordHearingScreen.kt`, `SettingsViewModel.kt`, `SettingsScreen.kt`
+- **Resources & Tests:** `res/values/strings.xml`, `res/values-hi/strings.xml`, `DesignTokensTest.kt`, `CaseGroupingTest.kt`, `OfflineCaseRepositoryTest.kt`, `CaseBriefShareHelperTest.kt`, `CaseDetailViewModelTest.kt`, `SettingsViewModelTest.kt`, `CaseDaoTest.kt`, `Migration1To2Test.kt`, `Migration2To3Test.kt`, `Phase1`..`Phase10` tests, `Phase11ChambersUpgradeTest.kt`
+
+### 3. Tests and Tools Actually Executed (Post-Fix Verification)
+1. `/Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest lintDebug assembleDebug assembleRelease connectedDebugAndroidTest --no-daemon`:
+   - **`testDebugUnitTest`:** **69/69 passed** across 17 suites (`0` failed, `0` errors, `0` skipped), including WCAG contrast verification across all 4 royal palettes in Light & Dark modes (`DesignTokensTest`), explicit stage clear/preserve (`OfflineCaseRepositoryTest`), checklist task failure retention (`CaseDetailViewModelTest`), diary filter/summary (`CaseGroupingTest`), and clean share formatting (`CaseBriefShareHelperTest`).
+   - **`connectedDebugAndroidTest` (`casediary_api35(AVD) - 15`):** **33/33 passed** (`0` failed, `0` skipped), including `Migration1To2Test`, `Migration2To3Test`, `CaseDaoTest` v3 task/urgent/stage SQLite transactions, `Phase1`..`Phase10` (with 2.0x Light/Dark EN & HI layout checks including Appearance palettes & Prep Checklist), and `Phase11ChambersUpgradeTest` (calendar date filter & `"All"` reset, Urgent & Court filter chips, task add/complete/delete, AAPT2 `buildShareStrings` spacing check, live switching across all 4 palettes & Dark mode + Activity recreation persistence).
+   - **`lintDebug` & `lintVitalRelease`:** **0 errors**, `48` non-blocking warnings (pre-existing dependency/minSdk advisories plus minor plural-resource heuristics).
+2. `/opt/homebrew/share/android-commandlinetools/build-tools/35.0.0/apksigner verify --print-certs /Users/vibhoryadav/CaseDiary/app/build/outputs/apk/release/app-release.apk`:
+   - Verified release signing (`CN=Vibhor Yadav, C=IN`, SHA-256 cert `6c17409ef5558964fd7ae2d29be7db826183c17854169ac9f2f892fba6f6b34d`; APK `2.2M`, `sha256: e8703114056697db10441724076081b16e23b88e21ee068d08e0837d446614cb`).
+
+### 4. Findings Grouped by Severity (All Addressed & Re-Verified)
+- **CRITICAL:** None found.
+- **HIGH:**
+  1. **`[HIGH-1]` Light-mode status bar icons invisible on dark subscreen headers (`CaseDiaryApp.kt:80-94`) — FIXED & VERIFIED:** Changed status bar contrast logic from `isDark || route == HOME` to `extended.headerContainer.luminance() < 0.5f` so white status bar icons apply across all subscreen headers in both Light and Dark modes across all 4 palettes.
+- **MEDIUM:**
+  1. **`[MEDIUM-1]` AAPT2 stripping leading/trailing spaces in shared cause-list strings (`CaseBriefShareHelper.kt`, `strings.xml`, `values-hi/strings.xml`, `DisplayFormatters.kt`) — FIXED & VERIFIED:** Moved space and `" • "` separators explicitly into Kotlin (`CaseBriefShareHelper.formatDailyCauseList`) and added Android resource-backed assertions in `Phase11ChambersUpgradeTest`.
+  2. **`[MEDIUM-2]` `"All"` chip & empty-diary path left hidden calendar `selectedDate` stuck (`HomeViewModel.kt`, `HomeScreen.kt`) — FIXED & VERIFIED:** Included `selectedDate == null` in `"All"` chip selection state, cleared `_selectedDate` on `onFilterModeSelected(HomeFilterMode.ALL)` and when the diary is empty, and verified in `Phase11ChambersUpgradeTest`.
+  3. **`[MEDIUM-3]` Clearing `stage` on Record Hearing left `CaseEntity.stage` unchanged (`RecordHearingViewModel.kt`, `CaseDao.kt`, `CaseRepository.kt`) — FIXED & VERIFIED:** Separated legacy stage-preserving 3-arg `recordHearingUpdate` from explicit 4-arg `recordHearingUpdate(..., stage)` (`updateCaseStage = true`) and covered both paths in `OfflineCaseRepositoryTest` and `CaseDaoTest`.
+  4. **`[MEDIUM-4]` Missing `imePadding()` on `CaseDetailScreen` and silent/off-screen task/urgent errors (`CaseDetailScreen.kt`, `CaseDetailViewModel.kt`) — FIXED & VERIFIED:** Added `.consumeWindowInsets(innerPadding).imePadding()` to `CaseDetailScreen`'s content `Box`, retained `newTaskDraft` until `addCaseTask` succeeds, checked boolean returns, and emitted failures through `feedbackEvents` snackbar (covered in `CaseDetailViewModelTest`).
+  5. **`[MEDIUM-5]` Missing automated coverage for tasks/urgent, court/calendar filters, all 4 palettes, and 2.0x Appearance/Checklist bounds — FIXED & VERIFIED:** Expanded `CaseDetailViewModelTest`, `CaseDaoTest`, `Phase8AccessibilityTest`, and `Phase11ChambersUpgradeTest`.
+- **LOW:**
+  1. **`[LOW-1]` `PaletteSwatchOptionCard` tactile press disconnected & subtitle suppressed for TalkBack (`SettingsScreen.kt`) — FIXED:** Shared `interactionSource` with `.selectable(...)` and removed overriding `contentDescription`.
+  2. **`[LOW-2]` Filter vs Action chip border contrast & TalkBack role (`CaseDiaryComponents.kt`, `HomeScreen.kt`, `CaseDetailScreen.kt`, `RecordHearingScreen.kt`) — FIXED:** Added explicit `selectedBorderColor` to `CaseDiaryFilterChip` and extracted `CaseDiaryActionChip` (`Role.Button`) for non-tab one-shot actions.
+  3. **`[LOW-3]` Partial Light/Dark color morphing, case-sensitive court chip match, empty-state button label, and CNR/Case No. mutually exclusive copy (`Theme.kt`, `HomeScreen.kt`, `CaseDetailScreen.kt`) — FIXED:** Animated all `ColorScheme` and `ExtendedColors` slots, matched court chips case-insensitively, showed `Clear filters` whenever any filter is active, and rendered both `Copy CNR` and `Copy case no.` when present.
+  4. **`[LOW-4]` Direct v3 DAO assertions and test DB migration registration (`CaseDaoTest.kt`, `Phase3`, `Phase4`) — FIXED.**
+
+### 5. Recommended Fixes
+- None remaining (`0` open findings). Updates to `README.md`, `CHECKLIST.md`, and docs screenshots should accompany the commit / `v0.2.0` release step once the user approves the new build on their device.
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- Draft Privacy Policy and Terms of Use remain drafts requiring review by a qualified lawyer prior to broad public release.
+- Local SQLite (`casediary.db`) relies on Android app-private storage + device lockscreen encryption rather than a separate SQLCipher password (accurately disclosed in the updated in-app Privacy Policy).
+
+### 7. Final Review Status
+- **APPROVED (Post-Fix Verified, Uncommitted on `main` per user instruction)** — All High, Medium, and Low findings from the independent review are fixed and verified (`69/69` unit tests, `33/33` connected instrumentation tests, `0` lint errors, signed `app-release.apk`). Ready for user visual review and on-device testing before commit / `v0.2.0` release.
+
+---
+
+## All-Practice Lawyers Upgrade Pass: 4 Sectors, 32 Specializations, Adaptive Workflows & Global 18+ Scope
+
+### 1. Review Summary
+- **Independent Reviewer Agent:** `All-Practice Upgrade Code Reviewer` (`research` subagent `85ff90d3-e354-46c6-be64-4ec3638d2621`) performed a read-only audit across all 56 modified and 17 untracked files against the 4-sector / 32-specialization legal breakdown, Room `v3 -> v4` migration safety, SavedStateHandle persistence, offline privacy boundaries, English/Hindi resource parity, and 2.0x font scale accessibility.
+- **Outcome:** Initial review found **0 Critical**, **1 High** (`[HIGH-1]`), **3 Medium** (`[MEDIUM-1]`..`[MEDIUM-3]`), and **4 Low** (`[LOW-1]`..`[LOW-4]`) findings. Every finding was resolved cleanly and re-verified with full JVM unit tests, lint, Room migrations, connected Android instrumentation tests on `emulator-5554`, and signed release APK verification.
+
+### 2. Files Inspected
+- **Domain, Schema & Controllers:** `PracticeCatalog.kt`, `AppPracticeController.kt`, `LegalCase.kt`, `CaseGrouping.kt`, `CaseDiaryDatabase.kt` (`MIGRATION_3_4`), `CaseEntity.kt`, `CaseDao.kt`, `CaseRepository.kt`, `AppContainer.kt`, `ReminderPreferences.kt`, `app/schemas/com.casediary.app.data.db.CaseDiaryDatabase/{3,4}.json`
+- **UI, ViewModels & Utilities:** `CaseDiaryApp.kt`, `PracticeUiSupport.kt`, `CaseDiaryComponents.kt`, `DisplayFormatters.kt`, `CaseBriefShareHelper.kt`, `HomeViewModel.kt`, `HomeScreen.kt`, `CaseFormViewModel.kt`, `CaseFormScreen.kt`, `CaseDetailViewModel.kt`, `CaseDetailScreen.kt`, `RecordHearingViewModel.kt`, `RecordHearingScreen.kt`, `SettingsViewModel.kt`, `SettingsScreen.kt`
+- **Localization & Tests:** `res/values/strings.xml`, `res/values-hi/strings.xml`, `PracticeCatalogTest.kt`, `CaseGroupingTest.kt`, `OfflineCaseRepositoryTest.kt`, `HomeViewModelTest.kt`, `CaseFormViewModelTest.kt`, `CaseDetailViewModelTest.kt`, `SettingsViewModelTest.kt`, `CaseBriefShareHelperTest.kt`, `Migration{1To2,2To3,3To4}Test.kt`, `CaseDaoTest.kt`, `Phase1`..`Phase11`, `Phase12AllPracticeLawyersTest.kt`
+
+### 3. Tests and Tools Actually Executed (Post-Fix Verification)
+1. `ANDROID_SERIAL=emulator-5554 /Users/vibhoryadav/CaseDiary/gradlew -p /Users/vibhoryadav/CaseDiary testDebugUnitTest lintDebug assembleDebug assembleRelease connectedDebugAndroidTest --no-daemon`:
+   - **`testDebugUnitTest`:** **77/77 passed** across 18 suites (`0` failed, `0` errors, `0` skipped), including `PracticeCatalogTest` (4 sectors, 32 unique areas, adaptive stages/snippets/checklists), `HomeViewModelTest` (`SavedStateHandle` filter restoration), `CaseFormViewModelTest` (`initialPracticeSector`/`Area` + adaptive validation), `OfflineCaseRepositoryTest` (`addCaseTasksBatch` idempotency), `CaseBriefShareHelperTest`, `SettingsViewModelTest`, and `CaseDetailViewModelTest`.
+   - **`connectedDebugAndroidTest` (`casediary_api35(AVD) - 15`):** **35/35 passed** (`0` failed, `0` skipped), including `Migration1To2Test`, `Migration2To3Test`, `Migration3To4Test` (v3->v4 with carried hearings & tasks), `Phase8AccessibilityTest` & `Phase8HindiScaleTest` (covering `PracticeAreaPickerDialog` at 2.0x scale in EN & HI), `Phase11ChambersUpgradeTest`, and `Phase12AllPracticeLawyersTest`.
+   - **`lintDebug` & `lintVitalRelease`:** **0 errors**, `48` warnings (all new `UnusedResources` and `TypographyDashes` warnings resolved).
+2. `/opt/homebrew/share/android-commandlinetools/build-tools/35.0.0/apksigner verify --print-certs /Users/vibhoryadav/CaseDiary/app/build/outputs/apk/release/app-release.apk`:
+   - Verified release signing (`CN=Vibhor Yadav, C=IN`, cert SHA-256 `6c17409ef5558964fd7ae2d29be7db826183c17854169ac9f2f892fba6f6b34d`; APK `2.3M`, SHA-256 `b4a67c599a4f8549364f945725f65a1b6b0f9b864f19e239372cc4fc9f1cbc8d`).
+
+### 4. Findings Grouped by Severity (All Addressed & Re-Verified)
+- **CRITICAL:** None found.
+- **HIGH:**
+  1. **`[HIGH-1]` Connected instrumentation suite failed on stale package install (`emulator-5554`) — FIXED & VERIFIED:** Cleared stale installation on `emulator-5554` and re-ran full `connectedDebugAndroidTest` targeted cleanly to `emulator-5554` (`35/35` passed).
+- **MEDIUM:**
+  1. **`[MEDIUM-1]` `PracticeAreaPickerDialog` lacked `imePadding()` and starved `LazyColumn` behind header + wrapped filter chips (`PracticeUiSupport.kt`) — FIXED & VERIFIED:** Added `decorFitsSystemWindows = false` and `.imePadding()`, pinned only header + search box above `LazyColumn`, moved sector filter chips into `LazyColumn` (`item(key = "sector_filter_chips")`), and verified at 2.0x EN & HI plus IME search in `Phase8` and `Phase12`.
+  2. **`[MEDIUM-2]` `HomeViewModel` did not persist sector/court/date/mode filters across process restart and retained dead `_selectedArea` state (`HomeViewModel.kt`) — FIXED & VERIFIED:** Persisted `filterMode`, `selectedCourt`, `selectedSector`, and `selectedDate` epoch-day in `SavedStateHandle`, removed dead `_selectedArea` / `selectedArea` from `HomeViewModel`/`HomeUiState`, and added `HomeViewModelTest` restoration tests.
+  3. **`[MEDIUM-3]` Missing coverage for v3->v4 carried tables, 2.0x dialog scale, `HomeViewModel` filters, `CaseFormViewModel` practice inheritance, `addCaseTasksBatch`, and practice share labels — FIXED & VERIFIED:** Added full tests in `Migration3To4Test`, `Phase8AccessibilityTest`, `Phase8HindiScaleTest`, `Phase12AllPracticeLawyersTest`, `HomeViewModelTest`, `CaseFormViewModelTest`, `OfflineCaseRepositoryTest`, and `CaseBriefShareHelperTest`.
+- **LOW:**
+  1. **`[LOW-1]` Untagged case terminology fallback mismatch (`CaseDetailScreen` vs `Edit`) and empty-state prompt mismatch (`HomeScreen`) — FIXED:** Aligned untagged matters consistently to `DEFAULT_GENERAL` across `Detail`, `Edit`, `RecordHearing`, and `ShareBrief`, and added adaptive `empty_home_subtitle_matter` when `Add matter` FAB is shown.
+  2. **`[LOW-2]` Missing TalkBack context on `PracticeAreaSelectorField`, `"Sector only"` chips, and Home header bullet (`PracticeUiSupport.kt`, `HomeScreen.kt`) — FIXED:** Added explicit `onClick` semantics, `a11y_use_sector_only` content descriptions, and comma-separated spoken header subtitle.
+  3. **`[LOW-3]` Locale-sensitive `.lowercase()` and rapid double-tap snackbar race on `applyChecklistTemplate` (`CaseDao.kt`, `CaseRepository.kt`, `CaseDetailViewModel.kt`) — FIXED:** Switched to `Locale.ROOT` + `.trim()` and added an in-flight guard on `applyChecklistTemplate`.
+  4. **`[LOW-4]` `UnusedResources` (`title_record_hearing`) and `TypographyDashes` warnings (`values/strings.xml`, `values-hi/strings.xml`) — FIXED:** Removed unused resource and annotated ASCII example IDs cleanly.
+
+### 5. Recommended Fixes
+- None remaining (`0` open findings). Updates to `README.md`, `CHECKLIST.md`, and docs screenshots should accompany the commit / `v0.2.0` release once approved on-device.
+
+### 6. Remaining Risks
+- No review guarantees complete absence of defects.
+- Draft Privacy Policy and Terms of Use remain drafts requiring review by a qualified lawyer prior to broad public release.
+- Local SQLite (`casediary.db`) relies on Android app-private storage + device lockscreen encryption rather than a separate SQLCipher passphrase (disclosed in the updated Privacy Policy).
+
+### 7. Final Review Status
+- **APPROVED (Post-Fix Verified, Uncommitted on `main` per user instruction)** — All High, Medium, and Low findings resolved and verified (`77/77` unit tests, `35/35` connected instrumentation tests, `0` lint errors, signed `app-release.apk`). Ready for on-device review before commit / `v0.2.0` release.
+
+
+---
+
+## Documentation & Pre-Commit Repository Sync
+- **Updated:** Replaced stale `v0.1.0` screenshots in `docs/screenshots/` with current signed-build screenshots (`home_heritage_light.png`, `home_heritage_dark.png`, `home_modern_corporate_light.png`, `practice_picker_32areas_light.png`, `add_matter_ma_light.png`, `detail_ma_checklist_light.png`) and synced `README.md` and `CHECKLIST.md` to match the verified Chambers + All-Practice Lawyers state (`77/77` unit tests across 18 suites, `35/35` instrumentation tests on `casediary_api35`, `0` lint errors, signed `app-release.apk`).
+- **Source & Build State:** No `.kt`, `.xml`, or `.gradle` files were altered after the verified `All-Practice Upgrade Pass`; ready to commit and push `main` to GitHub.

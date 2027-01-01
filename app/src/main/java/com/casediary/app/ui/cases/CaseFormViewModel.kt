@@ -10,6 +10,9 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import com.casediary.app.R
 import com.casediary.app.data.repository.CaseRepository
 import com.casediary.app.domain.model.LegalCase
+import com.casediary.app.domain.model.PracticeArea
+import com.casediary.app.domain.model.PracticeCatalog
+import com.casediary.app.domain.model.PracticeSector
 import com.casediary.app.util.InputLimits
 import com.casediary.app.util.InputSanitizer
 import com.casediary.app.util.PhoneFormatter
@@ -35,17 +38,34 @@ data class CaseFormUiState(
     val caseNumber: String = "",
     val cnr: String = "",
     val court: String = "",
+    val courtRoom: String = "",
     val clientName: String = "",
+    val opposingCounsel: String = "",
     val phone: String = "",
+    val stage: String = "",
+    val practiceSector: PracticeSector? = null,
+    val practiceArea: PracticeArea? = null,
+    val isUrgent: Boolean = false,
     val nextDate: LocalDate = LocalDate.ofEpochDay(0L),
     val notes: String = "",
     @StringRes val titleErrorRes: Int? = null,
-    @StringRes val caseNumberErrorRes: Int? = null,
     @StringRes val courtErrorRes: Int? = null,
-    @StringRes val clientNameErrorRes: Int? = null,
     @StringRes val phoneErrorRes: Int? = null,
     @StringRes val saveErrorRes: Int? = null,
-)
+) {
+    val hasOptionalDetails: Boolean
+        get() = caseNumber.isNotBlank() ||
+            cnr.isNotBlank() ||
+            courtRoom.isNotBlank() ||
+            clientName.isNotBlank() ||
+            opposingCounsel.isNotBlank() ||
+            phone.isNotBlank() ||
+            stage.isNotBlank() ||
+            practiceSector != null ||
+            practiceArea != null ||
+            isUrgent ||
+            notes.isNotBlank()
+}
 
 class CaseFormViewModel(
     private val isEditMode: Boolean,
@@ -53,11 +73,16 @@ class CaseFormViewModel(
     private val caseRepository: CaseRepository,
     private val savedStateHandle: SavedStateHandle,
     private val clock: Clock = Clock.systemDefaultZone(),
+    initialPracticeSector: PracticeSector? = null,
+    initialPracticeArea: PracticeArea? = null,
 ) : ViewModel() {
 
     private val defaultNextDate = LocalDate.now(clock).plusDays(1)
     private val isInitializedInSavedState = savedStateHandle.get<Boolean>(KEY_INITIALIZED) == true
     private val hasInvalidEditId = isEditMode && (caseId == null || caseId <= 0L)
+
+    private val resolvedDefaultArea = initialPracticeArea
+    private val resolvedDefaultSector = resolvedDefaultArea?.sector ?: initialPracticeSector
 
     private val _uiState = MutableStateFlow(
         CaseFormUiState(
@@ -69,8 +94,27 @@ class CaseFormViewModel(
             caseNumber = savedStateHandle.get<String>(KEY_CASE_NUMBER).orEmpty(),
             cnr = savedStateHandle.get<String>(KEY_CNR).orEmpty(),
             court = savedStateHandle.get<String>(KEY_COURT).orEmpty(),
+            courtRoom = savedStateHandle.get<String>(KEY_COURT_ROOM).orEmpty(),
             clientName = savedStateHandle.get<String>(KEY_CLIENT_NAME).orEmpty(),
+            opposingCounsel = savedStateHandle.get<String>(KEY_OPPOSING_COUNSEL).orEmpty(),
             phone = savedStateHandle.get<String>(KEY_PHONE).orEmpty(),
+            stage = savedStateHandle.get<String>(KEY_STAGE).orEmpty(),
+            practiceArea = if (isInitializedInSavedState) {
+                PracticeArea.fromStorageKey(savedStateHandle.get<String>(KEY_PRACTICE_AREA))
+            } else if (!isEditMode) {
+                resolvedDefaultArea
+            } else {
+                null
+            },
+            practiceSector = if (isInitializedInSavedState) {
+                val area = PracticeArea.fromStorageKey(savedStateHandle.get<String>(KEY_PRACTICE_AREA))
+                area?.sector ?: PracticeSector.fromStorageKey(savedStateHandle.get<String>(KEY_PRACTICE_SECTOR))
+            } else if (!isEditMode) {
+                resolvedDefaultSector
+            } else {
+                null
+            },
+            isUrgent = savedStateHandle.get<Boolean>(KEY_IS_URGENT) == true,
             nextDate = savedStateHandle.get<Long>(KEY_NEXT_DATE_EPOCH_DAY)
                 ?.let(LocalDate::ofEpochDay)
                 ?: defaultNextDate,
@@ -84,6 +128,8 @@ class CaseFormViewModel(
             loadExistingCase(caseId)
         } else if (!isEditMode && !isInitializedInSavedState) {
             savedStateHandle[KEY_NEXT_DATE_EPOCH_DAY] = defaultNextDate.toEpochDay()
+            savedStateHandle[KEY_PRACTICE_SECTOR] = resolvedDefaultSector?.storageKey.orEmpty()
+            savedStateHandle[KEY_PRACTICE_AREA] = resolvedDefaultArea?.storageKey.orEmpty()
             savedStateHandle[KEY_INITIALIZED] = true
         }
     }
@@ -109,8 +155,14 @@ class CaseFormViewModel(
                         caseNumber = existing.caseNumber,
                         cnr = existing.cnr.orEmpty(),
                         court = existing.court,
+                        courtRoom = existing.courtRoom,
                         clientName = existing.clientName,
+                        opposingCounsel = existing.opposingCounsel,
                         phone = existing.phone.orEmpty(),
+                        stage = existing.stage,
+                        practiceSector = existing.resolvedSector,
+                        practiceArea = existing.practiceArea,
+                        isUrgent = existing.isUrgent,
                         nextDate = existing.nextDate,
                         notes = existing.notes,
                     )
@@ -123,8 +175,14 @@ class CaseFormViewModel(
                             caseNumber = existing.caseNumber,
                             cnr = existing.cnr.orEmpty(),
                             court = existing.court,
+                            courtRoom = existing.courtRoom,
                             clientName = existing.clientName,
+                            opposingCounsel = existing.opposingCounsel,
                             phone = existing.phone.orEmpty(),
+                            stage = existing.stage,
+                            practiceSector = existing.resolvedSector,
+                            practiceArea = existing.practiceArea,
+                            isUrgent = existing.isUrgent,
                             nextDate = existing.nextDate,
                             notes = existing.notes,
                         )
@@ -152,7 +210,7 @@ class CaseFormViewModel(
     fun onCaseNumberChange(value: String) {
         val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.CASE_NUMBER_MAX)
         savedStateHandle[KEY_CASE_NUMBER] = filtered
-        _uiState.update { it.copy(caseNumber = filtered, caseNumberErrorRes = null, saveErrorRes = null) }
+        _uiState.update { it.copy(caseNumber = filtered, saveErrorRes = null) }
     }
 
     fun onCnrChange(value: String) {
@@ -167,16 +225,52 @@ class CaseFormViewModel(
         _uiState.update { it.copy(court = filtered, courtErrorRes = null, saveErrorRes = null) }
     }
 
+    fun onCourtRoomChange(value: String) {
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.COURT_ROOM_MAX)
+        savedStateHandle[KEY_COURT_ROOM] = filtered
+        _uiState.update { it.copy(courtRoom = filtered, saveErrorRes = null) }
+    }
+
     fun onClientNameChange(value: String) {
         val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.CLIENT_NAME_MAX)
         savedStateHandle[KEY_CLIENT_NAME] = filtered
-        _uiState.update { it.copy(clientName = filtered, clientNameErrorRes = null, saveErrorRes = null) }
+        _uiState.update { it.copy(clientName = filtered, saveErrorRes = null) }
+    }
+
+    fun onOpposingCounselChange(value: String) {
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.OPPOSING_COUNSEL_MAX)
+        savedStateHandle[KEY_OPPOSING_COUNSEL] = filtered
+        _uiState.update { it.copy(opposingCounsel = filtered, saveErrorRes = null) }
     }
 
     fun onPhoneChange(value: String) {
         val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.PHONE_RAW_MAX)
         savedStateHandle[KEY_PHONE] = filtered
         _uiState.update { it.copy(phone = filtered, phoneErrorRes = null, saveErrorRes = null) }
+    }
+
+    fun onStageChange(value: String) {
+        val filtered = InputSanitizer.filterTypingSingleLine(value, InputLimits.STAGE_MAX)
+        savedStateHandle[KEY_STAGE] = filtered
+        _uiState.update { it.copy(stage = filtered, saveErrorRes = null) }
+    }
+
+    fun onPracticeSelected(sector: PracticeSector?, area: PracticeArea?) {
+        val resolvedSector = area?.sector ?: sector
+        savedStateHandle[KEY_PRACTICE_SECTOR] = resolvedSector?.storageKey.orEmpty()
+        savedStateHandle[KEY_PRACTICE_AREA] = area?.storageKey.orEmpty()
+        _uiState.update {
+            it.copy(
+                practiceSector = resolvedSector,
+                practiceArea = area,
+                saveErrorRes = null,
+            )
+        }
+    }
+
+    fun onUrgentChanged(urgent: Boolean) {
+        savedStateHandle[KEY_IS_URGENT] = urgent
+        _uiState.update { it.copy(isUrgent = urgent, saveErrorRes = null) }
     }
 
     fun onNextDateChange(date: LocalDate) {
@@ -204,8 +298,11 @@ class CaseFormViewModel(
         val cleanTitle = InputSanitizer.sanitizeSingleLine(current.title, InputLimits.TITLE_MAX)
         val cleanCaseNumber = InputSanitizer.sanitizeSingleLine(current.caseNumber, InputLimits.CASE_NUMBER_MAX)
         val cleanCourt = InputSanitizer.sanitizeSingleLine(current.court, InputLimits.COURT_MAX)
+        val cleanCourtRoom = InputSanitizer.sanitizeSingleLine(current.courtRoom, InputLimits.COURT_ROOM_MAX)
         val cleanClientName = InputSanitizer.sanitizeSingleLine(current.clientName, InputLimits.CLIENT_NAME_MAX)
+        val cleanOpposingCounsel = InputSanitizer.sanitizeSingleLine(current.opposingCounsel, InputLimits.OPPOSING_COUNSEL_MAX)
         val cleanCnr = InputSanitizer.sanitizeSingleLine(current.cnr, InputLimits.CNR_MAX).ifEmpty { null }
+        val cleanStage = InputSanitizer.sanitizeSingleLine(current.stage, InputLimits.STAGE_MAX)
         val cleanNotes = InputSanitizer.sanitizeMultiline(current.notes, InputLimits.NOTES_MAX)
 
         val phoneResult = PhoneFormatter.normalize(current.phone)
@@ -216,23 +313,18 @@ class CaseFormViewModel(
         }
         val cleanPhone = (phoneResult as? PhoneParseResult.Valid)?.normalized
 
-        val titleErrorRes = if (cleanTitle.isEmpty()) R.string.error_case_title_required else null
-        val caseNumberErrorRes = if (cleanCaseNumber.isEmpty()) R.string.error_case_number_required else null
-        val courtErrorRes = if (cleanCourt.isEmpty()) R.string.error_court_required else null
-        val clientNameErrorRes = if (cleanClientName.isEmpty()) R.string.error_client_name_required else null
+        val textSpec = PracticeCatalog.formTextSpecFor(current.practiceSector, current.practiceArea)
+        val titleErrorRes = if (cleanTitle.isEmpty()) textSpec.titleRequiredErrorRes else null
+        val courtErrorRes = if (cleanCourt.isEmpty()) textSpec.forumRequiredErrorRes else null
 
         if (titleErrorRes != null ||
-            caseNumberErrorRes != null ||
             courtErrorRes != null ||
-            clientNameErrorRes != null ||
             phoneErrorRes != null
         ) {
             _uiState.update {
                 it.copy(
                     titleErrorRes = titleErrorRes,
-                    caseNumberErrorRes = caseNumberErrorRes,
                     courtErrorRes = courtErrorRes,
-                    clientNameErrorRes = clientNameErrorRes,
                     phoneErrorRes = phoneErrorRes,
                 )
             }
@@ -246,8 +338,14 @@ class CaseFormViewModel(
             caseNumber = cleanCaseNumber,
             cnr = cleanCnr,
             court = cleanCourt,
+            courtRoom = cleanCourtRoom,
             clientName = cleanClientName,
+            opposingCounsel = cleanOpposingCounsel,
             phone = cleanPhone,
+            stage = cleanStage,
+            practiceSector = current.practiceArea?.sector ?: current.practiceSector,
+            practiceArea = current.practiceArea,
+            isUrgent = current.isUrgent,
             nextDate = current.nextDate,
             notes = cleanNotes,
         )
@@ -276,8 +374,14 @@ class CaseFormViewModel(
         caseNumber: String,
         cnr: String,
         court: String,
+        courtRoom: String,
         clientName: String,
+        opposingCounsel: String,
         phone: String,
+        stage: String,
+        practiceSector: PracticeSector?,
+        practiceArea: PracticeArea?,
+        isUrgent: Boolean,
         nextDate: LocalDate,
         notes: String,
     ) {
@@ -286,8 +390,14 @@ class CaseFormViewModel(
         savedStateHandle[KEY_CASE_NUMBER] = caseNumber
         savedStateHandle[KEY_CNR] = cnr
         savedStateHandle[KEY_COURT] = court
+        savedStateHandle[KEY_COURT_ROOM] = courtRoom
         savedStateHandle[KEY_CLIENT_NAME] = clientName
+        savedStateHandle[KEY_OPPOSING_COUNSEL] = opposingCounsel
         savedStateHandle[KEY_PHONE] = phone
+        savedStateHandle[KEY_STAGE] = stage
+        savedStateHandle[KEY_PRACTICE_SECTOR] = practiceSector?.storageKey.orEmpty()
+        savedStateHandle[KEY_PRACTICE_AREA] = practiceArea?.storageKey.orEmpty()
+        savedStateHandle[KEY_IS_URGENT] = isUrgent
         savedStateHandle[KEY_NEXT_DATE_EPOCH_DAY] = nextDate.toEpochDay()
         savedStateHandle[KEY_NOTES] = notes
         savedStateHandle[KEY_INITIALIZED] = true
@@ -300,8 +410,14 @@ class CaseFormViewModel(
         private const val KEY_CASE_NUMBER = "case_form_case_number"
         private const val KEY_CNR = "case_form_cnr"
         private const val KEY_COURT = "case_form_court"
+        private const val KEY_COURT_ROOM = "case_form_court_room"
         private const val KEY_CLIENT_NAME = "case_form_client_name"
+        private const val KEY_OPPOSING_COUNSEL = "case_form_opposing_counsel"
         private const val KEY_PHONE = "case_form_phone"
+        private const val KEY_STAGE = "case_form_stage"
+        private const val KEY_PRACTICE_SECTOR = "case_form_practice_sector"
+        private const val KEY_PRACTICE_AREA = "case_form_practice_area"
+        private const val KEY_IS_URGENT = "case_form_is_urgent"
         private const val KEY_NEXT_DATE_EPOCH_DAY = "case_form_next_date_epoch_day"
         private const val KEY_NOTES = "case_form_notes"
 
@@ -310,6 +426,8 @@ class CaseFormViewModel(
             caseId: Long?,
             caseRepository: CaseRepository,
             clock: Clock = Clock.systemDefaultZone(),
+            initialPracticeSector: PracticeSector? = null,
+            initialPracticeArea: PracticeArea? = null,
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(
@@ -322,6 +440,8 @@ class CaseFormViewModel(
                     caseRepository = caseRepository,
                     savedStateHandle = extras.createSavedStateHandle(),
                     clock = clock,
+                    initialPracticeSector = initialPracticeSector,
+                    initialPracticeArea = initialPracticeArea,
                 ) as T
             }
         }

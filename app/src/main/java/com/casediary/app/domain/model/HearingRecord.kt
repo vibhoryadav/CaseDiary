@@ -8,5 +8,6 @@ data class HearingRecord(
     val hearingDate: LocalDate,
     val summary: String,
     val nextDate: LocalDate?,
+    val stage: String = "",
     val recordedAtEpochMillis: Long = 0L,
 )
